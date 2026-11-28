@@ -40,7 +40,7 @@ import { build, preview } from 'vite';
 import { chromium, devices } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
 import { startStaticServer } from './staticServer.mjs';
-import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem } from './captureCore.mjs';
+import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { TOWER_DEFS } from '../src/data/towers.js';
@@ -62,7 +62,7 @@ import { TITLE } from '../src/data/title.js';
 import { ARRIVAL } from '../src/data/worldMap.js';
 import { RESULTS, RESULTS_COPY, STAR_RULE } from '../src/data/results.js';
 import { CARD_COPY } from '../src/data/campaign.js';
-import { resultsProblems } from '../src/systems/resultsLayout.js';
+import { resultsProblems, tallCompositionProblems } from '../src/systems/resultsLayout.js';
 import { longestResultLine } from '../src/systems/resultsModel.js';
 import { resultsTimeline } from '../src/systems/resultsTimeline.js';
 import { mergeRecord } from '../src/systems/runRecord.js';
@@ -127,6 +127,8 @@ const STORY_TARGETS = ['#story-dialog-skip', '#story-dialog-next'];
 const STORY_CAPTION = '#story-dialog .sd-caption';
 // The overlay sets data-phase in its click handler, so a working tap shows within this.
 const FINISH_BOUND_MS = 250;
+// Bounds the wait on rs-fade so a fade that never ends fails the probe instead of hanging it.
+const FADE_HANG_MS = 5_000;
 const LONGEST = longestPanel(STORY_SEQUENCES);
 const VETH_SEQUENCE = 'epilogue_asteroid_belt';
 const VETH_INDEX = STORY_SEQUENCES[VETH_SEQUENCE].panels.findIndex(p => p.speaker === 'veth');
@@ -558,6 +560,7 @@ async function captureScreens(browser, base, deviceName, opts) {
     await resultsSettled(page);
     files.push(await shoot(page, join(dir, '05-defeat.png')));
     layout.push(await resultsAudit(page, deviceName, 'defeat'));
+    if (TALL_RESULTS_DEVICES.has(deviceName)) layout.push(await tallCompositionAudit(page, deviceName, 'defeat'));
     problems.push(...p2);
   } finally {
     await context.close();
@@ -1029,15 +1032,23 @@ async function reducedMotionResults(page, base, deviceName) {
   if (open.anims.join() !== 'rs-fade') throw new Error(`results opened running [${open.anims.join(', ')}] with motion off, expected only the root rs-fade`);
   const gapMs = clicks[0] - open.t;
   if (!(gapMs < RESULTS.actGuardMs)) throw new Error(`the tap landed ${Math.round(gapMs)} ms after open; the harness was too slow to land it inside the act guard`);
-  await page.waitForTimeout(RESULTS.fadeMs + 100);
-  const left = await page.evaluate(() => document.querySelector('#results').getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name));
-  if (left.length) throw new Error(`results still running [${left.join(', ')}] ${RESULTS.fadeMs + 100} ms after open with motion off`);
+  const leftAfter = await page.evaluate(async hangMs => {
+    const root = document.querySelector('#results');
+    const fade = root.getAnimations().find(a => a.animationName === 'rs-fade');
+    let timer;
+    // A cancelled fade rejects; the visibility check below catches a hidden screen.
+    if (fade) await Promise.race([fade.finished.catch(() => {}), new Promise(r => { timer = setTimeout(r, hangMs); })]);
+    clearTimeout(timer);
+    return root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name);
+  }, FADE_HANG_MS);
+  const fadeProblem = motionOffFadeProblem({ fadeMs: RESULTS.fadeMs, fade: { duration: open.fadeDuration }, leftAfter });
+  if (fadeProblem) throw new Error(fadeProblem);
   if (!(await visible(page, '#results')) || await visible(page, '#map-select')) throw new Error('a tap inside the act guard left the results with motion off');
 }
 
 // Logs #results' open/close and phase changes, and every click, on the page clock, so
 // a run can tell a tap-finish from the natural end without racing the reveal. The
-// open entry also lists what is animating on that first frame.
+// open entry also lists what is animating on that first frame and the root rs-fade's length.
 const watchResults = page => page.evaluate(() => {
   const root = document.querySelector('#results');
   window.__results = [];
@@ -1045,6 +1056,7 @@ const watchResults = page => page.evaluate(() => {
   new MutationObserver(() => window.__results.push({
     t: performance.now(), hidden: root.hidden, phase: root.dataset.phase ?? null,
     anims: root.hidden ? [] : root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name),
+    fadeDuration: root.hidden ? null : root.getAnimations().find(a => a.animationName === 'rs-fade')?.effect.getTiming().duration ?? null,
   })).observe(root, { attributes: true, attributeFilter: ['hidden', 'data-phase'] });
   document.addEventListener('click', () => window.__clicks.push(performance.now()), true);
 });
@@ -1082,16 +1094,20 @@ const TALL_RESULTS_DEVICES = new Set(['desktop1440']);
 async function tallCompositionAudit(page, deviceName, label) {
   const m = await page.evaluate(() => {
     const centre = r => r.left + r.width / 2;
-    const stage = document.querySelector('#results .rs-stage').getBoundingClientRect();
+    const q = sel => document.querySelector(sel);
+    const stage = q('#results .rs-stage').getBoundingClientRect();
+    const stars = q('#results-stars');
+    const chips = [...document.querySelectorAll('#results .rs-chip')].filter(el => el.checkVisibility()).map(el => el.getBoundingClientRect());
     return {
-      actionsColumn: getComputedStyle(document.querySelector('#results-actions')).gridColumnStart,
-      starsOffset: Math.round(centre(document.querySelector('#results-stars').getBoundingClientRect()) - centre(stage)),
+      result: q('#results').dataset.result,
+      actionsColumn: getComputedStyle(q('#results-actions')).gridColumnStart,
+      starsOffset: stars?.checkVisibility() ? Math.round(centre(stars.getBoundingClientRect()) - centre(stage)) : null,
+      chipsOffset: chips.length
+        ? Math.round((Math.min(...chips.map(r => r.left)) + Math.max(...chips.map(r => r.right))) / 2 - centre(stage))
+        : null,
     };
   });
-  const problems = [];
-  if (m.actionsColumn === '2') problems.push('results: the actions sit in their own column (short tier), expected the tall stack');
-  if (Math.abs(m.starsOffset) > 2) problems.push(`results: the stars row is ${m.starsOffset} px off the stage centre, expected centred under the banner`);
-  return { device: deviceName, label: `${label}-composition`, problems };
+  return { device: deviceName, label: `${label}-composition`, problems: tallCompositionProblems(m) };
 }
 
 // The finished results screen as painted, judged by resultsProblems (spec 8.4). The

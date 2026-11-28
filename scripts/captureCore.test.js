@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { shootBestFrame, marchTimeProblem } from './captureCore.mjs';
+import { shootBestFrame, marchTimeProblem, motionOffFadeProblem } from './captureCore.mjs';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -49,5 +49,27 @@ describe('marchTimeProblem', () => {
     expect(slow).toMatch(/2500/);
     expect(slow).toMatch(/200/);
     expect(marchTimeProblem({ ...base, elapsedMs: 17 })).toMatch(/17 ms/);
+  });
+});
+
+describe('motionOffFadeProblem', () => {
+  it('passes the configured fade with nothing left after it', () => {
+    expect(motionOffFadeProblem({ fadeMs: 200, fade: { duration: 200 }, leftAfter: [] })).toBeNull();
+  });
+
+  it('passes a fade that had already finished before the read', () => {
+    expect(motionOffFadeProblem({ fadeMs: 200, fade: null, leftAfter: [] })).toBeNull();
+  });
+
+  it('flags a fade of the wrong length', () => {
+    expect(motionOffFadeProblem({ fadeMs: 200, fade: { duration: 450 }, leftAfter: [] }))
+      .toBe('results rs-fade runs 450 ms with motion off, expected 200 ms');
+  });
+
+  it('flags anything still running after the fade, including a fade that never finished', () => {
+    expect(motionOffFadeProblem({ fadeMs: 200, fade: { duration: 200 }, leftAfter: ['rs-stamp', 'rs-chip'] }))
+      .toBe('results still running [rs-stamp, rs-chip] after rs-fade with motion off');
+    expect(motionOffFadeProblem({ fadeMs: 200, fade: { duration: 200 }, leftAfter: ['rs-fade'] }))
+      .toMatch(/still running \[rs-fade\]/);
   });
 });

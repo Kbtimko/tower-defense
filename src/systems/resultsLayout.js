@@ -78,3 +78,20 @@ export function resultsProblems(m) {
   }
   return problems;
 }
+
+// Spec 6.2's tall composition on the reference desktop: the actions stack under the
+// caption (not their own column), and the stars (victory only; a defeat has none) and
+// the chip row are centred on the stage. A row measured as null is missing, not a pass.
+const CENTRE_TOLERANCE_PX = 2;
+
+export function tallCompositionProblems({ result, actionsColumn, starsOffset, chipsOffset }) {
+  const problems = [];
+  if (actionsColumn === '2') problems.push('results: the actions sit in their own column (short tier), expected the tall stack');
+  const centred = (name, offset, where) => {
+    if (offset == null) problems.push(`results: the ${name} is missing`);
+    else if (Math.abs(offset) > CENTRE_TOLERANCE_PX) problems.push(`results: the ${name} is ${offset} px off the stage centre, expected centred ${where}`);
+  };
+  if (result !== 'defeat') centred('stars row', starsOffset, 'under the banner');
+  centred('chip row', chipsOffset, result === 'defeat' ? 'under the banner' : 'under the stars');
+  return problems;
+}

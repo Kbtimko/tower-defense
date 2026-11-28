@@ -115,3 +115,13 @@ export function marchTimeProblem({ elapsedMs, arcPx, speed, toleranceMs }) {
   if (Math.abs(elapsedMs - expectedMs) <= toleranceMs) return null;
   return `march took ${Math.round(elapsedMs)} ms of game time for ${Math.round(arcPx)} px; at ${speed} px/s that is ${Math.round(expectedMs)} ± ${toleranceMs} ms`;
 }
+
+// With motion off the results run only the root rs-fade (#56a). The probe awaits that
+// animation's own end instead of sleeping, so host load can't fail a correct page; the
+// fade's length is checked instead of timed. `fade` is the root rs-fade as the open
+// frame saw it; null means it wasn't running.
+export function motionOffFadeProblem({ fadeMs, fade, leftAfter }) {
+  if (fade && fade.duration !== fadeMs) return `results rs-fade runs ${fade.duration} ms with motion off, expected ${fadeMs} ms`;
+  if (leftAfter.length) return `results still running [${leftAfter.join(', ')}] after rs-fade with motion off`;
+  return null;
+}
