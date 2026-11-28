@@ -1032,25 +1032,23 @@ async function reducedMotionResults(page, base, deviceName) {
   if (open.anims.join() !== 'rs-fade') throw new Error(`results opened running [${open.anims.join(', ')}] with motion off, expected only the root rs-fade`);
   const gapMs = clicks[0] - open.t;
   if (!(gapMs < RESULTS.actGuardMs)) throw new Error(`the tap landed ${Math.round(gapMs)} ms after open; the harness was too slow to land it inside the act guard`);
-  const settled = await page.evaluate(async hangMs => {
+  const leftAfter = await page.evaluate(async hangMs => {
     const root = document.querySelector('#results');
     const fade = root.getAnimations().find(a => a.animationName === 'rs-fade');
-    const duration = fade?.effect.getTiming().duration;
+    let timer;
     // A cancelled fade rejects; the visibility check below catches a hidden screen.
-    if (fade) await Promise.race([fade.finished.catch(() => {}), new Promise(r => setTimeout(r, hangMs))]);
-    return {
-      fade: fade ? { duration } : null,
-      leftAfter: root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name),
-    };
+    if (fade) await Promise.race([fade.finished.catch(() => {}), new Promise(r => { timer = setTimeout(r, hangMs); })]);
+    clearTimeout(timer);
+    return root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name);
   }, FADE_HANG_MS);
-  const fadeProblem = motionOffFadeProblem({ fadeMs: RESULTS.fadeMs, ...settled });
+  const fadeProblem = motionOffFadeProblem({ fadeMs: RESULTS.fadeMs, fade: { duration: open.fadeDuration }, leftAfter });
   if (fadeProblem) throw new Error(fadeProblem);
   if (!(await visible(page, '#results')) || await visible(page, '#map-select')) throw new Error('a tap inside the act guard left the results with motion off');
 }
 
 // Logs #results' open/close and phase changes, and every click, on the page clock, so
 // a run can tell a tap-finish from the natural end without racing the reveal. The
-// open entry also lists what is animating on that first frame.
+// open entry also lists what is animating on that first frame and the root rs-fade's length.
 const watchResults = page => page.evaluate(() => {
   const root = document.querySelector('#results');
   window.__results = [];
@@ -1058,6 +1056,7 @@ const watchResults = page => page.evaluate(() => {
   new MutationObserver(() => window.__results.push({
     t: performance.now(), hidden: root.hidden, phase: root.dataset.phase ?? null,
     anims: root.hidden ? [] : root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name),
+    fadeDuration: root.hidden ? null : root.getAnimations().find(a => a.animationName === 'rs-fade')?.effect.getTiming().duration ?? null,
   })).observe(root, { attributes: true, attributeFilter: ['hidden', 'data-phase'] });
   document.addEventListener('click', () => window.__clicks.push(performance.now()), true);
 });

@@ -130,6 +130,16 @@ describe('tallCompositionProblems', () => {
     expect(tallCompositionProblems(tall({ result: 'defeat', starsOffset: null }))).toEqual([]);
   });
 
+  it('ignores the stars offset on a defeat, whatever it measures', () => {
+    expect(tallCompositionProblems(tall({ result: 'defeat', starsOffset: 40 }))).toEqual([]);
+  });
+
+  it('flags a chip row 3 px off (just past the tolerance)', () => {
+    const p = tallCompositionProblems(tall({ chipsOffset: 3 }));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/chip row is 3 px off/);
+  });
+
   it('flags the short tier on either result', () => {
     for (const result of ['victory', 'defeat']) {
       const p = tallCompositionProblems(tall({ result, actionsColumn: '2' }));
