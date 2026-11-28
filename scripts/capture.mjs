@@ -40,7 +40,7 @@ import { build, preview } from 'vite';
 import { chromium, devices } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
 import { startStaticServer } from './staticServer.mjs';
-import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem } from './captureCore.mjs';
+import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { TOWER_DEFS } from '../src/data/towers.js';
@@ -127,6 +127,8 @@ const STORY_TARGETS = ['#story-dialog-skip', '#story-dialog-next'];
 const STORY_CAPTION = '#story-dialog .sd-caption';
 // The overlay sets data-phase in its click handler, so a working tap shows within this.
 const FINISH_BOUND_MS = 250;
+// Bounds the wait on rs-fade so a fade that never ends fails the probe instead of hanging it.
+const FADE_HANG_MS = 5_000;
 const LONGEST = longestPanel(STORY_SEQUENCES);
 const VETH_SEQUENCE = 'epilogue_asteroid_belt';
 const VETH_INDEX = STORY_SEQUENCES[VETH_SEQUENCE].panels.findIndex(p => p.speaker === 'veth');
@@ -1030,9 +1032,19 @@ async function reducedMotionResults(page, base, deviceName) {
   if (open.anims.join() !== 'rs-fade') throw new Error(`results opened running [${open.anims.join(', ')}] with motion off, expected only the root rs-fade`);
   const gapMs = clicks[0] - open.t;
   if (!(gapMs < RESULTS.actGuardMs)) throw new Error(`the tap landed ${Math.round(gapMs)} ms after open; the harness was too slow to land it inside the act guard`);
-  await page.waitForTimeout(RESULTS.fadeMs + 100);
-  const left = await page.evaluate(() => document.querySelector('#results').getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name));
-  if (left.length) throw new Error(`results still running [${left.join(', ')}] ${RESULTS.fadeMs + 100} ms after open with motion off`);
+  const settled = await page.evaluate(async hangMs => {
+    const root = document.querySelector('#results');
+    const fade = root.getAnimations().find(a => a.animationName === 'rs-fade');
+    const duration = fade?.effect.getTiming().duration;
+    // A cancelled fade rejects; the visibility check below catches a hidden screen.
+    if (fade) await Promise.race([fade.finished.catch(() => {}), new Promise(r => setTimeout(r, hangMs))]);
+    return {
+      fade: fade ? { duration } : null,
+      leftAfter: root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name),
+    };
+  }, FADE_HANG_MS);
+  const fadeProblem = motionOffFadeProblem({ fadeMs: RESULTS.fadeMs, ...settled });
+  if (fadeProblem) throw new Error(fadeProblem);
   if (!(await visible(page, '#results')) || await visible(page, '#map-select')) throw new Error('a tap inside the act guard left the results with motion off');
 }
 
