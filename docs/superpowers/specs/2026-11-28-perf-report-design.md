@@ -33,7 +33,8 @@
    - Build, preview, launch and the run loop all go inside one `try`.
    - A throw that reaches the outer `catch` (setup, or anything the per-run `catch` doesn't hold) is recorded as `gateError`, its first line only, and printed.
    - `finally` closes the browser and server only if they were created.
-   - The report is then written as `{ sha, dirty, code, gateError, budget, results }`.
+   - The report is then written as `{ sha, dirty, noBuild, at, code, gateError, budget, results }`.
+   - _Added after the final review:_ `noBuild` is there because with `--no-build` the `sha` and `dirty` describe the tree now, not the tree the reused dist was built from. `at` is an ISO timestamp, so a report left by an aborted run can't pass for a fresh one on the same HEAD. An empty error message is recorded as `'unknown error'`, and `perfExitCode` treats any non-null `gateError` (even `''`) as 2.
    - The script exits with the code.
 
 ## Approaches
@@ -61,3 +62,6 @@
 | preview port busy (setup throws) | report written, `gateError` set, `results: []`, exit 2 |
 | a setup error beside some results | exit 2 |
 | no error, results clean | exit unchanged (0 / 1 / 2 as before) |
+| `gateError === ''` | exit 2 |
+| `--no-build` | `noBuild: true` in the report |
+| still not written | `--runs` with no match (usage error), SIGINT, git missing: outside this spec |
