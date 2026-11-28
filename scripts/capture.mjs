@@ -62,7 +62,7 @@ import { TITLE } from '../src/data/title.js';
 import { ARRIVAL } from '../src/data/worldMap.js';
 import { RESULTS, RESULTS_COPY, STAR_RULE } from '../src/data/results.js';
 import { CARD_COPY } from '../src/data/campaign.js';
-import { resultsProblems } from '../src/systems/resultsLayout.js';
+import { resultsProblems, tallCompositionProblems } from '../src/systems/resultsLayout.js';
 import { longestResultLine } from '../src/systems/resultsModel.js';
 import { resultsTimeline } from '../src/systems/resultsTimeline.js';
 import { mergeRecord } from '../src/systems/runRecord.js';
@@ -558,6 +558,7 @@ async function captureScreens(browser, base, deviceName, opts) {
     await resultsSettled(page);
     files.push(await shoot(page, join(dir, '05-defeat.png')));
     layout.push(await resultsAudit(page, deviceName, 'defeat'));
+    if (TALL_RESULTS_DEVICES.has(deviceName)) layout.push(await tallCompositionAudit(page, deviceName, 'defeat'));
     problems.push(...p2);
   } finally {
     await context.close();
@@ -1082,16 +1083,20 @@ const TALL_RESULTS_DEVICES = new Set(['desktop1440']);
 async function tallCompositionAudit(page, deviceName, label) {
   const m = await page.evaluate(() => {
     const centre = r => r.left + r.width / 2;
-    const stage = document.querySelector('#results .rs-stage').getBoundingClientRect();
+    const q = sel => document.querySelector(sel);
+    const stage = q('#results .rs-stage').getBoundingClientRect();
+    const stars = q('#results-stars');
+    const chips = [...document.querySelectorAll('#results .rs-chip')].filter(el => el.checkVisibility()).map(el => el.getBoundingClientRect());
     return {
-      actionsColumn: getComputedStyle(document.querySelector('#results-actions')).gridColumnStart,
-      starsOffset: Math.round(centre(document.querySelector('#results-stars').getBoundingClientRect()) - centre(stage)),
+      result: q('#results').dataset.result,
+      actionsColumn: getComputedStyle(q('#results-actions')).gridColumnStart,
+      starsOffset: stars?.checkVisibility() ? Math.round(centre(stars.getBoundingClientRect()) - centre(stage)) : null,
+      chipsOffset: chips.length
+        ? Math.round((Math.min(...chips.map(r => r.left)) + Math.max(...chips.map(r => r.right))) / 2 - centre(stage))
+        : null,
     };
   });
-  const problems = [];
-  if (m.actionsColumn === '2') problems.push('results: the actions sit in their own column (short tier), expected the tall stack');
-  if (Math.abs(m.starsOffset) > 2) problems.push(`results: the stars row is ${m.starsOffset} px off the stage centre, expected centred under the banner`);
-  return { device: deviceName, label: `${label}-composition`, problems };
+  return { device: deviceName, label: `${label}-composition`, problems: tallCompositionProblems(m) };
 }
 
 // The finished results screen as painted, judged by resultsProblems (spec 8.4). The
