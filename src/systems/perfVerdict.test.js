@@ -60,6 +60,7 @@ describe('perfExitCode with a gate error', () => {
     expect(perfExitCode([], 6, 'listen EADDRINUSE: address already in use :::4190')).toBe(2);
     expect(perfExitCode([ok, ok], 6, 'browser closed')).toBe(2);
   });
+  it('an empty error message still counts', () => expect(perfExitCode([ok, ok], 6, '')).toBe(2));
   it('a null gate error leaves the result alone', () => {
     expect(perfExitCode([ok, ok], 6, null)).toBe(0);
     expect(perfExitCode([ok, { ...ok, failures: ['fps 20'] }], 6, null)).toBe(1);

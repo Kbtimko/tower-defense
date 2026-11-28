@@ -11,7 +11,7 @@ export function perfVerdict(stats, run) {
 // (a verdict failed): a failing number measured on a loaded host or a crashed run proves nothing.
 // A gate error (build, preview or browser launch failed) is 2 too.
 export function perfExitCode(results, maxLoad, gateError = null) {
-  if (gateError) return 2;
+  if (gateError != null) return 2;
   if (!results.length) return 2;
   if (results.some(r => r.error || r.unmeasurable || r.load >= maxLoad)) return 2;
   return results.some(r => r.failures?.length) ? 1 : 0;

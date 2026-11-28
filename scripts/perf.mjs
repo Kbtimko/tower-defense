@@ -6,9 +6,11 @@
 //   npm run perf -- [--maps 0,9] [--runs phone] [--cpu-throttle N] [--no-build] [--port N]
 //
 // Rebuilds the capture build from the working tree by default so the gate can never measure a
-// stale dist; --no-build reuses .art-cache/capture-dist. HEAD's short sha, plus any uncommitted paths (the build is the working tree), goes in the header and report.
+// stale dist; --no-build reuses .art-cache/capture-dist. HEAD's short sha, plus any uncommitted
+// paths (the build is the working tree), goes in the header and report.
 // Exit 0 pass, 1 a verdict failed, 2 the machine can't give meaningful numbers (load >= maxLoad at
-// any run start, software/unknown renderer, a run that errored, or the gate itself failed: build, preview or browser launch). report.json is always written.
+// any run start, software/unknown renderer, a run that errored, or the gate itself failed: build,
+// preview or browser launch). report.json is always written, with noBuild and a timestamp.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
@@ -98,7 +100,7 @@ try {
 } catch (e) {
   // Setup (build, preview, launch), or anything the per-run catch doesn't hold: the report
   // is still written, so a failed gate never leaves a stale one looking current.
-  gateError = String(e?.message ?? e).split('\n')[0];
+  gateError = String(e?.message ?? e).split('\n')[0] || 'unknown error';
   console.error(`perf gate errored: ${gateError}`);
 } finally {
   await browser?.close().catch(() => {});
@@ -106,6 +108,9 @@ try {
 }
 const code = perfExitCode(results, B.maxLoad, gateError);
 mkdirSync(OUT, { recursive: true });
-writeFileSync(`${OUT}/report.json`, JSON.stringify({ sha, dirty, code, gateError, budget: B, results }, null, 2));
+// noBuild: the dist was reused, so sha and dirty describe the tree now, not the one it was built from.
+writeFileSync(`${OUT}/report.json`, JSON.stringify({
+  sha, dirty, noBuild: args.includes('--no-build'), at: new Date().toISOString(), code, gateError, budget: B, results,
+}, null, 2));
 console.log(['perf gate passed', 'perf gate FAILED (a verdict failed)', 'perf gate UNMEASURABLE (host load, software GL, a run errored, or the gate failed to start)'][code] + `  @ ${label}`);
 process.exit(code);
