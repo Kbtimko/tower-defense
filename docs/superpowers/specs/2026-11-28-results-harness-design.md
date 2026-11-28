@@ -15,12 +15,12 @@
 ## Design
 
 **(a)** Replace the sleep with the animation's own end:
-1. On the page, find `rs-fade` on `#results` (root only). Read its `effect.getTiming().duration`. Await `finished`, raced against a 5 s hang guard (`FADE_HANG_MS`). A rejected `finished` (cancelled) is swallowed; the visibility check that follows catches a hidden screen.
+1. `watchResults` records the root `rs-fade`'s `effect.getTiming().duration` on the open frame, where the probe already requires `rs-fade` to be the only animation. _(Corrected after the final review: reading it after the tap mostly missed it, because on a quiet host the 200 ms fade, which has `backwards` fill, has already finished and left `getAnimations()`.)_ After the tap, the page awaits `rs-fade`'s `finished` if it is still running, raced against a 5 s hang guard (`FADE_HANG_MS`, timer cleared). A rejected `finished` (cancelled) is swallowed; the visibility check that follows catches a hidden screen.
 2. Read what is still animating under `#results` (subtree).
 3. A pure verdict, `motionOffFadeProblem({ fadeMs, fade, leftAfter })` in `scripts/captureCore.mjs`, returns a message or `null`:
    - `fade` present with `duration !== fadeMs`: the fade is not the configured length (this keeps the old check's "it's a 200 ms fade" proof, without timing it).
    - `leftAfter` not empty: something still runs after the fade (an infinite or hung `rs-fade` lands here through the hang guard).
-   - `fade === null` (already finished before the read, possible under heavy load) only skips the duration check. The open-frame check above still proves `rs-fade` was the only animation.
+   - `fade === null` only skips the duration check. The harness always passes the open frame's fade, so this is the verdict's own edge, not a path the probe takes.
 
 **(b)** A pure verdict, `tallCompositionProblems({ result, actionsColumn, starsOffset, chipsOffset })` in `src/systems/resultsLayout.js`, next to `resultsProblems`:
 - `actionsColumn === '2'`: the short tier (the existing message).
@@ -48,7 +48,8 @@
 | (a) fade 200 ms, nothing left after it | no problem |
 | (a) fade length ≠ `RESULTS.fadeMs` | problem names both lengths |
 | (a) another animation still running after the fade | problem lists it |
-| (a) fade already finished before the read (`fade: null`), nothing left | no problem |
+| (a) fade already finished before the post-tap read, nothing left | no problem; its length was read on the open frame |
+| (a) verdict given `fade: null` | duration not judged |
 | (a) fade never finishes (hang guard) | `rs-fade` is in `leftAfter`, so a problem |
 | (b) victory, tall, centred | `[]` |
 | (b) defeat, tall, chips centred, stars null | `[]` (stars not judged) |
@@ -56,3 +57,5 @@
 | (b) victory with stars null | stars-missing problem |
 | (b) chips null or off by more than 2 px (either result) | chips problem |
 | (b) offset exactly ±2 px | no problem (inclusive, as today) |
+| (b) chip row 3 px off | problem |
+| (b) defeat with a numeric stars offset | ignored |

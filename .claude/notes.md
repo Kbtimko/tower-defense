@@ -3,7 +3,28 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-11-27, #55 a, b)
+## Current Status (2026-11-28, #56 a, b)
+
+**2026-11-28 (latest): #160 (#55 a, b) merged. Backlog #56 (a, b), two results-screen harness checks, has a PR open into `visual/integration` (`fix/56-results-harness`).**
+- **(a)** The reduced-motion results probe no longer sleeps `fadeMs + 100` = 300 ms and then requires no animations. The 200 ms `rs-fade` finished at about 280 ms on a quiet host, so the probe failed correct pages under load.
+  - Now `watchResults` records the root `rs-fade`'s length on the open frame.
+  - The probe awaits the fade's own `finished`, with a 5 s hang guard that only stops a hang and is never a timing bound.
+  - The pure verdict `motionOffFadeProblem` (`scripts/captureCore.mjs`) then checks the length equals `RESULTS.fadeMs`, and that nothing is left running.
+- **(b)** The tall-composition audit now also runs on the desktop1440 **defeat**, through the pure verdict `tallCompositionProblems` (`src/systems/resultsLayout.js`):
+  - the actions are not in column 2;
+  - victory only: the stars are centred;
+  - both results: the chip row is centred.
+  - A row measured as missing (null) is now a failure. Before, it passed vacuously.
+- **Live:**
+  - `npm run capture -- --screens --devices desktop1440` on the final commit: exit 0, 40 layout entries with 0 problems (`defeat-composition` and `victory-composition` included), and the reduced-motion run passes.
+  - Interleaved A/B at 6x CPU throttle on the same page: the old probe failed a correct page 2 times in 10 ("still running [rs-fade]"); the new one passed 10 of 10.
+  - Sabotages are each caught, with the controls clean: a 450 ms fade ("runs 450 ms … expected 200 ms"), the defeat chip row pushed left (-310 px), and the defeat actions forced into column 2.
+- **Final review fix:** the fade length was first read after the tap. By then the fade (which has `backwards` fill) had usually finished, so the length check was mostly skipped. It is now read on the open frame.
+- **Suite:** 4341 tests in 272 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #85, #71(a, g, h), #73(b, f), #79.
+
+## Earlier Status (2026-11-27, #55 a, b)
 
 **2026-11-27 (latest): #159 (#66) merged. Backlog #55 (a, b), the story dialog's focus and stacking, has a PR open into `visual/integration` (`fix/55-story-log-focus`).**
 - **(a)** A Story Log entry click focuses `#open-story-log` before the list hides. The dialog's existing restore then returns focus there and not to `<body>`. With a mouse there's no focus ring (`:focus-visible` stays false); with the keyboard there is.
@@ -567,6 +588,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-11-28:** #160 (#55 a, b) merged. #56 (a, b) results-screen harness checks PR open into `visual/integration` (`fix/56-results-harness`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-27:** #159 (#66) merged. #55 (a, b) story dialog focus/stacking PR open into `visual/integration` (`fix/55-story-log-focus`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-27:** #158 (#54 b, c, g, h) merged. #66 drop the tier ring on art towers PR open into `visual/integration` (`fix/66-tier-ring-art`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-27:** #156 (#65c) and #157 (#69d) merged. #54 (b, c, g, h) world-map input/re-layout PR open into `visual/integration` (`fix/54-world-map-input`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
@@ -682,8 +704,6 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
   - balance: #58
   - local art generation: #73(c), #83
 - **Ready to build without the user:**
-  - #56(a): await the `rs-fade` `finished` promise instead of a fixed wait.
-  - #56(b): run the tall-results audit on defeat too.
   - #71(a, g, h): unguarded `JSON.parse` in apply/review/runJob, the README undo, and the Python tests not in `npm test`.
   - #73(b): `tierLooksPlan` should use the footprint across all variants.
   - #73(f): derive the variant list from `VARIANT_KEYS`.
@@ -854,9 +874,9 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
     - (d) Under reduced motion the portrait frame can be empty for about a frame until the PNG decodes.
     - (e) The glitch blip is fixed at 95 % of the period in the CSS, guarded against `STORY_DIALOG`.
     - (f) ~~**Matrix flake under host load:**~~ **closed 2026-10-24**: idle re-run (load 2.4) passed all four devices. at load average 6–9, iPhone/iPad hit `page.screenshot` 30-s timeouts at varying steps. Desktop and Pixel pass. Re-run `npm run matrix` on an idle machine.
-56. `[auto]` **3.6 results-screen follow-ups** _(2026-10-26, final review)_.
-    - (a) **Your call — the desktop1440 reduced-motion probe is miscalibrated, not a regression.** `captureReducedMotion` expects no animations `fadeMs + 100` = 300 ms after open; an A/B (20 rounds each, load ~7) measured the 200-ms `rs-fade` finishing at median 342 ms on the pre-fix base and 337 ms on the fix, so it flakes under load on both. Proposed fix (keeps the proof, drops the race): await `rs-fade`'s `finished` promise, then assert no other animations remain. Not changed, per "never loosen timeouts".
-    - (b) `tallCompositionAudit` pins only the desktop1440 victory; pin the defeat screen too.
+56. `[auto]` **3.6 results-screen follow-ups** — **(a, b) DONE 2026-11-28** (`fix/56-results-harness`): the motion-off probe awaits `rs-fade` and checks its length; the tall-composition audit runs on the defeat too. (c)–(f) open. _(2026-10-26, final review)_.
+    - (a) ~~DONE 2026-11-28~~ **Your call — the desktop1440 reduced-motion probe is miscalibrated, not a regression.** `captureReducedMotion` expects no animations `fadeMs + 100` = 300 ms after open; an A/B (20 rounds each, load ~7) measured the 200-ms `rs-fade` finishing at median 342 ms on the pre-fix base and 337 ms on the fix, so it flakes under load on both. Proposed fix (keeps the proof, drops the race): await `rs-fade`'s `finished` promise, then assert no other animations remain. Not changed, per "never loosen timeouts".
+    - (b) ~~DONE 2026-11-28~~ `tallCompositionAudit` pins only the desktop1440 victory; pin the defeat screen too.
     - (c) CSS fallbacks in `#results` (5deg, 0.0875, 2deg, 3deg, 0.0524, star scale 3) duplicate `RESULTS`; they never paint (JS publishes first) — delete rather than sync. The named-colour guard false-positives on CSS `tan()`.
     - (d) Capture audit's compact touch-size rule keys on the viewport while the CSS keys on the stage (audit never stricter; reverse case unchecked). The briefing worst-case record is fixed at {10 lost, 12:34}; derive one covering h:mm:ss.
     - (e) A keyboard-only player sees a `:focus-visible` ring on NEXT MISSION and LAUNCH (Chrome heuristic); untested either way.
