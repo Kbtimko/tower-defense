@@ -358,6 +358,7 @@ describe('prepareApply', () => {
     const r = prepareApply({ repoRoot: tmp, picks: { batch: 'b', picks: {} }, cache, timestamp: 'TS' });
     expect(r.errors).toHaveLength(1);
     expect(r.errors[0]).toContain(`${facingPath} is not valid JSON: `);
+    expect(r.steps).toEqual([]);
   });
 });
 

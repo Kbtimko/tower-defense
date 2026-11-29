@@ -10,6 +10,7 @@ describe('jobArgProblems', () => {
   it('rejects a value flag followed by another flag, or by nothing', () => {
     expect(jobArgProblems(['--job', '--dry-run'])).toEqual(['--job needs a value']);
     expect(jobArgProblems(['--job', 'smoke', '--candidates'])).toEqual(['--candidates needs a value']);
+    expect(jobArgProblems(['--job'])).toEqual(['--job needs a value']);
   });
   it('lists every missing value, in flag order', () => {
     expect(jobArgProblems(['--cache', '--job', 'smoke', '--port', '--reroll', '--fake']))

@@ -85,5 +85,7 @@ halved, so on-screen size is unchanged); at scale 1 nothing changes.
     then `git clean -f <each path it printed>`;
   - a reference apply overwrote is in `<cache>/sprites/backup/<name>-<timestamp>.png`;
     copy it back to `<cache>/sprites/<name>.png`.
-- Tests: `npm test` (the `--fake` end-to-end is `scripts/art/pipeline.e2e.test.js`)
-  and `python3 -m unittest discover -s scripts/art -p 'test_*.py'`.
+- Tests: `npm test` runs everything, including the Python unittests here
+  (`scripts/art/pythonSuite.test.js` runs `python3 -m unittest discover -s scripts/art -p 'test_*.py'`).
+  The `--fake` end-to-end is `scripts/art/pipeline.e2e.test.js`. Because `art:apply` runs `npm test`
+  as a check, applying also needs `python3` with Pillow and numpy.

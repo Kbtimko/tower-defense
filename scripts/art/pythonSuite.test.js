@@ -14,8 +14,9 @@ describe('art pipeline Python unittests', () => {
   it('pass, and every test_*.py file runs tests', () => {
     const r = spawnSync('python3', ['-m', 'unittest', 'discover', '-v', '-s', DIR, '-p', 'test_*.py'], {
       cwd: DIR, encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+      timeout: 110_000, killSignal: 'SIGKILL',
     });
-    expect(r.error, 'could not start python3').toBeUndefined();
+    expect(r.error, 'python3 did not start, or timed out').toBeUndefined();
     const out = `${r.stdout}\n${r.stderr}`;
     expect(r.status, out.slice(-4000)).toBe(0);
     // Python < 3.12 exits 0 when discovery finds nothing, so the count is checked too.
