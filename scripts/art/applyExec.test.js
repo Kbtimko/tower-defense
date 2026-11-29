@@ -340,6 +340,25 @@ describe('prepareApply', () => {
     const r = prepareApply({ repoRoot: tmp, picks: { batch: 'nope', picks: {} }, cache, timestamp: 'TS' });
     expect(r.errors).toEqual([`no job file for batch "nope" at ${join(tmp, 'scripts/art/jobs/nope.json')}`]);
   });
+
+  it('names a corrupt job file', () => {
+    makeRepo(JOB);
+    const jobPath = join(tmp, 'scripts/art/jobs/b.json');
+    writeFileSync(jobPath, '{ "batch": "b", "assets": [ }');
+    const r = prepareApply({ repoRoot: tmp, picks: { batch: 'b', picks: {} }, cache, timestamp: 'TS' });
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toContain(`${jobPath} is not valid JSON: `);
+    expect(r.steps).toEqual([]);
+  });
+
+  it('names a corrupt facing.json', () => {
+    makeRepo(JOB);
+    const facingPath = join(tmp, 'scripts/art/facing.json');
+    writeFileSync(facingPath, '{"tower_cannon": ');
+    const r = prepareApply({ repoRoot: tmp, picks: { batch: 'b', picks: {} }, cache, timestamp: 'TS' });
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toContain(`${facingPath} is not valid JSON: `);
+  });
 });
 
 // Trimmed from a real `npx vitest run` (non-TTY) after a base-archer ground change.
