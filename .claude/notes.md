@@ -3,7 +3,29 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-11-28, #85)
+## Current Status (2026-11-29, #71 a, g, h)
+
+**2026-11-29 (latest): #162 (#85, reporting half) merged. Backlog #71 (a, g, h), the art pipeline v2 minors, has a PR open into `visual/integration` (`chore/71-pipeline-minors`).**
+- **(a) Corrupt JSON names the file.** A broken job, reroll or `facing.json` file now gives one line that names the file (`<path> is not valid JSON: …`) in `npm run art -- --job`, `art:review` and `art:apply`. Before, it was a raw `SyntaxError` stack trace, or a message with no path. Nothing is written to the cache first.
+  - `readJson` lives in `scripts/art/readJson.mjs`.
+  - A value flag with no value (`--job`, `--candidates`, `--reroll`, `--cache`, `--port`) is now rejected with `--<name> needs a value` plus usage. `--job --dry-run` used to look for a job named "--dry-run". The check is `scripts/art/jobArgs.mjs`.
+- **(g) Closed as already done.** The README undo was narrowed to named files by 4.1b (`4f6f915`).
+- **(h) `npm test` now runs the 55 Python unittests** through `scripts/art/pythonSuite.test.js`:
+  - it fails, rather than skips, without `python3`;
+  - it checks that every `test_*.py` ran tests;
+  - it is time-boxed at 110 s;
+  - it writes no `__pycache__`.
+  - **`npm test` (and so `art:apply`, which runs it as a check) now needs `python3` with Pillow and numpy.** Both READMEs say so.
+- **Live:**
+  - The six baseline commands that crashed or misled before now each print a named-file or named-flag error and exit 1, with no cache created.
+  - The valid `--job smoke --dry-run` still exits 0.
+  - Mutations: a broken Python assertion and an emptied discovery pattern each fail the wrapper.
+  - A forced 30 s Python sleep under a 1 s timeout is killed (`ETIMEDOUT`, `SIGKILL`).
+- **Suite:** 4362 tests in 275 files, exit 0, with no `__pycache__` left.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #73(b, f), #79.
+
+## Earlier Status (2026-11-28, #85)
 
 **2026-11-28 (latest): #161 (#56 a, b) merged. Backlog #85, the reporting half (perf report tidy-ups), has a PR open into `visual/integration` (`chore/85-perf-report`).**
 - **Uncommitted paths in the label:** `npm run perf` builds the working tree, so its header, its final line and `report.json` now name what wasn't committed. The label is `sha + N uncommitted (a, b, c, …)` and the report gets `dirty: [...]`. This comes from the pure `dirtyPaths` / `treeLabel` in `src/systems/perfVerdict.js`. Dirtiness never changes the exit code.
@@ -603,6 +625,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-11-29:** #162 (#85) merged. #71 (a, g, h) art pipeline minors PR open into `visual/integration` (`chore/71-pipeline-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-28:** #161 (#56 a, b) merged. #85 perf report tidy-ups PR open into `visual/integration` (`chore/85-perf-report`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-28:** #160 (#55 a, b) merged. #56 (a, b) results-screen harness checks PR open into `visual/integration` (`fix/56-results-harness`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-27:** #159 (#66) merged. #55 (a, b) story dialog focus/stacking PR open into `visual/integration` (`fix/55-story-log-focus`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
@@ -720,7 +743,6 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
   - balance: #58
   - local art generation: #73(c), #83
 - **Ready to build without the user:**
-  - #71(a, g, h): unguarded `JSON.parse` in apply/review/runJob, the README undo, and the Python tests not in `npm test`.
   - #73(b): `tierLooksPlan` should use the footprint across all variants.
   - #73(f): derive the variant list from `VARIANT_KEYS`.
   - #79: GPU launch args for the matrix (needs a matrix rerun on an idle host).
@@ -910,7 +932,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 68. `[auto]` ✅ **DONE 2026-11-20 (fix/68-64-57-bug-bundle)** ~~Stale tower depth after a barracks Move~~ `_repositionTo` re-sorts depth. Original: _(#49 spec non-goal, pre-existing)_. `_repositionTo` calls `setPosition` but tower depth is set only in the constructor, so a moved barracks Y-sorts from its old y; taller T4 art makes a wrong sort easier to see. Re-`setDepth(unitDepth(y))` after the move.
 69. `[auto]` **#49 polish** _(final reviews, deferred minors)_. (a) iPhone pips are ~3 CSS px — legible but tiny; badge font floor is `TIER_PIPS.badge.fontPx`. (b) Shield fill is a WebGL vertex gradient; the canvas renderer likely draws it dark (Risk R-3 accepted). (c) `Soldier` snapshot reads stored `_tierScale`; `groundSpec().footY` would throw if the soldier manifest lost `ground`. (d) ~~`fadeInFrac` 0/1 would NaN the ember envelope.~~ **CLOSED 2026-11-27, not a bug** (`fix/69d-fadein-frac`): each division in `emberPose` sits behind the branch that keeps its divisor non-zero. A sweep of 300k samples per value found no non-finite alpha, and the final review's 12M-sample probe agreed. NaN needs a negative clock, and Phaser clamps every delta at 0. A regression test now pins this against a `Math.min` refactor. (e) There is no in-level Ambient motion control (Settings opens from the world map only) — pre-existing. (f) A future single-image soldier state would get no tier variant (the SpriteSheet parser makes no frames).
 70. `[auto]` ✅ **DONE 2026-11-16 (fix/70-seed-offset)** ~~Pipeline v2: candidate #0 duplicates today's art~~ — v2 now defaults to seed 88001 (`LEGACY_SEED`/`DEFAULT_SEED` in `src/assets/artJob.js`). Original note: _(4.0 live check)_. Job default seed 77021 = legacy seed and FLUX schnell is deterministic, so an unchanged prompt's #0 is pixel-identical to the shipped reference (1 of N wasted, a fake option on the page). Fix: offset the v2 default seed (or skip a candidate whose seed+prompt+mode match the reference's). Update the dry-run test seeds.
-71. `[auto]` **Pipeline v2 deferred minors** _(4.0 task + final reviews)_. (a) `--job`/`--candidates` arg validation; unguarded `JSON.parse` of job/picks files. (b) A corrupt MIDDLE `<i>.json` orphans `<i>.png` (planCandidates appends). (c) prepare retry re-runs rembg when `cut.png` exists; non-atomic `cut.png` write; rembg `new_session` per cutout (hoist for big batches). (d) Re-applying a base does not re-normalize its variants; variants inheriting facing go stale after a later base flip. (e) Review page: thin escaping tests, `prune()` builds selectors outside try. (f) e2e real-tree guard is a git-status snapshot. (g) README undo restores all of `src/data` (narrow to the two files). (h) Python unittests are not in `npm test`. (i) rembg/pymatting prints a "Cholesky … PERFORMANCE WARNING" per cutout — harmless, noisy. (j) The Python suite prints `prepare_review` progress, including a deliberate `tower_cannon #1: FAILED` from the failure-path test — capture stdout in those tests.
+71. `[auto]` **Pipeline v2 deferred minors** — **(a, g, h) DONE 2026-11-29** (`chore/71-pipeline-minors`; g was already done by 4f6f915). New minors: a job or reroll file that parses to `null` still throws a pathless TypeError; `--job ""` slips past the value check. (b)–(f), (i), (j) open. _(4.0 task + final reviews)_. (a) `--job`/`--candidates` arg validation; unguarded `JSON.parse` of job/picks files. (b) A corrupt MIDDLE `<i>.json` orphans `<i>.png` (planCandidates appends). (c) prepare retry re-runs rembg when `cut.png` exists; non-atomic `cut.png` write; rembg `new_session` per cutout (hoist for big batches). (d) Re-applying a base does not re-normalize its variants; variants inheriting facing go stale after a later base flip. (e) Review page: thin escaping tests, `prune()` builds selectors outside try. (f) e2e real-tree guard is a git-status snapshot. (g) README undo restores all of `src/data` (narrow to the two files). (h) Python unittests are not in `npm test`. (i) rembg/pymatting prints a "Cholesky … PERFORMANCE WARNING" per cutout — harmless, noisy. (j) The Python suite prints `prepare_review` progress, including a deliberate `tower_cannon #1: FAILED` from the failure-path test — capture stdout in those tests.
 72. `[review]` ✅ **DONE 2026-11-18 (balance/72-frost-mage-damage)** ~~Frost Mage (mage 4B) is weaker single-target than T3~~ — damage 60→85 (DPS 36→51, T3 48, 4A 72). `src/data/towers.test.js` "tier damage ladder" pins T1<T2<T3<4A and T3<4B DPS for every attacking tower. Balance report byte-identical (see #74).
 73. `[auto]` **4.2 deferred minors** _(final review + task reviews)_. (a) ✅ **DONE 2026-11-19 (visual/73a-drop-core-glow)** — user: "drop the dots for 73a". The core glow now draws only on art-less fallback towers; #66's stroke circle and the pips/badge/embers/ring stay. (b) `capture.mjs` `tierLooksPlan` picks pads from base ground only. (c) `sniper.t4b` draws at 1.40 screen px per source px (64px cell), `barracks.t4a` 1.26 — soft; re-bake at 4.1. (d) `buildPrompt` evaluates `styleAnchor ?? ''` 3x; no empty-subject slot test. (e) `towerArtPrompts.test.js` hardcodes the spec's strength map and a barracks footprint substring. (f) `tierLookPadFit.test.js` "each tier draws wider" hardcodes `['t1','t2','t3','t4a','t4b']` (use `['t1', ...VARIANT_KEYS]`).
 74. `[review]` ✅ **DONE 2026-11-19 (balance/74-t4-sweep)** ~~The balance sim cannot see a tier-4 mage at all~~. User: "for 74 build a sweep". `npm run balance -- --t4` adds a tier-4 sweep (maps 4-9 × every tower × T3/4A/4B, ~35 s). The default report and sim are byte-identical. Original finding: the sim always took branch A, and no run took a mage to T4 (mage 4A 120→20 left the report identical).
