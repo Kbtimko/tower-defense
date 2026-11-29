@@ -35,6 +35,13 @@ const value = (name, fallback = null) => {
 };
 
 if (flag('job')) {
+  const { jobArgProblems } = await import('./art/jobArgs.mjs');
+  const problems = jobArgProblems(argv);
+  if (problems.length) {
+    for (const p of problems) console.error(p);
+    console.error('usage: npm run art -- --job <batch> [--candidates N] [--reroll picks.json] [--cache dir] [--port N] [--fake] [--dry-run] [--no-prepare]');
+    process.exit(1);
+  }
   const { runJob } = await import('./art/runJob.mjs');
   const { cliPath } = await import('../src/assets/candidates.js');
   const code = await runJob({

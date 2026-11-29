@@ -379,7 +379,8 @@ an asset folder or an audio file is missing from it.
 
 ## Running it
 
-Requires Node 20.9 or later (for `sharp` and Playwright) and npm.
+Requires Node 20.9 or later (for `sharp` and Playwright) and npm. `npm test` also runs the art
+pipeline's Python unittests, so it needs `python3` on PATH with Pillow and numpy.
 
 ```
 npm install

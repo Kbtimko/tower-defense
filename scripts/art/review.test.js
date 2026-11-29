@@ -57,6 +57,16 @@ describe('buildReview', () => {
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   });
 
+  it('names a corrupt job file', async () => {
+    const tmp = makeRepo({ default: true });
+    try {
+      const jobPath = join(tmp, 'scripts/art/jobs/r.json');
+      writeFileSync(jobPath, '{ "batch": "r", "assets": [ }');
+      await expect(buildReview({ repoRoot: tmp, batch: 'r', cache: join(tmp, 'cache') }))
+        .rejects.toThrow(`${jobPath} is not valid JSON: `);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+
   it('treats a cutout without its cut.json as uncut and mirrors raw tiles per facing', async () => {
     for (const mirror of [true, false]) {
       const tmp = makeRepo({ default: true, tower_cannon: mirror });
