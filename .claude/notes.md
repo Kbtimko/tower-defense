@@ -3,7 +3,22 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-11-28, #56 a, b)
+## Current Status (2026-11-28, #85)
+
+**2026-11-28 (latest): #161 (#56 a, b) merged. Backlog #85, the reporting half (perf report tidy-ups), has a PR open into `visual/integration` (`chore/85-perf-report`).**
+- **Uncommitted paths in the label:** `npm run perf` builds the working tree, so its header, its final line and `report.json` now name what wasn't committed. The label is `sha + N uncommitted (a, b, c, …)` and the report gets `dirty: [...]`. This comes from the pure `dirtyPaths` / `treeLabel` in `src/systems/perfVerdict.js`. Dirtiness never changes the exit code.
+- **Report always written:** build, preview and browser launch now sit inside the gate's `try`. A failure there is written as `gateError` with exit 2. Before, it was an unhandled crash that wrote no report and left a stale one looking current.
+- **New report fields:** `noBuild` (with `--no-build`, the `sha` and `dirty` describe the tree now, not the reused dist) and `at` (an ISO timestamp). Both were added after the final review.
+- **Live A/B** (a Vite preview holding the gate's port):
+  - base: exit 1, "Port 4199 is already in use", no `report.json`;
+  - head: exit 2, a report with `gateError`, `dirty`, `noBuild: true` and `at`;
+  - the label lists the uncommitted paths.
+  - A real GPU run wasn't possible: host load ran 12 to 180 all afternoon, and the gate needs load < 6.
+- **Suite:** 4349 tests in 272 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #71(a, g, h), #73(b, f), #79.
+
+## Earlier Status (2026-11-28, #56 a, b)
 
 **2026-11-28 (latest): #160 (#55 a, b) merged. Backlog #56 (a, b), two results-screen harness checks, has a PR open into `visual/integration` (`fix/56-results-harness`).**
 - **(a)** The reduced-motion results probe no longer sleeps `fadeMs + 100` = 300 ms and then requires no animations. The 200 ms `rs-fade` finished at about 280 ms on a quiet host, so the probe failed correct pages under load.
@@ -588,6 +603,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-11-28:** #161 (#56 a, b) merged. #85 perf report tidy-ups PR open into `visual/integration` (`chore/85-perf-report`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-28:** #160 (#55 a, b) merged. #56 (a, b) results-screen harness checks PR open into `visual/integration` (`fix/56-results-harness`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-27:** #159 (#66) merged. #55 (a, b) story dialog focus/stacking PR open into `visual/integration` (`fix/55-story-log-focus`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-27:** #158 (#54 b, c, g, h) merged. #66 drop the tier ring on art towers PR open into `visual/integration` (`fix/66-tier-ring-art`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
@@ -708,7 +724,6 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
   - #73(b): `tierLooksPlan` should use the footprint across all variants.
   - #73(f): derive the variant list from `VARIANT_KEYS`.
   - #79: GPU launch args for the matrix (needs a matrix rerun on an idle host).
-  - #85: the perf report should flag a dirty tree, and write a report even when setup fails.
 
 <!-- Risk tiers: [auto] runner may build→test→PR unattended · [review] needs spec/plan approval · [human] you drive. See ~/projects/CLAUDE.md → Backlog Risk Tiers. Note: this is a static Phaser game (no DB/auth/payments) — items are [review] (features/design) or [auto] (localized fixes/chores). -->
 1. `[review]` ✅ **Phase 8b — remaining SFX work** — DONE, **PR #38 merged** → `feature/map0-path-fit` (2026-06-20). Code derives branch/enemy-specific SFX keys with graceful fallback to the base sound (mirrors PR #37 overworld-art pattern): new pure `src/systems/sfxKeys.js` (`towerFireSfxKey(type,branch,registeredKeys)`, `enemyHitSfxKey(type,registeredKeys)`) returns the specific key if registered in `SFX_KEYS` else the base; wired at GameScene tower-fire + Enemy hit call sites. `SFX_KEYS` unchanged so every call falls back today (0 audio decode errors); the 16 future assets (10 tower-branch + 6 enemy-hit) are documented in `assets/audio/PROMPTS.md` and drop in later with zero code change. 9 helper tests; 750 total; build clean; browser-verified (live branch-A tower resolved `tower-fire-archer-A` once registered; enemy-hit fired in real combat).
@@ -909,7 +924,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 82. `[review]` **Title / trademark clearance for "Last Light"** _(raised 2026-11-21 by the 4.6 review)_. It overlaps the video-game trademark *Metro: Last Light*. This is the user's call: run a trademark search before a commercial release or store page.
 83. `[auto]` **Speaker portraits at 512 via img2img** _(raised 2026-11-21 by 4.5, deferred by the user)_. The 256 px portraits upsample in the ~240 CSS px dialog frame on 2x screens. Re-prompting did not reproduce them (see art-bible §7 Consistency). Instead upscale each shipped 256 to 1024, img2img at low strength (about 0.3), downscale to 512 and require the sameness diff (mean < 4 per channel against the shipped 256) before shipping. The manifest change is saved as `/private/tmp/claude-501/portraits-512-manifest.patch` (scratch; re-derive if gone: `assetManifest.js` portrait `expected` 256 -> 512 plus its test).
 84. `[review]` **Roster-wide enemy sizes vs art-bible Appendix A** _(raised 2026-11-21 by 4.3)_. 4.3 held each refreshed enemy at its old footprint instead of applying the Appendix A targets, because resizing 3 of 6 enemies would break the size hierarchy. Decide whether to move all six (skitter, drone, phantom, brute, colossus, titan) to Appendix A in one pass, and check the titan reads bigger than the colossus. The user should eyeball the titan at scale 0.99 vs 1.08 (longest side 104 vs 113) during that pass.
-85. `[auto]` **Perf gate: a heavier scenario and tidier reporting** _(raised 2026-11-22 by 6.1)_. The gate samples 12 s after a 3 s warm-up of each map's last wave, which peaks at 3-17 enemies (map 9: 3), so it under-tests crowded late waves; consider `autosend=1` or a longer window. Also: `report.json` should flag a dirty tree, and a build/launch error before the run loop should still write a report. Each `rebake()` adds one entry to Phaser's `Graphics.TargetCamera.renderList`, which is never cleared (tiny; check on a long session).
+85. `[auto]` **Perf gate: a heavier scenario and tidier reporting** — **reporting half DONE 2026-11-28** (`chore/85-perf-report`): the report names uncommitted paths, and is written (exit 2, `gateError`) when setup fails, with `noBuild` and `at`. **Still open:** the heavier scenario (it changes what the gate measures, so it is a call about the budget); the `rebake()` renderList growth; a per-run `r.error` of `''` is falsy, so `perfExitCode` would not return 2 (pre-existing, raised by the #85 re-review); and the report is not written for a `--runs` no-match, SIGINT or a missing git. _(raised 2026-11-22 by 6.1)_. The gate samples 12 s after a 3 s warm-up of each map's last wave, which peaks at 3-17 enemies (map 9: 3), so it under-tests crowded late waves; consider `autosend=1` or a longer window. Also: `report.json` should flag a dirty tree, and a build/launch error before the run loop should still write a report. Each `rebake()` adds one entry to Phaser's `Graphics.TargetCamera.renderList`, which is never cleared (tiny; check on a long session).
 86. `[auto]` ~~**Release tooling tidy-ups**~~ **DONE 2026-11-24.** The PR into `visual/integration` (`chore/86-release-tooling`) fixes all seven. Parked minors: an error from `context.close()` in `recordClip`'s finally can mask the real error; the test fakes count `Date.now` calls and detect `boardRect` by the string `'matchMedia'`.
 87. `[review]` **`no-undef` lint over `scripts/`** _(raised 2026-11-24 by #86's final review)_. A variable declared in one function and assigned in another (#86's `recordClip` ReferenceError) passed per-task review and the whole suite. A lint would catch that class of bug for free. This needs a new dev dependency (ESLint), so it's the user's call.
 88. `[auto]` ~~**Map editor pre-existing rough edges**~~ **DONE 2026-11-25** — (a)–(e) fixed, (f) closed (the scene never shuts down); PR `fix/88-editor-rough-edges`. Also fixed the #39c lost-mouse-up guard, which never fired. _Original:_ _(raised 2026-11-25 by the #39c reviews; dev tool only)_. (a) The HUD slot target `6 + map.id` is stale since the difficulty-calibrated slot counts: map 3 reads "12 / 9 MISMATCH". Derive it from the data, or drop it. (b) A right-click during a waypoint drag splices the dragged index, so the next move writes a stale or out-of-range index (appending a point). (c) A pointermove over a HUD rail uses a stale `worldX` (`pointer.camera` undefined); only pointerdown is guarded. (d) `_onPointerUp` ignores which button was released. (e) `?edit=1` is reachable on production builds. (f) The editor's `road_editor@k` texture is never freed on shutdown (bounded: one per k).

@@ -10,7 +10,7 @@ it('fails on fps, on p95, and on no frames, naming value and limit', () => {
 it('budget matches the spec', () => expect(PERF_BUDGET.runs.map(r => [r.device, r.cpuThrottle, r.minFps, r.maxP95Ms]))
   .toEqual([['desktop1440x2', 1, 57, 20], ['iphone', 4, 30, 34]]));
 
-import { perfExitCode, unmeasurableReason } from './perfVerdict.js';
+import { perfExitCode, unmeasurableReason, dirtyPaths, treeLabel } from './perfVerdict.js';
 const ok = { load: 2, renderer: 'ANGLE (Apple, Apple M4)', gameRendererType: 2, failures: [] };
 describe('perfExitCode: 0 pass, 1 a verdict failed, 2 the machine cannot give meaningful numbers', () => {
   it('passes when every run is clean', () => expect(perfExitCode([ok, ok], 6)).toBe(0));
@@ -36,5 +36,33 @@ describe('unmeasurableReason', () => {
   it('rejects a game that fell back to Canvas (type 1) or has no renderer', () => {
     expect(unmeasurableReason(ok.renderer, 1)).toMatch(/Canvas/);
     expect(unmeasurableReason(ok.renderer, undefined)).toMatch(/Canvas|renderer/);
+  });
+});
+describe('dirtyPaths: what `git status --porcelain` says is uncommitted', () => {
+  it('is empty for a clean tree', () => {
+    expect(dirtyPaths('')).toEqual([]);
+    expect(dirtyPaths('\n   \n')).toEqual([]);
+  });
+  it('lists modified, deleted, staged and untracked paths, whole', () =>
+    expect(dirtyPaths(' M src/a.js\n D .claude/x\nA  index.html\n?? new.js\n')).toEqual(['src/a.js', '.claude/x', 'index.html', 'new.js']));
+  it('keeps the new path of a rename', () => expect(dirtyPaths('R  old.js -> src/b.js\n')).toEqual(['src/b.js']));
+});
+describe('treeLabel', () => {
+  it('is the bare sha on a clean tree', () => expect(treeLabel('abc1234', [])).toBe('abc1234'));
+  it('counts the paths and names up to three', () => {
+    expect(treeLabel('abc1234', ['src/a.js'])).toBe('abc1234 + 1 uncommitted (src/a.js)');
+    expect(treeLabel('abc1234', ['a', 'b', 'c'])).toBe('abc1234 + 3 uncommitted (a, b, c)');
+    expect(treeLabel('abc1234', ['a', 'b', 'c', 'd'])).toBe('abc1234 + 4 uncommitted (a, b, c, …)');
+  });
+});
+describe('perfExitCode with a gate error', () => {
+  it('is 2 whatever the results say', () => {
+    expect(perfExitCode([], 6, 'listen EADDRINUSE: address already in use :::4190')).toBe(2);
+    expect(perfExitCode([ok, ok], 6, 'browser closed')).toBe(2);
+  });
+  it('an empty error message still counts', () => expect(perfExitCode([ok, ok], 6, '')).toBe(2));
+  it('a null gate error leaves the result alone', () => {
+    expect(perfExitCode([ok, ok], 6, null)).toBe(0);
+    expect(perfExitCode([ok, { ...ok, failures: ['fps 20'] }], 6, null)).toBe(1);
   });
 });

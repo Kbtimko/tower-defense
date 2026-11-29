@@ -9,7 +9,9 @@ export function perfVerdict(stats, run) {
 
 // Exit code for the whole gate. 2 (the machine can't give meaningful numbers) outranks 1
 // (a verdict failed): a failing number measured on a loaded host or a crashed run proves nothing.
-export function perfExitCode(results, maxLoad) {
+// A gate error (build, preview or browser launch failed) is 2 too.
+export function perfExitCode(results, maxLoad, gateError = null) {
+  if (gateError != null) return 2;
   if (!results.length) return 2;
   if (results.some(r => r.error || r.unmeasurable || r.load >= maxLoad)) return 2;
   return results.some(r => r.failures?.length) ? 1 : 0;
@@ -23,4 +25,20 @@ export function unmeasurableReason(renderer, gameRendererType) {
   if (!renderer || renderer === 'n/a') return 'no WebGL renderer info (no hardware GL)';
   if (gameRendererType !== 2) return `the game is not on WebGL (renderer type ${gameRendererType}; Canvas fallback)`;
   return null;
+}
+
+// `git status --porcelain` lines are "XY path" (or "XY old -> new" for a rename). X or Y
+// can be a space, so the status is sliced off by position, never trimmed. Untracked files
+// count: the gate builds the working tree, so a new imported file is part of what it measured.
+export function dirtyPaths(porcelain) {
+  return porcelain.split('\n').filter(line => line.trim())
+    .map(line => line.slice(3))
+    .map(p => (p.includes(' -> ') ? p.split(' -> ').pop() : p));
+}
+
+// The commit the numbers belong to, plus what wasn't committed when they were taken.
+export function treeLabel(sha, dirty) {
+  if (!dirty.length) return sha;
+  const named = dirty.slice(0, 3).join(', ') + (dirty.length > 3 ? ', …' : '');
+  return `${sha} + ${dirty.length} uncommitted (${named})`;
 }
