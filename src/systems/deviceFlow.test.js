@@ -19,6 +19,7 @@ import { unlockMapNumber } from './radialItems.js';
 import { defaultCaptureBuild } from './debugCapture.js';
 import { SPRITE_MANIFEST } from '../data/sprites.js';
 import { TIER_SCALE } from '../data/tierLooks.js';
+import { VARIANT_KEYS } from '../assets/artJob.js';
 
 describe('clearPads', () => {
   // Same row, 60 world px apart. At s = 1.4 a width-30 pair spans 42 px and a
@@ -35,9 +36,20 @@ describe('clearPads', () => {
   it('throws on an empty footprint list instead of clearing every pad', () => {
     expect(() => clearPads(map, [], 1.4)).toThrow('clearPads: no footprints');
   });
-  it('clears the 10 pads the map-9 tier-look run needs at every tier footprint', () => {
+  it('checks mismatched footprint pairs, not only like with like', () => {
+    // Stacked 30 world px apart. Width 50 at s = 1.4 gives a 70 px ellipse whose
+    // vertical half-reach is 0.35 * 70 = 24.5 px, so every like pair (dy 30) clears.
+    // Only the deep foot on the upper pad over the shallow foot below clashes (dy 10).
+    const stacked = { towerSlots: [[0.5, 0.5], [0.5, 0.5 + 30 / 720]] };
+    const shallow = { footY: 0, width: 50 };
+    const deep = { footY: 20, width: 50 };
+    expect(clearPads(stacked, [shallow], 1.4)).toEqual([0, 1]);
+    expect(clearPads(stacked, [deep], 1.4)).toEqual([0, 1]);
+    expect(clearPads(stacked, [shallow, deep], 1.4)).toEqual([0]);
+  });
+  it('clears the pads the map-9 tier-look run needs at every tier footprint', () => {
     const fps = SPRITE_MANIFEST.filter((e) => e.category === 'tower').flatMap(towerFootprints);
-    expect(clearPads(MAPS[9], fps, TIER_SCALE.tower.t4a).length).toBeGreaterThanOrEqual(10);
+    expect(clearPads(MAPS[9], fps, TIER_SCALE.tower.t4a).length).toBeGreaterThanOrEqual(2 * (1 + VARIANT_KEYS.length));
   });
 });
 
