@@ -67,8 +67,8 @@ import { longestResultLine } from '../src/systems/resultsModel.js';
 import { resultsTimeline } from '../src/systems/resultsTimeline.js';
 import { mergeRecord } from '../src/systems/runRecord.js';
 import { formatDuration } from '../src/utils/display.js';
-import { stepsFor, shotName, worldToPagePoint, flowExpectations, summarizeFlow, freePad, padWorldPoint, buildStates, pickPads } from '../src/systems/deviceFlow.js';
-import { expectedTowerLook, footprintClash } from '../src/systems/tierLookMath.js';
+import { stepsFor, shotName, worldToPagePoint, flowExpectations, summarizeFlow, freePad, padWorldPoint, buildStates, pickPads, clearPads } from '../src/systems/deviceFlow.js';
+import { expectedTowerLook, towerFootprints } from '../src/systems/tierLookMath.js';
 import { resolveSpriteKey, tierVariant, variantTextureKey } from '../src/systems/spriteKeys.js';
 import { meanHue, hueDistance, rgbToHue } from '../src/systems/colorMatrix.js';
 import { TIER_SCALE, SOLDIER_4A_HUE } from '../src/data/tierLooks.js';
@@ -1631,18 +1631,13 @@ const TIER_CROP = { halfW: 44, up: 92, down: 64 };
 const hexHue = hex => rgbToHue(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
 
 // Pads are taken most-central first (clear of the rails on every device) and kept
-// only when no tower pairing at the T4 scale stacks contact shadows with a kept pad.
-// Every batch reuses the same 10 pads.
+// only when no pairing of any tower tier's footprint at the T4 scale stacks contact
+// shadows with a kept pad. Every batch reuses the same 10 pads.
 function tierLooksPlan() {
   const map = MAPS[TIER_LOOKS_MAP];
   const kinds = SPRITE_MANIFEST.filter(e => e.category === 'tower');
   const s = TIER_SCALE.tower.t4a;
-  const at = (pad, k) => ({ ...padWorldPoint(map, pad), footY: k.ground.footY, width: k.ground.width });
-  const clash = (p, q) => kinds.some(ka => kinds.some(kb => footprintClash(at(p, ka), at(q, kb), s)));
-  const pads = [];
-  for (const pad of pickPads(map, map.towerSlots.length)) {
-    if (!pads.some(p => clash(p, pad))) pads.push(pad);
-  }
+  const pads = clearPads(map, kinds.flatMap(towerFootprints), s);
   const need = 2 * TIER_LOOKS_TIERS.length;
   if (pads.length < need) throw new Error(`map ${TIER_LOOKS_MAP}: only ${pads.length} pads clear of each other at scale ${s}, need ${need}`);
   return TIER_LOOKS_BATCHES.map(types => {

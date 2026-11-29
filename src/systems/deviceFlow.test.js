@@ -4,8 +4,9 @@ vi.mock('phaser', () => ({ default: {} }));
 
 import {
   FLOW_STEPS, stepsFor, shotName, pickPad, pickPads, padClearOfRing, freePad, buildStates, padWorldPoint,
-  worldToPagePoint, flowExpectations, summarizeFlow,
+  worldToPagePoint, flowExpectations, summarizeFlow, clearPads,
 } from './deviceFlow.js';
+import { towerFootprints } from './tierLookMath.js';
 import { PathManager } from './PathManager.js';
 import { MAPS } from '../data/maps.js';
 import { TOWER_DEFS } from '../data/towers.js';
@@ -16,6 +17,29 @@ import { radialMetrics, layoutRadial } from './radialLayout.js';
 import { sellRefund } from '../data/towers.js';
 import { unlockMapNumber } from './radialItems.js';
 import { defaultCaptureBuild } from './debugCapture.js';
+import { SPRITE_MANIFEST } from '../data/sprites.js';
+import { TIER_SCALE } from '../data/tierLooks.js';
+
+describe('clearPads', () => {
+  // Same row, 60 world px apart. At s = 1.4 a width-30 pair spans 42 px and a
+  // 30/50 pair 56 px (both clear), but a width-50 pair spans 70 px (a clash).
+  const map = { towerSlots: [[0.5, 0.5], [0.5 + 60 / 1280, 0.5]] };
+  const base = { footY: 20, width: 30 };
+  const wide = { footY: 20, width: 50 };
+  it('keeps both pads when only the base footprint is checked', () => {
+    expect(clearPads(map, [base], 1.4)).toEqual([0, 1]);
+  });
+  it('drops the less central pad when a variant footprint clashes', () => {
+    expect(clearPads(map, [base, wide], 1.4)).toEqual([0]);
+  });
+  it('throws on an empty footprint list instead of clearing every pad', () => {
+    expect(() => clearPads(map, [], 1.4)).toThrow('clearPads: no footprints');
+  });
+  it('clears the 10 pads the map-9 tier-look run needs at every tier footprint', () => {
+    const fps = SPRITE_MANIFEST.filter((e) => e.category === 'tower').flatMap(towerFootprints);
+    expect(clearPads(MAPS[9], fps, TIER_SCALE.tower.t4a).length).toBeGreaterThanOrEqual(10);
+  });
+});
 
 describe('flowExpectations', () => {
   const map = MAPS[0];
