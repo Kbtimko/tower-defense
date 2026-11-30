@@ -61,14 +61,16 @@ describe('tier-look pad fit (R25)', () => {
     for (const [k, w] of widths) expect(Math.abs(w - 36), k).toBeLessThanOrEqual(2);
   });
 
-  it('each tier draws wider than the tier below', () => {
+  it('each tier draws wider than every tier below it', () => {
+    const ladder = ['t1', ...VARIANT_KEYS];
+    const level = (v) => Number(v[1]);
+    // An emptied VARIANT_KEYS would leave nothing to compare.
+    expect(new Set(ladder.map(level)).size).toBeGreaterThanOrEqual(4);
     const drawn = (t, v) => (v === 't1' ? t.ground.width : t.variants[v].ground.width) * TIER_SCALE.tower[v];
     for (const t of towers) {
-      const [w1, w2, w3, w4a, w4b] = ['t1', 't2', 't3', 't4a', 't4b'].map((v) => drawn(t, v));
-      expect(w1, `${t.type} t1<t2`).toBeLessThan(w2);
-      expect(w2, `${t.type} t2<t3`).toBeLessThan(w3);
-      expect(w3, `${t.type} t3<t4a`).toBeLessThan(w4a);
-      expect(w3, `${t.type} t3<t4b`).toBeLessThan(w4b);
+      for (const hi of ladder) for (const lo of ladder) {
+        if (level(lo) < level(hi)) expect(drawn(t, lo), `${t.type} ${lo}<${hi}`).toBeLessThan(drawn(t, hi));
+      }
     }
   });
 

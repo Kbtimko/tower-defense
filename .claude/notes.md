@@ -3,7 +3,24 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-11-29, #71 a, g, h)
+## Current Status (2026-11-29, #73 b, f)
+
+**2026-11-29 (latest): #163 (#71 a, g, h) merged. Backlog #73 (b, f), the tier-look harness minors, has a PR open into `visual/integration` (`chore/73-tierlook-minors`).**
+- **(b) Tier-look pads clear at every tier's footprint.**
+  - `tierLooksPlan` in `scripts/capture.mjs` used to pick map-9 pads checking only each tower's base `ground`. Those pads then host T1–T4B towers, each with its own variant ground.
+  - The greedy loop is now a pure `clearPads(map, footprints, s)` in `src/systems/deviceFlow.js`. It is fed by `towerFootprints(entry)` in `src/systems/tierLookMath.js`, which gives the base ground plus every variant ground.
+  - An empty footprint list throws.
+  - Today's art picks the same pads, so the run is unchanged. With mage `t4a` widened to 60 (offline A/B), the old picker still takes pads 6 and 2 while the new one drops them (15 pads clear, 10 needed).
+- **(f) "Each tier draws wider" derives its ladder** from `['t1', ...VARIANT_KEYS]`. It compares every tier with every lower level and guards against fewer than 4 levels.
+- **Fix wave (final review, optional Minors):**
+  - a test pins mismatched-footprint pairs, because a like-with-like-only check passed every test before;
+  - the map-9 pad need is derived as `2 * (1 + VARIANT_KEYS.length)`.
+- **Live:** `capture.mjs --screens --devices desktop1440` on dacce98 exited 0. Both tier-look runs (motion and reduced motion) produced 3 boards and 30 tower crops, and the sniper/barracks board shows all 10 towers on separate pads. The fix wave after it is test-only.
+- **Suite:** 4370 tests in 275 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #79.
+
+## Earlier Status (2026-11-29, #71 a, g, h)
 
 **2026-11-29 (latest): #162 (#85, reporting half) merged. Backlog #71 (a, g, h), the art pipeline v2 minors, has a PR open into `visual/integration` (`chore/71-pipeline-minors`).**
 - **(a) Corrupt JSON names the file.** A broken job, reroll or `facing.json` file now gives one line that names the file (`<path> is not valid JSON: …`) in `npm run art -- --job`, `art:review` and `art:apply`. Before, it was a raw `SyntaxError` stack trace, or a message with no path. Nothing is written to the cache first.
@@ -625,6 +642,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-11-29:** #163 (#71 a, g, h) merged. #73 (b, f) tier-look harness minors PR open into `visual/integration` (`chore/73-tierlook-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-29:** #162 (#85) merged. #71 (a, g, h) art pipeline minors PR open into `visual/integration` (`chore/71-pipeline-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-28:** #161 (#56 a, b) merged. #85 perf report tidy-ups PR open into `visual/integration` (`chore/85-perf-report`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-28:** #160 (#55 a, b) merged. #56 (a, b) results-screen harness checks PR open into `visual/integration` (`fix/56-results-harness`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
@@ -743,8 +761,6 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
   - balance: #58
   - local art generation: #73(c), #83
 - **Ready to build without the user:**
-  - #73(b): `tierLooksPlan` should use the footprint across all variants.
-  - #73(f): derive the variant list from `VARIANT_KEYS`.
   - #79: GPU launch args for the matrix (needs a matrix rerun on an idle host).
 
 <!-- Risk tiers: [auto] runner may build→test→PR unattended · [review] needs spec/plan approval · [human] you drive. See ~/projects/CLAUDE.md → Backlog Risk Tiers. Note: this is a static Phaser game (no DB/auth/payments) — items are [review] (features/design) or [auto] (localized fixes/chores). -->
@@ -934,7 +950,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 70. `[auto]` ✅ **DONE 2026-11-16 (fix/70-seed-offset)** ~~Pipeline v2: candidate #0 duplicates today's art~~ — v2 now defaults to seed 88001 (`LEGACY_SEED`/`DEFAULT_SEED` in `src/assets/artJob.js`). Original note: _(4.0 live check)_. Job default seed 77021 = legacy seed and FLUX schnell is deterministic, so an unchanged prompt's #0 is pixel-identical to the shipped reference (1 of N wasted, a fake option on the page). Fix: offset the v2 default seed (or skip a candidate whose seed+prompt+mode match the reference's). Update the dry-run test seeds.
 71. `[auto]` **Pipeline v2 deferred minors** — **(a, g, h) DONE 2026-11-29** (`chore/71-pipeline-minors`; g was already done by 4f6f915). New minors: a job or reroll file that parses to `null` still throws a pathless TypeError; `--job ""` slips past the value check. (b)–(f), (i), (j) open. _(4.0 task + final reviews)_. (a) `--job`/`--candidates` arg validation; unguarded `JSON.parse` of job/picks files. (b) A corrupt MIDDLE `<i>.json` orphans `<i>.png` (planCandidates appends). (c) prepare retry re-runs rembg when `cut.png` exists; non-atomic `cut.png` write; rembg `new_session` per cutout (hoist for big batches). (d) Re-applying a base does not re-normalize its variants; variants inheriting facing go stale after a later base flip. (e) Review page: thin escaping tests, `prune()` builds selectors outside try. (f) e2e real-tree guard is a git-status snapshot. (g) README undo restores all of `src/data` (narrow to the two files). (h) Python unittests are not in `npm test`. (i) rembg/pymatting prints a "Cholesky … PERFORMANCE WARNING" per cutout — harmless, noisy. (j) The Python suite prints `prepare_review` progress, including a deliberate `tower_cannon #1: FAILED` from the failure-path test — capture stdout in those tests.
 72. `[review]` ✅ **DONE 2026-11-18 (balance/72-frost-mage-damage)** ~~Frost Mage (mage 4B) is weaker single-target than T3~~ — damage 60→85 (DPS 36→51, T3 48, 4A 72). `src/data/towers.test.js` "tier damage ladder" pins T1<T2<T3<4A and T3<4B DPS for every attacking tower. Balance report byte-identical (see #74).
-73. `[auto]` **4.2 deferred minors** _(final review + task reviews)_. (a) ✅ **DONE 2026-11-19 (visual/73a-drop-core-glow)** — user: "drop the dots for 73a". The core glow now draws only on art-less fallback towers; #66's stroke circle and the pips/badge/embers/ring stay. (b) `capture.mjs` `tierLooksPlan` picks pads from base ground only. (c) `sniper.t4b` draws at 1.40 screen px per source px (64px cell), `barracks.t4a` 1.26 — soft; re-bake at 4.1. (d) `buildPrompt` evaluates `styleAnchor ?? ''` 3x; no empty-subject slot test. (e) `towerArtPrompts.test.js` hardcodes the spec's strength map and a barracks footprint substring. (f) `tierLookPadFit.test.js` "each tier draws wider" hardcodes `['t1','t2','t3','t4a','t4b']` (use `['t1', ...VARIANT_KEYS]`).
+73. `[auto]` **4.2 deferred minors** _(final review + task reviews)_. (a) ✅ **DONE 2026-11-19 (visual/73a-drop-core-glow)** — user: "drop the dots for 73a". The core glow now draws only on art-less fallback towers; #66's stroke circle and the pips/badge/embers/ring stay. (b) ✅ **DONE 2026-11-29 (`chore/73-tierlook-minors`)**: `clearPads` + `towerFootprints` check every tier's footprint. (c) `sniper.t4b` draws at 1.40 screen px per source px (64px cell), `barracks.t4a` 1.26 — soft; re-bake at 4.1. (d) `buildPrompt` evaluates `styleAnchor ?? ''` 3x; no empty-subject slot test. (e) `towerArtPrompts.test.js` hardcodes the spec's strength map and a barracks footprint substring. (f) ✅ **DONE 2026-11-29**: the ladder is derived from `VARIANT_KEYS`. New minors: `towerFootprints` has no `?? entry.ground` fallback (EntitySprite has one; the 36px test fails first on a groundless variant); `Number(v[1])` assumes single-digit tiers.
 74. `[review]` ✅ **DONE 2026-11-19 (balance/74-t4-sweep)** ~~The balance sim cannot see a tier-4 mage at all~~. User: "for 74 build a sweep". `npm run balance -- --t4` adds a tier-4 sweep (maps 4-9 × every tower × T3/4A/4B, ~35 s). The default report and sim are byte-identical. Original finding: the sim always took branch A, and no run took a mage to T4 (mage 4A 120→20 left the report identical).
 75. `[review]` ✅ **DONE 2026-11-19 (balance/75-t4-abilities)** ~~Most tier-4 abilities are text only~~. User: "Make it all true". Every card is real in game + sim via `src/systems/towerShot.js`, splash keeps slow, and a stronger slow/stun wins (`statusMerge.js`). See Current Status.
 76. `[review]` ✅ **DONE 2026-11-19 (balance/76-77-t4-pricing)** ~~Rapid Cannon weaker than before #75~~. User: "Damage 140" (measured sweep). Back at or above its pre-#75 strength on maps 4–9.

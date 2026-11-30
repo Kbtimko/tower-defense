@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  expectedTowerLook, pivotOffsetY, corePulse, emberPose, ringBreath, ellipseDashes,
+  expectedTowerLook, pivotOffsetY, corePulse, emberPose, ringBreath, ellipseDashes, towerFootprints,
 } from './tierLookMath.js';
 import { TIER_SCALE, TIER_CORE, TIER_EMBERS, TIER_RING } from '../data/tierLooks.js';
+import { SPRITE_MANIFEST } from '../data/sprites.js';
+import { VARIANT_KEYS } from '../assets/artJob.js';
 
 const ground = { footY: 20, width: 40, height: 50 };
 
@@ -179,5 +181,21 @@ describe('ellipseDashes', () => {
     const arc = ellipseDashes(base)[0];
     const last = arc[arc.length - 1];
     expect(Math.atan2(last.y / base.ry, last.x / base.rx)).toBeCloseTo(2 * Math.PI * 0.55 / 12, 8);
+  });
+});
+
+describe('towerFootprints', () => {
+  it('is the base ground alone with no variants', () => {
+    const g = { footY: 11, width: 22 };
+    expect(towerFootprints({ ground: g })).toEqual([g]);
+  });
+  it('lists the base ground, then each variant ground in declaration order', () => {
+    const entry = { ground: { footY: 11, width: 22 }, variants: { t3: { ground: { footY: 13, width: 26 } }, t2: { ground: { footY: 12, width: 24 } } } };
+    expect(towerFootprints(entry)).toEqual([{ footY: 11, width: 22 }, { footY: 13, width: 26 }, { footY: 12, width: 24 }]);
+  });
+  it('gives every tower one footprint per tier', () => {
+    const towers = SPRITE_MANIFEST.filter((e) => e.category === 'tower');
+    expect(towers.length).toBeGreaterThan(0);
+    for (const t of towers) expect(towerFootprints(t), t.type).toHaveLength(1 + VARIANT_KEYS.length);
   });
 });
