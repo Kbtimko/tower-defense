@@ -1825,6 +1825,7 @@ function captureRetry(browser, base, deviceName) {
     });
     await page.waitForTimeout(RESULTS.actGuardMs + 100);
     await tap(page, deviceName, '#results-retry');
+    const retryAt = Date.now();
     await expectVisible(page, '#results', false);
     await expectText(page, '#wave-btn', '▶ Send Wave 1');
     await expectText(page, '#stat-lives', map.startLives, 1_000);
@@ -1834,6 +1835,11 @@ function captureRetry(browser, base, deviceName) {
     if (await visible(page, '#story-dialog')) throw new Error('the briefing played on the retried level (seeded as seen)');
     const focus = await page.evaluate(() => ({ id: document.activeElement?.id || document.activeElement?.tagName, ring: !!document.activeElement?.matches(':focus-visible') }));
     console.log(`  focus ${deviceName} retry: ${focus.id} :focus-visible=${focus.ring}`);
+    // The RETRY press armed a gesture tail (gestureTail.js) that swallows taps for
+    // RESULTS.actGuardMs, so a double tap can't reach the new level. On the GPU the
+    // level is up well inside it (#79), so wait it out before the first real tap.
+    const tail = RESULTS.actGuardMs + 100 - (Date.now() - retryAt);
+    if (tail > 0) await page.waitForTimeout(tail);
     await tap(page, deviceName, '#wave-btn');
     await expectText(page, '#stat-wave', `1/${map.waveCount}`);
   });
