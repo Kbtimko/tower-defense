@@ -15,7 +15,7 @@ import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { DEVICES } from './captureDevices.mjs';
-import { captureUrl, watchProblems, shootBestFrame, boardRect, middleBand, contextOptions } from './captureCore.mjs';
+import { captureUrl, watchProblems, shootBestFrame, boardRect, middleBand, contextOptions, GPU_ARGS } from './captureCore.mjs';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { releaseBuild } from '../src/systems/debugCapture.js';
 import { MAPS } from '../src/data/maps.js';
@@ -26,7 +26,6 @@ const OUT_DIR = 'release/media';
 const DIST_DIR = '.art-cache/capture-dist';
 const VIDEO_DIR = '.art-cache/release-video';
 const PORT = 4192;
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 
 function requireTool(name) {
   const r = spawnSync(name, ['-version'], { stdio: 'ignore' });

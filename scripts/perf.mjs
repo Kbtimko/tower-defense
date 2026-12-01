@@ -17,6 +17,7 @@ import os from 'node:os';
 import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
+import { GPU_ARGS } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { defaultCaptureBuild } from '../src/systems/debugCapture.js';
@@ -47,7 +48,7 @@ try {
     await build({ mode: 'capture', logLevel: 'warn', build: { outDir: DIST, emptyOutDir: true } });
   }
   server = await preview({ logLevel: 'warn', build: { outDir: DIST }, preview: { port: PORT, strictPort: true } });
-  browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  browser = await chromium.launch({ args: GPU_ARGS });
   runLoop: for (const mapId of mapIds) for (const run of runs) {
     // Sampled per run, not once: a ~10 minute gate on a shared host can meet contention midway.
     const load = os.loadavg()[0];
