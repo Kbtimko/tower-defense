@@ -127,9 +127,9 @@ export function motionOffFadeProblem({ fadeMs, fade, leftAfter }) {
 }
 
 // Headless Chromium defaults to SwiftShader, where k = 2 frames cost 2-3x, so macOS captures ask for the Metal GPU.
-export const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
+export const GPU_ARGS = Object.freeze(['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']);
 
-// A fresh array per call: Playwright may mutate the args it is handed, and the shared constant must not change.
+// A fresh array per call, so a caller can extend its own args; the shared constant is frozen.
 export function launchOptions({ platform, softwareGl = false }) {
   if (softwareGl || platform !== 'darwin') return {};
   return { args: [...GPU_ARGS] };

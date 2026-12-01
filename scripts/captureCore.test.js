@@ -84,6 +84,10 @@ describe('launchOptions', () => {
     o.args.push('--x');
     expect(GPU_ARGS).toHaveLength(3);
   });
+  it('keeps the shared GPU_ARGS frozen and hands out an extendable copy', () => {
+    expect(Object.isFrozen(GPU_ARGS)).toBe(true);
+    expect(Object.isFrozen(launchOptions({ platform: 'darwin' }).args)).toBe(false);
+  });
   it('keeps Chromium defaults with --software-gl or off macOS', () => {
     expect(launchOptions({ platform: 'darwin', softwareGl: true })).toEqual({});
     expect(launchOptions({ platform: 'linux' })).toEqual({});
