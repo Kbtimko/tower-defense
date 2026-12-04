@@ -15,9 +15,9 @@
   3. The banner ("INTEL — WAVE 3") stays `.visible` over the world map, the MapSelect briefing included.
 - **Which ways out are reachable with a banner up:**
   - A banner is only up while the countdown is held, after a wave clears with no enemies left.
-  - Defeat needs leaks, and the final wave goes to victory rather than a banner. So neither defeat nor victory can happen with a banner up.
-  - RETRY and NEXT only exist on the results screen.
-  - **So Abandon is the reachable path.** The RETRY restart runs the same `shutdown`, so the same fix covers it as a defence.
+  - Victory can't: the final wave goes to `_onVictory`, not to a banner.
+  - **Defeat can (corrected after the final review).** When the last enemy of a non-final wave with a beat due leaks for the last life, `loseLife()` emits `game:defeat` synchronously inside `_updateEnemies`. `update()` checks `over` only at its top, so `_checkWaveComplete()` (which has no `over` guard) still runs at the end of that frame and shows the banner behind the results screen. RETRY and MAP then go through `shutdown`, so this fix hides it. Showing the banner after a defeat at all is a separate bug: backlog #92.
+  - **So Abandon and defeat-then-RETRY/MAP are the reachable paths.** Both go through `shutdown`.
 - Since #78, `hideBanner()` also clears the dismiss callback and makes the banner `inert`.
 
 ## Design
@@ -33,7 +33,7 @@
 ## Rulings (mine)
 
 - **The `?.` on `storyMgr`.** A shutdown that runs before `create` built the manager must not throw. If wrong: nothing; it is a no-op guard.
-- **Defeat and victory are verified unreachable by reading the code, not live.** If wrong: the same `shutdown` path still hides the banner.
+- **Defeat is covered by the same `shutdown` path rather than a separate live check.** The same-frame last-leak setup is hard to drive live, and the RETRY test runs the identical restart → `shutdown` path. If wrong: a defeat exit could leave a banner up, and the unit test would not see it.
 
 ## Edge cases
 
