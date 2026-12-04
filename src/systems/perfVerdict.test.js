@@ -66,3 +66,45 @@ describe('perfExitCode with a gate error', () => {
     expect(perfExitCode([ok, { ...ok, failures: ['fps 20'] }], 6, null)).toBe(1);
   });
 });
+
+import { gpuBusyPercent, gpuMedian, gpuContentionReason } from './perfVerdict.js';
+describe('GPU contention (#90)', () => {
+  it('budget: busy at 50%, median of 5 samples 300 ms apart', () =>
+    expect(PERF_BUDGET.gpu).toEqual({ maxBusy: 50, samples: 5, gapMs: 300 }));
+  it('reads Device Utilization % from ioreg, null when absent', () => {
+    const text = '  | |   "PerformanceStatistics" = {"Tiler Utilization %"=7,"Device Utilization %"=23,"Renderer Utilization %"=19}';
+    expect(gpuBusyPercent(text)).toBe(23);
+    expect(gpuBusyPercent('"Tiler Utilization %"=7')).toBeNull();
+    expect(gpuBusyPercent('')).toBeNull();
+  });
+  it('takes the median of the finite samples, lower middle for an even count', () => {
+    expect(gpuMedian([12, 90, 14, 13, 95])).toBe(14);
+    expect(gpuMedian([91, 95, 89, 30, 99])).toBe(91);
+    expect(gpuMedian([null, 60, null])).toBe(60);
+    expect(gpuMedian([10, 20, 60, 70])).toBe(20);
+    expect(gpuMedian([null, null])).toBeNull();
+    expect(gpuMedian([])).toBeNull();
+  });
+  it('names contention at or over the limit, and when it was seen', () => {
+    expect(gpuContentionReason(91, 50, 'before')).toBe('GPU 91% busy before the run (>= 50%): another process is using the GPU');
+    expect(gpuContentionReason(50, 50, 'after')).toBe('GPU 50% busy after the run (>= 50%): another process is using the GPU');
+    expect(gpuContentionReason(49, 50, 'before')).toBeNull();
+  });
+  it('never blocks on an unreadable counter', () => {
+    expect(gpuContentionReason(null, 50, 'before')).toBeNull();
+  });
+  it('a run marked unmeasurable after passing still makes the gate exit 2', () => {
+    const passedThenBusy = { load: 2, fps: 60, p95: 16.8, failures: [], unmeasurable: gpuContentionReason(95, 50, 'after') };
+    expect(perfExitCode([passedThenBusy], 6)).toBe(2);
+  });
+});
+
+import { gpuUncheckedWarning } from './perfVerdict.js';
+describe('gpuUncheckedWarning', () => {
+  it('warns on macOS when no GPU reading came back', () =>
+    expect(gpuUncheckedWarning(null, 'darwin')).toBe('GPU busy% unreadable (ioreg): GPU contention is unchecked'));
+  it('is silent with a reading, or off macOS', () => {
+    expect(gpuUncheckedWarning(0, 'darwin')).toBeNull();
+    expect(gpuUncheckedWarning(null, 'linux')).toBeNull();
+  });
+});

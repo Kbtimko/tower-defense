@@ -9,7 +9,8 @@
 // stale dist; --no-build reuses .art-cache/capture-dist. HEAD's short sha, plus any uncommitted
 // paths (the build is the working tree), goes in the header and report.
 // Exit 0 pass, 1 a verdict failed, 2 the machine can't give meaningful numbers (load >= maxLoad at
-// any run start, software/unknown renderer, a run that errored, or the gate itself failed: build,
+// any run start, another process holding the GPU before or after a run (PERF_BUDGET.gpu),
+// software/unknown renderer, a run that errored, or the gate itself failed: build,
 // preview or browser launch). report.json is always written, with noBuild and a timestamp.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -22,7 +23,7 @@ import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { defaultCaptureBuild } from '../src/systems/debugCapture.js';
 import { PERF_BUDGET } from '../src/data/perfBudget.js';
-import { perfVerdict, perfExitCode, unmeasurableReason, dirtyPaths, treeLabel } from '../src/systems/perfVerdict.js';
+import { perfVerdict, perfExitCode, unmeasurableReason, dirtyPaths, treeLabel, gpuBusyPercent, gpuMedian, gpuContentionReason, gpuUncheckedWarning } from '../src/systems/perfVerdict.js';
 
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
@@ -33,6 +34,19 @@ const mapIds = flag('--maps', null)?.split(',').map(Number) ?? Object.keys(MAPS)
 const runIds = flag('--runs', null)?.split(',');
 const runs = B.runs.filter(r => !runIds || runIds.includes(r.id));
 const throttleOverride = flag('--cpu-throttle', null);
+
+// CPU load can't see another process holding the GPU, so the gate also samples GPU busy% (#90).
+let gpuUncheckedWarned = false;
+async function sampleGpu() {
+  const readings = [];
+  for (let i = 0; i < B.gpu.samples; i++) {
+    if (i) await new Promise(res => setTimeout(res, B.gpu.gapMs));
+    let busy;
+    try { busy = gpuBusyPercent(execFileSync('ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator'], { encoding: 'utf8' })); } catch { busy = null; }
+    readings.push(busy);
+  }
+  return readings;
+}
 
 if (!runs.length) { console.error(`no runs match --runs ${runIds}`); process.exit(2); }
 const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -58,6 +72,11 @@ try {
       console.error(`map ${mapId} ${run.id}: load average ${load.toFixed(2)} >= ${B.maxLoad}: the numbers would measure the host, not the game`);
       break runLoop;
     }
+    r.gpuBefore = gpuMedian(await sampleGpu());
+    const unchecked = gpuUncheckedWarning(r.gpuBefore, process.platform);
+    if (unchecked && !gpuUncheckedWarned) { gpuUncheckedWarned = true; console.warn(unchecked); }
+    const busyBefore = gpuContentionReason(r.gpuBefore, B.gpu.maxBusy, 'before');
+    if (busyBefore) { r.unmeasurable = busyBefore; console.error(`map ${mapId} ${run.id}: ${busyBefore}: the numbers would measure the other process, not the game`); break runLoop; }
     let ctx;
     try {
       const { portrait, ...ctxOpts } = DEVICES[run.device];
@@ -97,6 +116,11 @@ try {
       r.error = String(e.message ?? e).split('\n')[0];
       console.error(`map ${mapId} ${run.id}: run errored: ${r.error}`);
     } finally { await ctx?.close().catch(() => {}); }
+    if (!r.unmeasurable) {
+      r.gpuAfter = gpuMedian(await sampleGpu());
+      const busyAfter = gpuContentionReason(r.gpuAfter, B.gpu.maxBusy, 'after');
+      if (busyAfter) { r.unmeasurable = busyAfter; console.error(`map ${mapId} ${run.id}: ${busyAfter}: its numbers may measure the other process`); break runLoop; }
+    }
   }
 } catch (e) {
   // Setup (build, preview, launch), or anything the per-run catch doesn't hold: the report
@@ -113,5 +137,5 @@ mkdirSync(OUT, { recursive: true });
 writeFileSync(`${OUT}/report.json`, JSON.stringify({
   sha, dirty, noBuild: args.includes('--no-build'), at: new Date().toISOString(), code, gateError, budget: B, results,
 }, null, 2));
-console.log(['perf gate passed', 'perf gate FAILED (a verdict failed)', 'perf gate UNMEASURABLE (host load, software GL, a run errored, or the gate failed to start)'][code] + `  @ ${label}`);
+console.log(['perf gate passed', 'perf gate FAILED (a verdict failed)', 'perf gate UNMEASURABLE (host load, GPU contention, software GL, a run errored, or the gate failed to start)'][code] + `  @ ${label}`);
 process.exit(code);
