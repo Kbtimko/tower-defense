@@ -98,3 +98,13 @@ describe('GPU contention (#90)', () => {
     expect(perfExitCode([passedThenBusy], 6)).toBe(2);
   });
 });
+
+import { gpuUncheckedWarning } from './perfVerdict.js';
+describe('gpuUncheckedWarning', () => {
+  it('warns on macOS when no GPU reading came back', () =>
+    expect(gpuUncheckedWarning(null, 'darwin')).toBe('GPU busy% unreadable (ioreg): GPU contention is unchecked'));
+  it('is silent with a reading, or off macOS', () => {
+    expect(gpuUncheckedWarning(0, 'darwin')).toBeNull();
+    expect(gpuUncheckedWarning(null, 'linux')).toBeNull();
+  });
+});

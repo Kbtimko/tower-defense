@@ -64,3 +64,10 @@ export function gpuContentionReason(median, maxBusy, when) {
   if (median == null || median < maxBusy) return null;
   return `GPU ${median}% busy ${when} the run (>= ${maxBusy}%): another process is using the GPU`;
 }
+
+// An unreadable counter must not block, but on macOS it means the contention check has silently
+// stopped working, so the gate says so once.
+export function gpuUncheckedWarning(median, platform) {
+  if (median == null && platform === 'darwin') return 'GPU busy% unreadable (ioreg): GPU contention is unchecked';
+  return null;
+}

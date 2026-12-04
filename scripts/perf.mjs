@@ -23,7 +23,7 @@ import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { defaultCaptureBuild } from '../src/systems/debugCapture.js';
 import { PERF_BUDGET } from '../src/data/perfBudget.js';
-import { perfVerdict, perfExitCode, unmeasurableReason, dirtyPaths, treeLabel, gpuBusyPercent, gpuMedian, gpuContentionReason } from '../src/systems/perfVerdict.js';
+import { perfVerdict, perfExitCode, unmeasurableReason, dirtyPaths, treeLabel, gpuBusyPercent, gpuMedian, gpuContentionReason, gpuUncheckedWarning } from '../src/systems/perfVerdict.js';
 
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
@@ -36,6 +36,7 @@ const runs = B.runs.filter(r => !runIds || runIds.includes(r.id));
 const throttleOverride = flag('--cpu-throttle', null);
 
 // CPU load can't see another process holding the GPU, so the gate also samples GPU busy% (#90).
+let gpuUncheckedWarned = false;
 async function sampleGpu() {
   const readings = [];
   for (let i = 0; i < B.gpu.samples; i++) {
@@ -72,6 +73,8 @@ try {
       break runLoop;
     }
     r.gpuBefore = gpuMedian(await sampleGpu());
+    const unchecked = gpuUncheckedWarning(r.gpuBefore, process.platform);
+    if (unchecked && !gpuUncheckedWarned) { gpuUncheckedWarned = true; console.warn(unchecked); }
     const busyBefore = gpuContentionReason(r.gpuBefore, B.gpu.maxBusy, 'before');
     if (busyBefore) { r.unmeasurable = busyBefore; console.error(`map ${mapId} ${run.id}: ${busyBefore}: the numbers would measure the other process, not the game`); break runLoop; }
     let ctx;
