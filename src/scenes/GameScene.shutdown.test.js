@@ -301,3 +301,34 @@ describe('GameScene.shutdown input model', () => {
     expect(scene._inputCtl).toBeNull();
   });
 });
+
+describe('GameScene.shutdown story banner (#91)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    loadShippedDOM();
+  });
+  const banner = () => document.getElementById('story-banner');
+  const showHeldBanner = (scene) => {
+    scene._countdown.hold();
+    scene._showDueBanners(scene.storyMgr.getDuePanels('outpost_sigma', 10, new Set()));
+  };
+
+  it('leaving the level with a banner up hides it and makes it inert', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showHeldBanner(scene);
+    expect(banner().classList.contains('visible')).toBe(true);
+    scene.events.emit('shutdown');
+    expect(banner().classList.contains('visible')).toBe(false);
+    expect(banner().hasAttribute('inert')).toBe(true);
+  });
+
+  it('a RETRY with a banner up starts the new level with no banner', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showHeldBanner(scene);
+    scene._retry();
+    expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+    expect(banner().classList.contains('visible')).toBe(false);
+  });
+});
