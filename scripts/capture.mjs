@@ -6,9 +6,13 @@
 //   npm run capture -- [--maps 0,3,5,9] [--wave N] [--seconds 6]
 //                      [--build "archer@0:3,mage@4:4b"] [--hero rael]
 //                      [--devices desktop,desktop1440,desktop1080,iphone,pixel,ipad] [--video [secs]]
-//                      [--no-build] [--screens | --flow]
+//                      [--no-build] [--screens | --flow] [--software-gl]
 //
 //   npm run matrix -- [--devices iphone] [--no-build]     (= capture.mjs --flow)
+//
+// Chromium runs on the Metal GPU on macOS (GPU_ARGS), so phones render at their real k without
+// SwiftShader's 2-3x frame cost (#79). --software-gl keeps Chromium's default software GL. The
+// renderer in use prints as the first `GL:` line.
 //
 // --screens shoots the non-gameplay screens instead (title, first-run story, world
 // map, in-game, tower ring, build radial, defeat and victory results, post-win arrival) into
@@ -40,7 +44,7 @@ import { build, preview } from 'vite';
 import { chromium, devices } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
 import { startStaticServer } from './staticServer.mjs';
-import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem } from './captureCore.mjs';
+import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem, launchOptions, gpuFallbackWarning, rendererOf } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { TOWER_DEFS } from '../src/data/towers.js';
@@ -181,7 +185,7 @@ const REPLAY_RUN = { lives: MAPS[0].startLives, timeMs: 500_000 };
 
 function parseArgs(argv) {
   const opts = { maps: [0, 3, 5, 9], wave: null, seconds: 6, build: null, hero: null,
-    devices: null, video: 0, rebuild: true, screens: false, flow: false, serve: null, basePath: null };
+    devices: null, video: 0, rebuild: true, screens: false, flow: false, serve: null, basePath: null, softwareGl: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -194,6 +198,7 @@ function parseArgs(argv) {
     else if (a === '--no-build') opts.rebuild = false;
     else if (a === '--screens')  opts.screens = true;
     else if (a === '--flow')     opts.flow = true;
+    else if (a === '--software-gl') opts.softwareGl = true;
     else if (a === '--serve' || a === '--base-path') {
       const v = next();
       // A following flag is not a value: `--serve --no-build` must not take "--no-build" as the directory.
@@ -1820,6 +1825,7 @@ function captureRetry(browser, base, deviceName) {
     });
     await page.waitForTimeout(RESULTS.actGuardMs + 100);
     await tap(page, deviceName, '#results-retry');
+    const retryAt = Date.now();
     await expectVisible(page, '#results', false);
     await expectText(page, '#wave-btn', '▶ Send Wave 1');
     await expectText(page, '#stat-lives', map.startLives, 1_000);
@@ -1829,6 +1835,11 @@ function captureRetry(browser, base, deviceName) {
     if (await visible(page, '#story-dialog')) throw new Error('the briefing played on the retried level (seeded as seen)');
     const focus = await page.evaluate(() => ({ id: document.activeElement?.id || document.activeElement?.tagName, ring: !!document.activeElement?.matches(':focus-visible') }));
     console.log(`  focus ${deviceName} retry: ${focus.id} :focus-visible=${focus.ring}`);
+    // The RETRY press armed a gesture tail (gestureTail.js) that swallows taps for
+    // RESULTS.actGuardMs, so a double tap can't reach the new level. On the GPU the
+    // level is up well inside it (#79), so wait it out before the first real tap.
+    const tail = RESULTS.actGuardMs + 100 - (Date.now() - retryAt);
+    if (tail > 0) await page.waitForTimeout(tail);
     await tap(page, deviceName, '#wave-btn');
     await expectText(page, '#stat-wave', `1/${map.waveCount}`);
   });
@@ -2516,9 +2527,14 @@ async function main() {
     base = `http://localhost:${PORT}`;
     closeServer = () => new Promise(res => server.httpServer.close(res));
   }
-  const browser = await chromium.launch();
+  const launch = launchOptions({ platform: process.platform, softwareGl: opts.softwareGl });
+  const browser = await chromium.launch(launch);
   const results = [];
   try {
+    const renderer = await rendererOf(browser);
+    console.log(`GL: ${renderer}`);
+    const warn = gpuFallbackWarning(renderer, Boolean(launch.args));
+    if (warn) console.log(warn);
     for (const deviceName of opts.devices) {
       if (opts.flow) {
         results.push(await captureFlow(browser, base, deviceName, exp));

@@ -125,3 +125,35 @@ export function motionOffFadeProblem({ fadeMs, fade, leftAfter }) {
   if (leftAfter.length) return `results still running [${leftAfter.join(', ')}] after rs-fade with motion off`;
   return null;
 }
+
+// Headless Chromium defaults to SwiftShader, where k = 2 frames cost 2-3x, so macOS captures ask for the Metal GPU.
+export const GPU_ARGS = Object.freeze(['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']);
+
+// A fresh array per call, so a caller can extend its own args; the shared constant is frozen.
+export function launchOptions({ platform, softwareGl = false }) {
+  if (softwareGl || platform !== 'darwin') return {};
+  return { args: [...GPU_ARGS] };
+}
+
+// Only a GPU run needs this warning; a SwiftShader renderer on a plain run is expected.
+export function gpuFallbackWarning(renderer, gpuRequested) {
+  if (!gpuRequested) return null;
+  const missing = !renderer || renderer === 'n/a';
+  if (!missing && !/swiftshader/i.test(renderer)) return null;
+  const onWhat = missing ? 'no WebGL renderer' : renderer;
+  return `GPU requested but WebGL is on ${onWhat}: timing-sensitive steps will run slow (#79)`;
+}
+
+// Runs in the browser, so it must stay self-contained: no closures over Node variables.
+export async function rendererOf(browser) {
+  const page = await browser.newPage();
+  try {
+    return await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      return gl && dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'n/a';
+    });
+  } finally {
+    await page.close();
+  }
+}

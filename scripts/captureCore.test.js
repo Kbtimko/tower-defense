@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { shootBestFrame, marchTimeProblem, motionOffFadeProblem } from './captureCore.mjs';
+import { shootBestFrame, marchTimeProblem, motionOffFadeProblem, GPU_ARGS, launchOptions, gpuFallbackWarning, rendererOf } from './captureCore.mjs';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -71,5 +71,58 @@ describe('motionOffFadeProblem', () => {
       .toBe('results still running [rs-stamp, rs-chip] after rs-fade with motion off');
     expect(motionOffFadeProblem({ fadeMs: 200, fade: { duration: 200 }, leftAfter: ['rs-fade'] }))
       .toMatch(/still running \[rs-fade\]/);
+  });
+});
+
+describe('launchOptions', () => {
+  it('launches on the Metal GPU on macOS by default', () => {
+    expect(launchOptions({ platform: 'darwin' })).toEqual({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  });
+  it('hands out a copy, not the shared GPU_ARGS', () => {
+    const o = launchOptions({ platform: 'darwin' });
+    expect(o.args).not.toBe(GPU_ARGS);
+    o.args.push('--x');
+    expect(GPU_ARGS).toHaveLength(3);
+  });
+  it('keeps the shared GPU_ARGS frozen and hands out an extendable copy', () => {
+    expect(Object.isFrozen(GPU_ARGS)).toBe(true);
+    expect(Object.isFrozen(launchOptions({ platform: 'darwin' }).args)).toBe(false);
+  });
+  it('keeps Chromium defaults with --software-gl or off macOS', () => {
+    expect(launchOptions({ platform: 'darwin', softwareGl: true })).toEqual({});
+    expect(launchOptions({ platform: 'linux' })).toEqual({});
+    expect(launchOptions({ platform: 'win32' })).toEqual({});
+  });
+});
+
+describe('gpuFallbackWarning', () => {
+  const metal = 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)';
+  const swift = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)';
+  it('is silent on a hardware renderer', () => {
+    expect(gpuFallbackWarning(metal, true)).toBeNull();
+  });
+  it('names a SwiftShader renderer when the GPU was requested', () => {
+    expect(gpuFallbackWarning(swift, true)).toBe(`GPU requested but WebGL is on ${swift}: timing-sensitive steps will run slow (#79)`);
+  });
+  it.each(['', 'n/a', null, undefined])('says "no WebGL renderer" for %j', (r) => {
+    expect(gpuFallbackWarning(r, true)).toBe('GPU requested but WebGL is on no WebGL renderer: timing-sensitive steps will run slow (#79)');
+  });
+  it('is silent when the GPU was not requested', () => {
+    expect(gpuFallbackWarning(swift, false)).toBeNull();
+    expect(gpuFallbackWarning('n/a', false)).toBeNull();
+  });
+});
+
+describe('rendererOf', () => {
+  it('reads the renderer on a fresh page and closes it', async () => {
+    const page = { evaluate: vi.fn(async () => 'GPU-X'), close: vi.fn(async () => {}) };
+    const browser = { newPage: vi.fn(async () => page) };
+    await expect(rendererOf(browser)).resolves.toBe('GPU-X');
+    expect(page.close).toHaveBeenCalledTimes(1);
+  });
+  it('closes the page and rejects when the probe throws', async () => {
+    const page = { evaluate: vi.fn(async () => { throw new Error('probe broke'); }), close: vi.fn(async () => {}) };
+    await expect(rendererOf({ newPage: async () => page })).rejects.toThrow('probe broke');
+    expect(page.close).toHaveBeenCalledTimes(1);
   });
 });
