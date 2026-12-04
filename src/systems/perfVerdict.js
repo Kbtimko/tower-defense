@@ -42,3 +42,25 @@ export function treeLabel(sha, dirty) {
   const named = dirty.slice(0, 3).join(', ') + (dirty.length > 3 ? ', …' : '');
   return `${sha} + ${dirty.length} uncommitted (${named})`;
 }
+
+// Device Utilization % from `ioreg -r -c IOAccelerator` output, or null when the counter is
+// absent. Parsed by name, not position: ioreg's key order is not a contract.
+export function gpuBusyPercent(ioregText) {
+  const m = /"Device Utilization %"=(\d+(?:\.\d+)?)/.exec(ioregText);
+  return m ? Number(m[1]) : null;
+}
+
+// Median of the readings that exist. Even counts take the lower middle, so one sample is
+// never averaged into a value no read actually returned. Nulls are unreadings, not zeros.
+export function gpuMedian(samples) {
+  const finite = samples.filter(s => Number.isFinite(s)).sort((a, b) => a - b);
+  if (!finite.length) return null;
+  return finite[Math.floor((finite.length - 1) / 2)];
+}
+
+// Why a GPU reading blocks the run, or null. A null median is an unreadable counter, which
+// must not block a machine that has no such counter. `when` says which side of the run saw it.
+export function gpuContentionReason(median, maxBusy, when) {
+  if (median == null || median < maxBusy) return null;
+  return `GPU ${median}% busy ${when} the run (>= ${maxBusy}%): another process is using the GPU`;
+}
