@@ -707,6 +707,9 @@ export default class GameScene extends Phaser.Scene {
     this.game.events.off('ui:ability', this._onAbility, this);
     this.game.events.off('ui:pause-toggle', this._onPauseToggle, this);
     this.game.events.off('ui:cancel', this._onUiCancel, this);
+    // #story-banner sits outside #hud-layer, so hiding the HUD leaves a held banner
+    // up over the world map (or the retried level); hiding it also clears its dismiss.
+    this.storyMgr?.hideBanner();
     // Remove all DOM listeners without tracking refs: clone replaces the node
     ['wave-btn','speed-btn','pause-btn','msg-btn','msg-cancel-btn','exit-btn','story-dismiss','open-codex','cancel-btn'].forEach(id => {
       const el = document.getElementById(id);
