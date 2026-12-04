@@ -3,9 +3,27 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-11-30, #79)
+## Current Status (2026-12-03, #90)
 
-**2026-11-30 (latest): #164 (#73 b, f) merged. Backlog #79, the capture harness on the GPU, has a PR open into `visual/integration` (`chore/79-gpu-harness`).**
+**2026-12-03 (latest): #165 (#79) merged. Backlog #90, the perf gate seeing GPU contention, has a PR open into `visual/integration` (`chore/90-perf-gpu-gate`).**
+- **`npm run perf` now samples the GPU, not only CPU load.** Before each run, and after it once its context is closed, the gate takes the median of 5 `ioreg` `Device Utilization %` readings 300 ms apart (`PERF_BUDGET.gpu = { maxBusy: 50, samples: 5, gapMs: 300 }`). At >= 50% the run is unmeasurable (`GPU N% busy before|after the run (>= 50%): another process is using the GPU`), the loop stops and the gate exits 2, like the load check. An after-run hit keeps the run's fps numbers in `report.json`. New fields: `gpuBefore`, `gpuAfter`.
+  - Pure helpers in `src/systems/perfVerdict.js`: `gpuBusyPercent`, `gpuMedian` (finite samples, lower middle), `gpuContentionReason`, `gpuUncheckedWarning`.
+  - An unreadable counter never blocks; on macOS it prints `GPU busy% unreadable (ioreg): GPU contention is unchecked` once.
+  - Calibration: idle desktop 12-32% (0-11% when quiet), a foreign GPU job 89-100%, our own run ~25-36% (and our closed context reads 0).
+- **Live (load-gated, a heavy-shader second Metal Chromium as the "other process"):**
+  - base under contention: exit 1, a false FAIL (54.7 fps, p95 33.3 ms);
+  - head clean: exit 0 (gpuBefore 9, gpuAfter 0, 60 fps);
+  - head, GPU held before: exit 2 with the "before" reason;
+  - head, GPU taken mid-run: the run printed PASS (57.1 fps) and the after-check made it exit 2: contention can fake a pass as well as a fail;
+  - head with a failing `ioreg` stub on PATH, maps 0 and 1: one warning, both PASS, exit 0.
+- **Suite:** 4391 tests in 275 files, exit 0.
+- **Still owed:** perf maps 4 (phone)-9 on a quiet host (the gate now also refuses a busy GPU).
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). No ready `[auto]` items left in the triage list; #78 and #85's open half remain `[auto]` but unlisted.
+
+## Earlier Status (2026-11-30, #79)
+
+**2026-11-30: #164 (#73 b, f) merged. Backlog #79, the capture harness on the GPU, has a PR open into `visual/integration` (`chore/79-gpu-harness`).**
 - **The harness runs on the Metal GPU on macOS.** `scripts/capture.mjs` (`--screens`, `--flow`/`npm run matrix`, map shots) used to call `chromium.launch()` with no args, so it rendered in SwiftShader, where k = 2 frames cost 2-3x.
   - It now launches with `launchOptions({ platform, softwareGl })` from `scripts/captureCore.mjs`: `GPU_ARGS` on darwin, Chromium defaults elsewhere or with `--software-gl` (the escape hatch and A/B switch).
   - Its first output line is `GL: <renderer>`. When the GPU was requested and WebGL came up on SwiftShader (or none), it adds `GPU requested but WebGL is on …: timing-sensitive steps will run slow (#79)`. A warning, never an exit code.
@@ -346,7 +364,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 
 **2026-11-22 (latest): roadmap 6.1, the performance pass. PR into `visual/integration` (`perf/6.1-performance-pass`).**
 - **Cause found by profiling:** Phaser's WebGL Graphics renderer re-triangulates every filled path every frame (earcut ~47% of CPU at 6x throttle). `GameScene._staticLayers` (blockers, platforms, pads: ~348 of ~490 fill paths) only changes on build/sell/move, so it is now baked once into a canvas texture `static_layer@k` (`src/systems/staticLayerBake.js`) and re-baked at the end of `_renderStaticLayers`. Canvas2D via `Graphics.generateTexture`, not a RenderTexture: the RT lost MSAA and pad edges went jagged. Rebake at k = 2: 5-6 ms at 1x CPU, 11-13 ms at 4x.
-- **`npm run perf`** (`scripts/perf.mjs`, budget in `src/data/perfBudget.js`): rebuilds the capture build (`--no-build` to reuse), plays each map's last wave on the real GPU and fails unless desktop1440x2 at 1x is >= 57 fps / p95 <= 20 ms and iphone at 4x CPU is >= 30 fps / p95 <= 34 ms. Exit 0 pass, 1 a verdict failed, 2 unmeasurable (load >= 6 at any run start, software or non-WebGL renderer, a run errored). Writes `.art-cache/perf/report.json` with the commit, per-run load and errors. **This Mac is shared with other sessions: wait for load < 4 or it exits 2.**
+- **`npm run perf`** (`scripts/perf.mjs`, budget in `src/data/perfBudget.js`): rebuilds the capture build (`--no-build` to reuse), plays each map's last wave on the real GPU and fails unless desktop1440x2 at 1x is >= 57 fps / p95 <= 20 ms and iphone at 4x CPU is >= 30 fps / p95 <= 34 ms. Exit 0 pass, 1 a verdict failed, 2 unmeasurable (load >= 6 at any run start, another process holding the GPU >= 50% before or after a run, software or non-WebGL renderer, a run errored). Writes `.art-cache/perf/report.json` with the commit, per-run load and errors. **This Mac is shared with other sessions: wait for load < 4 or it exits 2.**
 - **Before / after (map 9, last wave, iphone):** 8x CPU 22.6 fps FAIL -> 59.3 PASS; 10x 18.4 -> 43.9. Full gate at 7e56f4c: all 10 maps 60 fps desktop and 4x phone (load 2.6-4.5). The gate still fails at 20x (22.5 fps, exit 1). The base already passed the 4x budget (46-60 fps), so the gain is headroom.
 - **`?fps=1`** shows fps and p95 over the last 2 s in every build, production included (`src/ui/FpsMeter.js`, pure `src/systems/frameStats.js`). The gate reads the same numbers (`window.__fps`).
 - **Settings:** Graphics Auto/High/Low (`graphics` save key; `resolveGraphics` in `src/systems/graphicsQuality.js`) replaces "Map grade". Low = no grade, no in-game ambient particles, bursts halved (rounded up). Auto = today. Old saves migrate `mapGrade` false -> low, true -> high. "Ambient motion" became **Reduce motion** (checked = `ambientMotion: false`), with every job it had.
@@ -774,8 +792,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
   - design or palette calls: #50(b, e), #53(a–d), #54(a, e), #67, #69(a, e) (#66 decided and done 2026-11-27)
   - balance: #58
   - local art generation: #73(c), #83
-- **Ready to build without the user:**
-  - #90: the perf gate should see GPU contention, not only CPU load.
+- **Ready to build without the user:** none left from this triage (#90 done 2026-12-03).
 
 <!-- Risk tiers: [auto] runner may build→test→PR unattended · [review] needs spec/plan approval · [human] you drive. See ~/projects/CLAUDE.md → Backlog Risk Tiers. Note: this is a static Phaser game (no DB/auth/payments) — items are [review] (features/design) or [auto] (localized fixes/chores). -->
 1. `[review]` ✅ **Phase 8b — remaining SFX work** — DONE, **PR #38 merged** → `feature/map0-path-fit` (2026-06-20). Code derives branch/enemy-specific SFX keys with graceful fallback to the base sound (mirrors PR #37 overworld-art pattern): new pure `src/systems/sfxKeys.js` (`towerFireSfxKey(type,branch,registeredKeys)`, `enemyHitSfxKey(type,registeredKeys)`) returns the specific key if registered in `SFX_KEYS` else the base; wired at GameScene tower-fire + Enemy hit call sites. `SFX_KEYS` unchanged so every call falls back today (0 audio decode errors); the 16 future assets (10 tower-branch + 6 enemy-hit) are documented in `assets/audio/PROMPTS.md` and drop in later with zero code change. 9 helper tests; 750 total; build clean; browser-verified (live branch-A tower resolved `tower-fire-archer-A` once registered; enemy-hit fired in real combat).
@@ -981,7 +998,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 87. `[review]` **`no-undef` lint over `scripts/`** _(raised 2026-11-24 by #86's final review)_. A variable declared in one function and assigned in another (#86's `recordClip` ReferenceError) passed per-task review and the whole suite. A lint would catch that class of bug for free. This needs a new dev dependency (ESLint), so it's the user's call.
 88. `[auto]` ~~**Map editor pre-existing rough edges**~~ **DONE 2026-11-25** — (a)–(e) fixed, (f) closed (the scene never shuts down); PR `fix/88-editor-rough-edges`. Also fixed the #39c lost-mouse-up guard, which never fired. _Original:_ _(raised 2026-11-25 by the #39c reviews; dev tool only)_. (a) The HUD slot target `6 + map.id` is stale since the difficulty-calibrated slot counts: map 3 reads "12 / 9 MISMATCH". Derive it from the data, or drop it. (b) A right-click during a waypoint drag splices the dragged index, so the next move writes a stale or out-of-range index (appending a point). (c) A pointermove over a HUD rail uses a stale `worldX` (`pointer.camera` undefined); only pointerdown is guarded. (d) `_onPointerUp` ignores which button was released. (e) `?edit=1` is reachable on production builds. (f) The editor's `road_editor@k` texture is never freed on shutdown (bounded: one per k).
 89. `[auto]` ✅ ~~**Tapping the barracks in move mode does not cancel**~~ **DONE 2026-11-26** (`fix/89-move-mode-tap-cancel`): a tap within `TAP_TOWER_RADIUS` of the moving barracks cancels, and the ghost shows the red cancel ring on it first. _(raised 2026-11-25 by the #63 final review)_. Rally mode exits when the player taps the barracks itself (`_rallyTo`), but move mode snaps the tap to the nearest free pad within `REPOSITION_SNAP_RADIUS` (60 px). On the 26 of 139 pads with a neighbour that close (maps 3 and 5-9; the closest pair is 33 px, map 5), a player tapping the barracks to back out moves it to the neighbour. The #63 ghost now shows a green ring there first. Fix: treat a tap within `TAP_TOWER_RADIUS` of the moving barracks as cancel.
-90. `[auto]` **Perf gate: detect GPU contention, not only CPU load** _(raised 2026-11-30 by the #164 perf run)_. `npm run perf` gates on the CPU load average (`maxLoad` 6) and refuses SwiftShader, but cannot see another process saturating the GPU. Another project's Draw Things image job held the M4 GPU at 100% and turned a clean build into 28-52 fps "failures". Check before and during runs: `ioreg -r -d 1 -c IOAccelerator` `Device Utilization %` (and/or Draw Things clients on TCP 7860), and refuse or mark the run unmeasurable like `unmeasurableReason`. Idle desktop GPU reads 0-4%; a Metal capture of our own pushes it to ~25-36%, so sample before launching.
+90. `[auto]` ✅ **DONE 2026-12-03 (`chore/90-perf-gpu-gate`)**: before/after `ioreg` median, >= 50% → unmeasurable, exit 2 (see Current Status). _Original:_ **Perf gate: detect GPU contention, not only CPU load** _(raised 2026-11-30 by the #164 perf run)_. `npm run perf` gates on the CPU load average (`maxLoad` 6) and refuses SwiftShader, but cannot see another process saturating the GPU. Another project's Draw Things image job held the M4 GPU at 100% and turned a clean build into 28-52 fps "failures". Check before and during runs: `ioreg -r -d 1 -c IOAccelerator` `Device Utilization %` (and/or Draw Things clients on TCP 7860), and refuse or mark the run unmeasurable like `unmeasurableReason`. Idle desktop GPU reads 0-4%; a Metal capture of our own pushes it to ~25-36%, so sample before launching.
 
 ## Completed
 <!-- Tags below are retrospective/illustrative — runner skips done items regardless. -->
