@@ -69,6 +69,7 @@ describe('StoryManager banner dismiss (#78)', () => {
     dismiss();
     expect(banner().classList.contains('visible')).toBe(true);
     expect(document.getElementById('story-headline').textContent).toBe('Two');
+    expect(banner().hasAttribute('inert')).toBe(false);
     dismiss();
     expect(second).toHaveBeenCalledTimes(1);
   });
