@@ -61,7 +61,9 @@ describe('_checkWaveComplete once the game is over (#92)', () => {
 
   it('a clear on the frame the game was lost pays nothing and shows nothing', () => {
     const scene = waveThreeJustCleared();
-    scene._onDefeat();
+    scene.economy.lives = 1;
+    scene.economy.loseLife();
+    expect(scene.over).toBe(true);
     const gold = scene.economy.gold;
     scene._checkWaveComplete();
     expect(scene.economy.gold).toBe(gold);
