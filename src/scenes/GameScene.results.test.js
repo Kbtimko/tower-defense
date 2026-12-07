@@ -36,6 +36,7 @@ import { starsFor } from '../systems/starRating.js';
 import { MAP_WAVES } from '../data/waves.js';
 import { MAPS } from '../data/maps.js';
 import { TOWER_DEFS } from '../data/towers.js';
+import { WaveCountdown } from '../systems/waveCountdown.js';
 import { STORY_SEQUENCES, victorySequenceId } from '../data/story.js';
 
 const NO_BEST = { newBest: { livesLost: false, time: false } };
@@ -45,6 +46,7 @@ const $ = (id) => document.getElementById(id);
 // step stubbed except the two the same-frame tie runs through.
 function frameScene({ mapId = 0, lives = 1, startLives = 20, onFinalWave = true } = {}) {
   const scene = Object.create(GameScene.prototype);
+  scene._countdown = new WaveCountdown();
   const events = new SceneEmitter();
   const waveMgr = new WaveManager(MAP_WAVES[mapId], events);
   if (onFinalWave) {

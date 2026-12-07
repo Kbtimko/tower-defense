@@ -17,6 +17,7 @@ vi.mock('../entities/Projectile.js', () => ({
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import GameScene from './GameScene.js';
+import { WaveCountdown } from '../systems/waveCountdown.js';
 
 function setupDOM() {
   document.body.replaceChildren();
@@ -36,6 +37,7 @@ const cancelShown = () => !document.getElementById('cancel-btn').hidden;
 function makeScene(overrides = {}) {
   const scene = Object.create(GameScene.prototype);
   Object.assign(scene, {
+    _countdown: new WaveCountdown(),
     aimMode: false,
     _aimSlot: null,
     repositionMode: false,

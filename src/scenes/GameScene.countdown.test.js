@@ -611,3 +611,84 @@ describe('merged-wave story banners (#59)', () => {
     expect(visible()).toBe(false);
   });
 });
+
+describe('the defeat frame (#94)', () => {
+  beforeEach(loadShippedDOM);
+
+  const SYSTEMS = ['_updateTowers', '_updateProjectiles', '_updateSoldiers', '_updateHero', '_updateSentries', '_updateParticles'];
+
+  // A leaker at the base, then an enemy a soldier melee-kills in the same pass,
+  // then one that holds the board so the wave does not clear.
+  function leakThenMeleeKill(lives) {
+    const scene = sendAndSpawnAll(frameScene());
+    scene.particles = [];
+    scene.killGoldMult = 1;
+    scene.economy.lives = lives;
+    const victim = stillEnemy({
+      reward: 40, def: { reward: 40, color: 0xffffff, radius: 10 },
+      takeDamage() { this.dead = true; },
+    });
+    const blocker = {
+      takeDamage() {}, attackTimer: 0, damage: 99, attackRate: 1, _sprite: null,
+      barracks: { level: 1, branch: null }, drawnPosition: () => ({ x: 0, y: 0 }),
+    };
+    scene._checkSoldierBlock = (e) => (e === victim ? blocker : null);
+    scene.enemies = [enemyAtBase(), victim, stillEnemy()];
+    // The setup frames already called every stub; count only the frame under test.
+    for (const m of [...SYSTEMS, '_drawSelectionRing', '_drawTierRings']) scene[m].mockClear();
+    vi.spyOn(scene._areaEffects, 'update');
+    vi.spyOn(scene.gfx, 'clear');
+    vi.spyOn(scene, '_renderWaveButton');
+    return scene;
+  }
+
+  it('control: with a life left, the melee kill pays and every system runs', () => {
+    const scene = leakThenMeleeKill(2);
+    const earned = scene.economy.earned;
+    const rem = scene._countdown.remainingMs;
+    scene.update(0, 16);
+    expect(scene.over).toBe(false);
+    expect(scene.kills).toBe(1);
+    expect(scene.economy.earned - earned).toBe(Math.round(40 * RM));
+    for (const m of SYSTEMS) expect(scene[m]).toHaveBeenCalledTimes(1);
+    expect(scene._areaEffects.update).toHaveBeenCalledTimes(1);
+    expect(scene._countdown.remainingMs).toBe(rem - 16);
+    expect(scene._renderWaveButton).toHaveBeenCalledTimes(1);
+  });
+
+  it('the last life: no kill, no gold, no system, no countdown tick', () => {
+    const scene = leakThenMeleeKill(1);
+    const earned = scene.economy.earned;
+    const gold = scene.economy.gold;
+    const rem = scene._countdown.remainingMs;
+    scene.update(0, 16);
+    expect(scene.over).toBe(true);
+    expect(scene.kills).toBe(0);
+    expect(scene.economy.earned).toBe(earned);
+    expect(scene.economy.gold).toBe(gold);
+    for (const m of SYSTEMS) expect(scene[m]).not.toHaveBeenCalled();
+    expect(scene._areaEffects.update).not.toHaveBeenCalled();
+    expect(scene._countdown.remainingMs).toBe(rem);
+    // Once, from _onDefeat (it stops the countdown); never from the countdown tick.
+    expect(scene._renderWaveButton).toHaveBeenCalledTimes(1);
+  });
+
+  it('the countdown stops and the wave button goes dead behind the results', () => {
+    const scene = leakThenMeleeKill(1);
+    expect(scene._countdown.running).toBe(true);
+    expect($('wave-btn').classList.contains('cd-on')).toBe(true);
+    scene.update(0, 16);
+    expect(scene._countdown.running).toBe(false);
+    expect($('wave-btn').classList.contains('cd-on')).toBe(false);
+    expect($('wave-btn').textContent).not.toContain('(+');
+    expect($('wave-btn').disabled).toBe(true);
+  });
+
+  it('the defeat frame still draws once', () => {
+    const scene = leakThenMeleeKill(1);
+    scene.update(0, 16);
+    expect(scene.gfx.clear).toHaveBeenCalledTimes(1);
+    expect(scene._drawSelectionRing).toHaveBeenCalledTimes(1);
+    expect(scene._drawTierRings).toHaveBeenCalledTimes(1);
+  });
+});

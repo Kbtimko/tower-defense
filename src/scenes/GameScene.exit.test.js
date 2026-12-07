@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import GameScene from './GameScene.js';
 import { ResultsScreen } from '../ui/ResultsScreen.js';
 import { MAPS } from '../data/maps.js';
+import { WaveCountdown } from '../systems/waveCountdown.js';
 
 const html = readFileSync(join(__dirname, '..', '..', 'index.html'), 'utf8');
 const SHIPPED_RESULTS = new DOMParser().parseFromString(html, 'text/html').getElementById('results');
@@ -43,6 +44,7 @@ function makeScene({ over = false, won = false } = {}) {
   scene.over = over;
   scene.won  = won;
   scene._userPaused = false;
+  scene._countdown = new WaveCountdown();
   scene.scene = { pause: vi.fn(), resume: vi.fn(), start: vi.fn() };
   return scene;
 }
