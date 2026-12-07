@@ -710,6 +710,11 @@ export default class GameScene extends Phaser.Scene {
     // #story-banner sits outside #hud-layer, so hiding the HUD leaves a held banner
     // up over the world map (or the retried level); hiding it also clears its dismiss.
     this.storyMgr?.hideBanner();
+    // Also outside #hud-layer: a boss pulse (z 7) or a toast (z 30) would play on
+    // over MapSelect or the retried level. A toast's pending timer then removes a
+    // detached node, which is harmless.
+    this._waveBanner?.hide();
+    document.querySelectorAll('#game .game-toast').forEach(el => el.remove());
     // Remove all DOM listeners without tracking refs: clone replaces the node
     ['wave-btn','speed-btn','pause-btn','msg-btn','msg-cancel-btn','exit-btn','story-dismiss','open-codex','cancel-btn'].forEach(id => {
       const el = document.getElementById(id);

@@ -60,4 +60,18 @@ describe('WaveBanner', () => {
     document.body.innerHTML = '';
     expect(() => new WaveBanner().show({ waveNum: 1, waveCount: 3, bossType: 'x' })).not.toThrow();
   });
+
+  it('hide clears the wave line, the boss line and the edge pulse', () => {
+    const b = new WaveBanner();
+    b.show({ waveNum: 5, waveCount: 10, bossType: BOSS_WARNING.types[0] });
+    b.hide();
+    for (const id of ['wave-banner', 'wave-banner-boss', 'boss-frame']) {
+      expect($(id).classList.contains('show')).toBe(false);
+    }
+  });
+
+  it('hide is a no-op when the DOM is absent', () => {
+    document.body.innerHTML = '';
+    expect(() => new WaveBanner().hide()).not.toThrow();
+  });
 });

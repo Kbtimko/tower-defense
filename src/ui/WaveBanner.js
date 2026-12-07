@@ -4,7 +4,7 @@ import { ENEMY_DEFS } from '../data/enemies.js';
 import { pulseClass } from './pulse.js';
 
 // Top-centre "Wave N / M" banner plus an optional boss warning. Everything is
-// CSS-animated and ends at opacity 0, so there are no timers to clean up and
+// CSS-animated and ends at opacity 0, so there are no timers to clean up (shutdown calls hide()) and
 // the elements are pointer-events: none (see index.html). The boss edge pulse
 // lives on its own #boss-frame element: #game::after already belongs to the
 // life-loss pulse and two animations on one pseudo-element would clobber.
@@ -38,5 +38,13 @@ export class WaveBanner {
       this._boss?.classList.remove('show');
       this._frame?.classList.remove('show');
     }
+  }
+
+  // The elements live outside #hud-layer, so hiding the HUD does not end them:
+  // shutdown calls this so a pulse never plays over MapSelect or a retried level.
+  hide() {
+    this._banner?.classList.remove('show');
+    this._boss?.classList.remove('show');
+    this._frame?.classList.remove('show');
   }
 }
