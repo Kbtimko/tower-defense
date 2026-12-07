@@ -792,6 +792,10 @@ export default class GameScene extends Phaser.Scene {
 
     this.waveMgr.update(dtMs);
     this._updateEnemies(dt);
+    // A last leak ends the game inside _updateEnemies, and the check above ran
+    // before it: nothing below may pay, level the hero or tick the countdown behind
+    // the results. Still draw, so the modes _onDefeat cancelled are drawn cleared.
+    if (this.over) { this._drawFrame(dtMs); return; }
     this._updateTowers(dt);
     this._updateProjectiles(dt);
     this._updateSoldiers(dt);
@@ -807,6 +811,10 @@ export default class GameScene extends Phaser.Scene {
     this._updateCountdown(dtMs);
     this.inspector?.refresh();
 
+    this._drawFrame(dtMs);
+  }
+
+  _drawFrame(dtMs) {
     this.gfx.clear();
     this._drawPath();
     this._drawZones();
@@ -1007,6 +1015,9 @@ export default class GameScene extends Phaser.Scene {
         if (am) am.playSfx('life-lost');
         this.economy.loseLife();
         this._pulseLifeLost();
+        // The base fell: no later enemy in this pass may be melee-killed for gold
+        // behind the results, which have already read the kills and gold.
+        if (this.over) break;
       }
     }
     const dying = this.enemies.filter(e => e.dead);
