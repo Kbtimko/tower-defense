@@ -4,10 +4,11 @@ import { ENEMY_DEFS } from '../data/enemies.js';
 import { pulseClass } from './pulse.js';
 
 // Top-centre "Wave N / M" banner plus an optional boss warning. Everything is
-// CSS-animated and ends at opacity 0, so there are no timers to clean up (shutdown calls hide()) and
+// CSS-animated and ends at opacity 0, so there are no timers to clean up and
 // the elements are pointer-events: none (see index.html). The boss edge pulse
 // lives on its own #boss-frame element: #game::after already belongs to the
 // life-loss pulse and two animations on one pseudo-element would clobber.
+// A pulse still running when the level ends must be stopped: see hide().
 export class WaveBanner {
   constructor() {
     this._banner = document.getElementById('wave-banner');
