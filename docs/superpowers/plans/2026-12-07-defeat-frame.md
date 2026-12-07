@@ -54,6 +54,8 @@ describe('the defeat frame (#94)', () => {
     };
     scene._checkSoldierBlock = (e) => (e === victim ? blocker : null);
     scene.enemies = [enemyAtBase(), victim, stillEnemy()];
+    // The setup frames already called every stub; count only the frame under test.
+    for (const m of [...SYSTEMS, '_drawSelectionRing', '_drawTierRings']) scene[m].mockClear();
     vi.spyOn(scene._areaEffects, 'update');
     vi.spyOn(scene.gfx, 'clear');
     vi.spyOn(scene, '_renderWaveButton');
