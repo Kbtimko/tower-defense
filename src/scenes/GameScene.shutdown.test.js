@@ -332,3 +332,39 @@ describe('GameScene.shutdown story banner (#91)', () => {
     expect(banner().classList.contains('visible')).toBe(false);
   });
 });
+
+describe('GameScene.shutdown wave banner and toasts (#93)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    loadShippedDOM();
+  });
+  const frameUp = () => document.getElementById('boss-frame').classList.contains('show');
+  const toasts = () => document.querySelectorAll('#game .game-toast').length;
+  const showBossAndToast = (scene) => {
+    scene._waveBanner.show({ waveNum: 5, waveCount: 10, bossType: 'titan' });
+    scene._toast('Not enough gold!');
+  };
+
+  it('leaving the level clears the boss pulse, both banner lines and the toast', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showBossAndToast(scene);
+    expect(frameUp()).toBe(true);
+    expect(toasts()).toBe(1);
+    scene.events.emit('shutdown');
+    expect(frameUp()).toBe(false);
+    expect(document.getElementById('wave-banner').classList.contains('show')).toBe(false);
+    expect(document.getElementById('wave-banner-boss').classList.contains('show')).toBe(false);
+    expect(toasts()).toBe(0);
+  });
+
+  it('a RETRY starts the new level with neither', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showBossAndToast(scene);
+    scene._retry();
+    expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+    expect(frameUp()).toBe(false);
+    expect(toasts()).toBe(0);
+  });
+});
