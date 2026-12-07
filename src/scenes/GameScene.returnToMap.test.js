@@ -15,6 +15,7 @@ vi.mock('phaser', () => ({
 
 import GameScene from './GameScene.js';
 import { MAPS } from '../data/maps.js';
+import { WaveCountdown } from '../systems/waveCountdown.js';
 
 function setupDOM() {
   document.body.textContent = '';
@@ -31,6 +32,7 @@ function setupDOM() {
 function makeScene({ mapId = 0, saved = 0, lives = null } = {}) {
   const stars = { [mapId]: saved };
   const scene = Object.create(GameScene.prototype);
+  scene._countdown = new WaveCountdown();
   scene.mapId = mapId;
   scene.over = false;
   scene.won = false;

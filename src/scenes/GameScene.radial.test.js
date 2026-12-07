@@ -19,6 +19,7 @@ import { TOWER_DEFS, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { CANVAS_WIDTH, RAIL_WIDTH, WORLD_WIDTH, WORLD_HEIGHT } from '../data/layout.js';
 import { CONFIRM_WINDOW_MS, PEEK_LINGER_MS } from '../data/input.js';
+import { WaveCountdown } from '../systems/waveCountdown.js';
 
 const html = readFileSync(join(__dirname, '..', '..', 'index.html'), 'utf8');
 const shipped = new DOMParser().parseFromString(html, 'text/html').getElementById('radial');
@@ -98,6 +99,7 @@ const ZONES = () => [
 
 function makeScene({ gold = 500, mapId = TIER2_MAP, mods = {} } = {}) {
   const scene = Object.create(GameScene.prototype);
+  scene._countdown = new WaveCountdown();
   const events = new SceneEmitter();
   const zones = ZONES();
   const economy = new EconomyManager(gold, 20, events);

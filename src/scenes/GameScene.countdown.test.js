@@ -669,7 +669,19 @@ describe('the defeat frame (#94)', () => {
     for (const m of SYSTEMS) expect(scene[m]).not.toHaveBeenCalled();
     expect(scene._areaEffects.update).not.toHaveBeenCalled();
     expect(scene._countdown.remainingMs).toBe(rem);
-    expect(scene._renderWaveButton).not.toHaveBeenCalled();
+    // Once, from _onDefeat (it stops the countdown); never from the countdown tick.
+    expect(scene._renderWaveButton).toHaveBeenCalledTimes(1);
+  });
+
+  it('the countdown stops and the wave button goes dead behind the results', () => {
+    const scene = leakThenMeleeKill(1);
+    expect(scene._countdown.running).toBe(true);
+    expect($('wave-btn').classList.contains('cd-on')).toBe(true);
+    scene.update(0, 16);
+    expect(scene._countdown.running).toBe(false);
+    expect($('wave-btn').classList.contains('cd-on')).toBe(false);
+    expect($('wave-btn').textContent).not.toContain('(+');
+    expect($('wave-btn').disabled).toBe(true);
   });
 
   it('the defeat frame still draws once', () => {

@@ -891,7 +891,7 @@ export default class GameScene extends Phaser.Scene {
     } else {
       cd.tick(dtMs);
     }
-    // A leak earlier this frame can end the game; update does not re-check.
+    // Defence in depth: update() returns after a defeat in _updateEnemies.
     if (cd.shouldAutoSend(this._autoSendOn()) && !this.over && !this.won) this._startWave({ auto: true });
     this._renderWaveButton();
   }
@@ -906,8 +906,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _checkWaveComplete() {
-    // A leak can end the game earlier in this frame (update() checks over only at
-    // its top): a lost or won level pays no clear bonus and shows no story beat.
+    // A lost or won level pays no clear bonus and shows no story beat (defence in
+    // depth for defeat: update() returns after a defeat in _updateEnemies).
     if (this.over || this.won) return;
     if (!this.waveMgr.active) return;
     if (this.waveMgr.hasQueuedEnemies || this.enemies.length > 0) return;
@@ -2200,6 +2200,12 @@ export default class GameScene extends Phaser.Scene {
     const am = this.game.registry.get('audio');
     if (am) am.playSfx('defeat');
     this.over = true;
+    // No frame renders the button after this, so a running countdown would stay
+    // frozen behind the results, still offering "Send Wave N (+Xg)".
+    this._countdown.cancel();
+    this._renderWaveButton();
+    const waveBtn = document.getElementById('wave-btn');
+    if (waveBtn) waveBtn.disabled = true;
     this._closeRadial();
     this._onUiCancel();
     this._syncCancelButton();
