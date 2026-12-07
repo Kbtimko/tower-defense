@@ -898,6 +898,9 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _checkWaveComplete() {
+    // A leak can end the game earlier in this frame (update() checks over only at
+    // its top): a lost or won level pays no clear bonus and shows no story beat.
+    if (this.over || this.won) return;
     if (!this.waveMgr.active) return;
     if (this.waveMgr.hasQueuedEnemies || this.enemies.length > 0) return;
     this.waveMgr.active = false;
