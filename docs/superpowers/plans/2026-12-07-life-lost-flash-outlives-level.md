@@ -18,7 +18,7 @@
 ## Review Focus
 - Abandon within 450 ms of a leak: the frame must be gone on MapSelect (test 1).
 - RETRY within 450 ms: gone at the new level's start, and the next leak still flashes (test 2).
-- `#game` absent from the DOM: `shutdown()` must not throw (test 3).
+- `#game` absent from the DOM: dropped during execution (unreachable: `#story-banner` lives inside `#game`, so `shutdown()` already needs it). Test 3 and Step 5's `?.` mutation below were not built.
 
 ---
 

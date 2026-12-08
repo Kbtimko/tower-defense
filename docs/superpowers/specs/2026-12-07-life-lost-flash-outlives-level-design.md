@@ -24,7 +24,7 @@ and extend the #93 comment so it names the life-loss frame.
 ## Edge cases
 - Abandon within 450 ms of a leak → class gone on MapSelect.
 - RETRY within 450 ms → class gone when the new level starts; a leak in it still adds the class.
-- No `#game` in the DOM → no throw (optional chaining).
+- No `#game` in the DOM: unreachable, and not tested. `#story-banner` is a child of `#game`, so `StoryManager.hideBanner()` already needs `#game` earlier in `shutdown()`. The `?.` stays only to match the sibling calls.
 - Class not present → no-op.
 
 ## Left to the builder
