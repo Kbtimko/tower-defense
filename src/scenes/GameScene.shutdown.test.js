@@ -368,3 +368,31 @@ describe('GameScene.shutdown wave banner and toasts (#93)', () => {
     expect(toasts()).toBe(0);
   });
 });
+
+describe('GameScene.shutdown life-lost frame (#95)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    loadShippedDOM();
+  });
+  const flashing = () => document.getElementById('game').classList.contains('life-lost-frame');
+
+  it('leaving the level stops the red frame flash', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    scene._pulseLifeLost();
+    expect(flashing()).toBe(true);
+    scene.events.emit('shutdown');
+    expect(flashing()).toBe(false);
+  });
+
+  it('a RETRY starts without the flash, and the next leak still flashes', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    scene._pulseLifeLost();
+    scene._retry();
+    expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+    expect(flashing()).toBe(false);
+    scene._pulseLifeLost();
+    expect(flashing()).toBe(true);
+  });
+});
