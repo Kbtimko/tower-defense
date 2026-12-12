@@ -29,6 +29,14 @@ describe('no-undef over scripts/ (#87)', () => {
     expect(await undefMessages(code)).toEqual(["'info' is not defined.", "'info' is not defined."]);
   });
 
+  // Pins the files glob: a narrowed glob would still lint these files, just without no-undef.
+  it('covers .js files and subfolders, not only top-level .mjs', async () => {
+    for (const path of ['scripts/__lint_fixture.js', 'scripts/art/__lint_fixture.mjs']) {
+      const [result] = await eslint.lintText('export const f = () => undeclaredName;', { filePath: resolve(ROOT, path) });
+      expect(result.messages.map(m => m.message), path).toEqual(["'undeclaredName' is not defined."]);
+    }
+  });
+
   it('allows the seven globals page.evaluate callbacks use', async () => {
     const code = 'export const f = () => [document.title, window.innerWidth, getComputedStyle, matchMedia, requestAnimationFrame, MutationObserver, location.href];';
     expect(await undefMessages(code)).toEqual([]);
