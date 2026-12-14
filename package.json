@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint scripts",
+    "lint": "eslint scripts src",
     "balance": "node scripts/balance.mjs",
     "calibrate:autosend": "node scripts/calibrateAutoSend.mjs",
     "assets": "node scripts/assets.mjs",
