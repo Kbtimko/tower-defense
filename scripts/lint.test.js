@@ -24,7 +24,7 @@ const undefMessages = async (code) => {
   return result.messages.filter(m => m.ruleId === 'no-undef').map(m => m.message);
 };
 
-describe('no-undef over scripts/ (#87)', () => {
+describe('no-undef lint (#87, #96)', () => {
   // Counts every message, so a parse error (ruleId null) fails here too.
   it('every lint target has no undefined references', async () => {
     expect(LINT_TARGETS).toEqual(['scripts', 'src']);
@@ -32,7 +32,9 @@ describe('no-undef over scripts/ (#87)', () => {
     const problems = results.flatMap(r => r.messages.map(m => `${relative(ROOT, r.filePath)}:${m.line} ${m.message}`));
     expect(problems).toEqual([]);
   }, 20000);
+});
 
+describe('no-undef over scripts/ (#87)', () => {
   it('catches a variable assigned in one function but declared only in another (#86)', async () => {
     const code = [
       'async function capture() { const info = { ok: true }; return info; }',
