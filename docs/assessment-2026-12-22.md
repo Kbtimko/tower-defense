@@ -1,6 +1,6 @@
 # Last Light: where it stands, and what professional grade needs
 
-**Date:** 2026-12-22. **Basis:** `visual/integration` at `a0ea621`: code, wave and tower tables, balance report, captures, backlog. Not a fresh hands-on playtest; no human playtest results exist beyond the phone half of G3.
+**Date:** 2026-12-22. **Basis:** `visual/integration` at `a0ea621`: code, wave and tower tables, balance report, captures, backlog. Not a fresh hands-on playtest; no human playtest results exist beyond the phone half of G3. Maps are numbered as the player sees them, 1 to 10 (the code's ids are one lower).
 
 ## Verdict
 
@@ -15,9 +15,9 @@ The game is **well built and thin**. Engineering, responsiveness and presentatio
 | Presentation | Good | Title, story world map, results, tier looks, juice. HUD and rings still use emoji icons |
 | Towers | Good, one gap | 6 towers, 12 tier-4 branches with real mechanics. **No targeting choice: always "first"** |
 | Heroes and meta | Good | 4 heroes, 12 abilities, 25-node tree |
-| **Enemies** | **Weak** | **6 types that differ only in HP, speed, armour and flying. None has an ability** |
-| **Bosses** | **Weak** | The titan is a bigger stat block; map 9 ends on the same titans (36 of them) met on map 6 |
-| **Level variety** | **Weak** | Every map is one path. Later maps scale by count: 190 phantoms on map 9 |
+| **Enemies** | **Weak** | **6 types that differ in HP, speed, armour, flying and tower/hero matchups. None has an ability** |
+| **Bosses** | **Weak** | The titan is a bigger stat block; map 10 ends on the same titans (36 of them) met on map 6 |
+| **Level variety** | **Weak** | Every map is one path. Later maps scale by count: 190 phantoms on map 10 |
 | **Replay value** | **Missing** | No difficulty levels, endless or challenge mode. 10 maps, then done |
 | **Onboarding** | **Weak** | Hints and a gentle map 1, but no guided first build / upgrade / send |
 | Audio | Fair | Two tracks per map. One hit sound for all enemies; three heroes reuse Rael's ability sounds |

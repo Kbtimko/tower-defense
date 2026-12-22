@@ -5,7 +5,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 
 ## Current Status (2026-12-22, professional-grade review)
 
-**2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are in `feat/100-targeting-priorities`.
+**2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are done, PR open from `feat/100-targeting-priorities`. **Next: #101 enemy abilities, which needs the user's direction;** the ready `[auto]` items are #107, #108, #109.
 - **Waiting on the user:** #99 release to main, #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
 
 ## Earlier Status (2026-12-13, #96)
@@ -870,21 +870,21 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 
 ## Prioritized Backlog
 ### Road to professional grade (2026-12-22)
-From `docs/assessment-2026-12-22.md`, in priority order. **Until A and B ship, don't start harness, lint or rare-race items (#97 included) unless one blocks this work.**
+From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 1-10 as the player sees them (ids are one lower). **Until A and B ship, don't start harness, lint or rare-race items (#97 included) unless one blocks this work.**
 
 **A. More to decide each wave**
-- 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. Spec and plan `2026-12-22-targeting-priorities`. _In progress._
-- 101. `[review]` **Enemy abilities.** All six enemies are plain stat blocks. Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 3-9 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy.
-- 102. `[review]` **A real final boss.** Map 9 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
+- 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
+- 101. `[review]` **Enemy abilities.** All six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy.
+- 102. `[review]` **A real final boss.** Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
 
 **B. Teach it, and give a reason to return**
-- 103. `[review]` **Guided first level**: prompted build, upgrade, send wave and hero move on map 0, skippable, once per save.
-- 104. `[review]` **Difficulty levels** (Casual / Normal / Veteran) with stars per level. Also softens the simulator's map 7 "unwinnable at 1.05x" result.
+- 103. `[review]` **Guided first level**: prompted build, upgrade, send wave and hero move on map 1, skippable, once per save.
+- 104. `[review]` **Difficulty levels** (Casual / Normal / Veteran) with stars per level. Also softens the simulator's map 8 (Void Frontier) "unwinnable at 1.05x" result.
 - 105. `[review]` **Endless mode** on cleared maps with a local best wave.
 - 106. `[review]` **A two-lane map.** `maps.js` has one `waypoints` list per map; needs spawn-to-path assignment, and "furthest along" compared by distance to the base rather than waypoint index.
 
 **C. Make it shippable**
-- 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _In progress._
+- 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
 - 99. `[human]` **Release `visual/integration` to `main`**: production is 154 commits behind (last release 2026-11-24).
 - 107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs. No API spend; public repo.
 - 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
