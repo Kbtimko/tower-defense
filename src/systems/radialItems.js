@@ -1,19 +1,20 @@
 import { RING_ANGLES, buildAngles } from '../data/radial.js';
 import { sellRefund } from '../data/towers.js';
+import { targetMode, nextTargetMode } from '../data/targeting.js';
 
 /**
  * The single source the RadialMenu presenter renders from.
  *
  * @typedef {Object} RadialItem
- * @property {string} id         'build:<type>' | 'upgrade' | 'branchA' | 'branchB' | 'sell' | 'reposition'
+ * @property {string} id         'build:<type>' | 'upgrade' | 'branchA' | 'branchB' | 'sell' | 'reposition' | 'rally' | 'target'
  * @property {number} slot       Angle in degrees (0 = east, clockwise on screen), fed to layoutRadial.
- * @property {string} label      Caption under the icon, e.g. '60g', '50g', 'Map 3', 'MAX', '+36g', 'Move'.
- * @property {number|null} cost  Gold needed to activate; null for MAX, Sell and Reposition.
+ * @property {string} label      Caption under the icon, e.g. '60g', '50g', 'Map 3', 'MAX', '+36g', 'Move', 'First'.
+ * @property {number|null} cost  Gold needed to activate; null for MAX, Sell, Reposition, Rally and Target.
  * @property {'currency'|'danger'|'primary'|'neutral'} variant  .ui-btn modifier.
  * @property {'ready'|'disabled'|'locked'|'maxed'} state
  *           ready: activatable. disabled: costs more than gold. locked: the map caps the tier. maxed: level 4.
  * @property {string} ariaLabel  Full spoken text including cost and why it is not usable.
- * @property {string} [icon]     Glyph above the caption: tower icon (build), '⬆' (upgrade), 'A'/'B' (branch), '🔒' (locked), '💰' (sell), '↻' (reposition).
+ * @property {string} [icon]     Glyph above the caption: tower icon (build), '⬆' (upgrade), 'A'/'B' (branch), '🔒' (locked), '💰' (sell), '↻' (reposition), '⚑' (rally), '◎' (target).
  * @property {string} [name]     Upgrade/branch items: the full tier name, which the item peek shows.
  * @property {string} [towerType] Build items only.
  * @property {number} [tier]     Upgrade/branch items: the tier bought (2, 3 or 4).
@@ -67,6 +68,16 @@ function purchaseItem({ id, def, tierDef, tier, branch, icon, gold, maps, allowe
 export function ringItems({ tower, towerDefs, map, maps, gold }) {
   const def = towerDefs[tower.type];
   const items = [];
+
+  // Gated on the def: the live fire rate is modified in play, and the item must not blink out with it.
+  if (def.fireRate > 0) {
+    const mode = targetMode(tower.targetMode);
+    const next = targetMode(nextTargetMode(mode.id));
+    items.push({
+      id: 'target', slot: RING_ANGLES.target, icon: '◎', label: mode.label, cost: null, variant: 'primary', state: 'ready',
+      ariaLabel: `${def.name} targets ${mode.label.toLowerCase()} enemy. Change to ${next.label.toLowerCase()}`,
+    });
+  }
 
   if (tower.type === 'barracks') {
     items.push({ id: 'reposition', slot: RING_ANGLES.reposition, icon: '↻', label: 'Move', cost: null, variant: 'primary', state: 'ready', ariaLabel: `Move ${def.name}` });

@@ -3,6 +3,7 @@ import { buildItems, ringItems, ringHub, unlockMapNumber, previewRadius } from '
 import { TOWER_DEFS, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { RING_ANGLES, buildAngles } from '../data/radial.js';
+import { TARGET_MODES } from '../data/targeting.js';
 
 const types = Object.keys(TOWER_DEFS);
 const tower = (type, level, branch = null, totalCost = TOWER_DEFS[type].cost) => ({
@@ -160,6 +161,57 @@ describe('ringItems', () => {
   it('uses the passed maps for the lock number', () => {
     const up = ringItems({ tower: tower('archer', 1), towerDefs: TOWER_DEFS, map: mapWith(1), maps: [{ maxTierAllowed: 1 }, { maxTierAllowed: 2 }], gold: 999 }).find(i => i.id === 'upgrade');
     expect(up.label).toBe('Map 2');
+  });
+});
+
+describe('ringItems target item (#100)', () => {
+  const ring = (t, towerDefs = TOWER_DEFS) => ringItems({ tower: t, towerDefs, map: mapWith(4), maps: MAPS, gold: 0 });
+  const firing = types.filter(t => TOWER_DEFS[t].fireRate > 0);
+  const STATES = [[1, null], [3, null], [4, 'A']];
+
+  it('covers the five firing towers', () => {
+    expect(firing).toHaveLength(5);
+  });
+
+  for (const type of firing) {
+    for (const [level, branch] of STATES) {
+      it(`${type} L${level}${branch ?? ''}: first in the ring, free and ready, on its own slot`, () => {
+        const items = ring(tower(type, level, branch));
+        expect(items[0]).toMatchObject({
+          id: 'target', slot: RING_ANGLES.target, icon: '◎', cost: null, variant: 'primary', state: 'ready',
+        });
+        const slots = items.map(i => i.slot);
+        expect(slots.every(Number.isFinite)).toBe(true);
+        expect(new Set(slots).size).toBe(slots.length);
+      });
+    }
+  }
+
+  for (const [level, branch] of STATES) {
+    it(`barracks L${level}${branch ?? ''} has no target item`, () => {
+      expect(byId(ring(tower('barracks', level, branch)), 'target')).toBeUndefined();
+    });
+  }
+
+  it('captions the current mode and says what a tap changes it to', () => {
+    TARGET_MODES.forEach((mode, i) => {
+      const next = TARGET_MODES[(i + 1) % TARGET_MODES.length];
+      const item = byId(ring({ ...tower('archer', 1), targetMode: mode.id }), 'target');
+      expect(item.label).toBe(mode.label);
+      expect(item.ariaLabel).toBe(`${TOWER_DEFS.archer.name} targets ${mode.id} enemy. Change to ${next.id}`);
+    });
+  });
+
+  // Live fire rate is modified by buffs and stuns; the item must not blink out with it.
+  it('is gated on the tower def, not the live fire rate', () => {
+    expect(byId(ring({ ...tower('archer', 1), fireRate: 0 }), 'target')).toBeDefined();
+    const inert = { archer: { ...TOWER_DEFS.archer, fireRate: 0 } };
+    expect(byId(ring({ ...tower('archer', 1), fireRate: 1 }, inert), 'target')).toBeUndefined();
+  });
+
+  it('draws no range preview', () => {
+    const item = byId(ring(tower('archer', 1)), 'target');
+    expect(previewRadius(item, { rangeMult: 1, currentRange: 120 })).toBeNull();
   });
 });
 

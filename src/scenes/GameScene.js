@@ -25,6 +25,7 @@ import { ParticleSpawner }    from '../systems/ParticleSpawner.js';
 import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT } from '../data/fx.js';
 import { shotTargets, resolveHit, clusterPoints, isBossType } from '../systems/towerShot.js';
 import { compareTargets, pickTarget } from '../systems/targeting.js';
+import { targetMode, nextTargetMode } from '../data/targeting.js';
 import { BUILD_POP, UPGRADE_POP, SELL_FX, SELECTION_RING, PAD_GLOW, RETICLE } from '../data/juice.js';
 import { deathClass, isHeavyHit, canHitStop } from '../systems/hitFx.js';
 import { applyFireRateMod, clearFireRateMod } from '../systems/fireRateMods.js';
@@ -1858,7 +1859,13 @@ export default class GameScene extends Phaser.Scene {
       case 'sell':       this._sellSelectedTower(); break;
       case 'reposition': this._startReposition(); break;
       case 'rally':      this._startRally(); break;
+      case 'target':     this._cycleTargetMode(); break;
     }
+  }
+
+  _cycleTargetMode() {
+    this.selectedTower.targetMode = nextTargetMode(this.selectedTower.targetMode);
+    this._refreshRadial();
   }
 
   _explainUnready(item) {
@@ -1969,6 +1976,12 @@ export default class GameScene extends Phaser.Scene {
         this._tooltipHeader(tt, 'Move');
         this._tooltipLine(tt, 'Then tap a free pad to move this barracks there.');
         break;
+      case 'target': {
+        const mode = targetMode(tower.targetMode);
+        this._tooltipHeader(tt, `Target: ${mode.label}`);
+        this._tooltipLine(tt, mode.hint);
+        break;
+      }
       case 'rally':
         this._tooltipHeader(tt, 'Rally');
         this._tooltipLine(tt, 'Then tap the road inside the ring to send the squad there.');
