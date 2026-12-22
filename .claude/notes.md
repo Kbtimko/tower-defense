@@ -3,7 +3,12 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-13, #96)
+## Current Status (2026-12-22, professional-grade review)
+
+**2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are in `feat/100-targeting-priorities`.
+- **Waiting on the user:** #99 release to main, #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
+
+## Earlier Status (2026-12-13, #96)
 
 **2026-12-13 (latest): #173 (#87) merged. Backlog #96, extending the `no-undef` lint to `src/`, has a PR open into `visual/integration` (`chore/96-lint-src`). There are no new dependencies; checkouts already on #87 need no `npm install`.**
 - **What:** `eslint.config.js` gains three `src/` objects:
@@ -864,6 +869,37 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - Long-standing uncommitted edits to `SESSION_NOTES.md` (auto-generated commit log) and an untracked `.claude/prompts/` sit in the primary checkout's working tree; both are session bookkeeping, not user data.
 
 ## Prioritized Backlog
+### Road to professional grade (2026-12-22)
+From `docs/assessment-2026-12-22.md`, in priority order. **Until A and B ship, don't start harness, lint or rare-race items (#97 included) unless one blocks this work.**
+
+**A. More to decide each wave**
+- 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. Spec and plan `2026-12-22-targeting-priorities`. _In progress._
+- 101. `[review]` **Enemy abilities.** All six enemies are plain stat blocks. Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 3-9 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy.
+- 102. `[review]` **A real final boss.** Map 9 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
+
+**B. Teach it, and give a reason to return**
+- 103. `[review]` **Guided first level**: prompted build, upgrade, send wave and hero move on map 0, skippable, once per save.
+- 104. `[review]` **Difficulty levels** (Casual / Normal / Veteran) with stars per level. Also softens the simulator's map 7 "unwinnable at 1.05x" result.
+- 105. `[review]` **Endless mode** on cleared maps with a local best wave.
+- 106. `[review]` **A two-lane map.** `maps.js` has one `waypoints` list per map; needs spawn-to-path assignment, and "furthest along" compared by distance to the base rather than waypoint index.
+
+**C. Make it shippable**
+- 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _In progress._
+- 99. `[human]` **Release `visual/integration` to `main`**: production is 154 commits behind (last release 2026-11-24).
+- 107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs. No API spend; public repo.
+- 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
+- 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
+- 110. `[review]` **Crash reporting and a play funnel** (level start / win / loss / quit). Needs the user's choice of service and a privacy line.
+
+**D. Finish the surface**
+- 111. `[human]` **Icon set** (roadmap 3.2): replaces emoji in the HUD, rings and codex. Local art generation.
+- 112. `[review]` **Missing sounds**: per-enemy hits, and Dax, Scout and Pyro abilities (they reuse Rael's).
+- 113. `[review]` **Accessibility**: colour-blind check of range and matchup colours, key remapping, text size.
+
+**E. Real players**
+- 114. `[human]` **Five outside players**, watched on their first 20 minutes. Do it as soon as #99 is live; let it reorder this list. Extends #30.
+
+### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.
 - **Stale:**
   - #41(c): the audits already log `innerWidth`, cover `.ow-node`, and check Skip/Next.
