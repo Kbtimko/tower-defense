@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TOWER_DEFS, sellRefund } from '../data/towers.js';
 import { T4_EFFECT_KEYS } from '../systems/towerShot.js';
+import { DEFAULT_TARGET_MODE } from '../data/targeting.js';
 import { EntitySprite } from '../systems/EntitySprite.js';
 import { unitDepth } from '../systems/grounding.js';
 import { setBaseFireRate } from '../systems/fireRateMods.js';
@@ -33,6 +34,8 @@ export class Tower extends Phaser.GameObjects.Container {
     this.slowedMult   = 1;
     this.bossStun     = 0;
     this.cooldown     = 0;
+    // The player's choice, not a stat: upgrade() leaves it alone.
+    this.targetMode   = DEFAULT_TARGET_MODE;
     this.totalCost    = def.cost;
     this.zoneIndex    = zoneIndex;
     this._pop         = null;  // active BUILD_POP/UPGRADE_POP block, or null

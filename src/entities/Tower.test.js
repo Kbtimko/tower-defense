@@ -290,3 +290,14 @@ describe('Tower tier-4 effect fields (#75)', () => {
     expect(m2.chain).toBeNull();
   });
 });
+
+describe('Tower target mode (#100)', () => {
+  it('starts at first and keeps the chosen mode through upgrades', () => {
+    const t = makeTower(makeScene([]));
+    expect(t.targetMode).toBe('first');
+    t.targetMode = 'strong';
+    t.upgrade(2); t.upgrade(3); t.upgrade(4, 'A');
+    expect(t.level).toBe(4);
+    expect(t.targetMode).toBe('strong');
+  });
+});

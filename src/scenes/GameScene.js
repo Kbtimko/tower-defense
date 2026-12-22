@@ -24,6 +24,7 @@ import { ShakeController }    from '../systems/ShakeController.js';
 import { ParticleSpawner }    from '../systems/ParticleSpawner.js';
 import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT } from '../data/fx.js';
 import { shotTargets, resolveHit, clusterPoints, isBossType } from '../systems/towerShot.js';
+import { compareTargets, pickTarget } from '../systems/targeting.js';
 import { BUILD_POP, UPGRADE_POP, SELL_FX, SELECTION_RING, PAD_GLOW, RETICLE } from '../data/juice.js';
 import { deathClass, isHeavyHit, canHitStop } from '../systems/hitFx.js';
 import { applyFireRateMod, clearFireRateMod } from '../systems/fireRateMods.js';
@@ -1380,21 +1381,18 @@ export default class GameScene extends Phaser.Scene {
       if (!tower.fireRate) continue;
       tower.cooldown = Math.max(0, tower.cooldown - dt);
       if (tower.cooldown > 0) continue;
-      let best = null, bestProg = -1;
       const inRange = [];
       for (const enemy of this.enemies) {
-        if (Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range) {
-          inRange.push(enemy);
-          if (enemy.waypointIndex > bestProg) { best = enemy; bestProg = enemy.waypointIndex; }
-        }
+        if (Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range) inRange.push(enemy);
       }
+      const best = pickTarget(tower.targetMode, tower, inRange);
       if (best) {
         const am = this.game.registry.get('audio');
         if (am) am.playSfx(towerFireSfxKey(tower.type, tower.branch, SFX_KEYS));
         // Shots leave the drawn art, which a tier scale lifts off the pad (S6).
         const m = tower.muzzlePoint();
         if (this.particleSpawner) this.particleSpawner.spawnMuzzleFlash(m.x, m.y, tower.type, tower.level, tower.branch);
-        for (const target of shotTargets(tower.shots ?? 1, best, inRange)) {
+        for (const target of shotTargets(tower.shots ?? 1, best, inRange, compareTargets(tower.targetMode, tower))) {
           this.projectiles.push(this._projectilePool.acquire({
             x: m.x, y: m.y, target,
             damage: tower.damage, splashRadius: tower.splashRadius,
