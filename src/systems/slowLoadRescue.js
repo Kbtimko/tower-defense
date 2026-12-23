@@ -6,6 +6,9 @@
 // A healthy boot is done in 2-3 s.
 export const PROBE_AFTER_MS = 4000;
 
+// How long a copy may take before it stops being the only hope for its file.
+export const COPY_STALL_MS = 15000;
+
 // `omit` puts the request in the browser's cookie-less connection pool, which is what
 // makes it a different connection. `no-store` keeps the HTTP cache from holding it back
 // until the stuck request for the same URL finishes.
@@ -20,7 +23,7 @@ const NEW_CONNECTION = { credentials: 'omit', cache: 'no-store' };
 export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalThis) } = {}) {
   if (!fetch) return;
   let moved = false;
-  let probe = null; // { file, abort }
+  let probe = null; // { file, abort, startedAt }
 
   const running = file => !!loader.inflight?.contains(file);
 
@@ -43,20 +46,30 @@ export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalTh
     loader.list.each(file => {
       const load = file.load;
       file.load = () => {
-        fetchCopy(file).catch(() => { if (running(file)) load.call(file); });
+        // Nothing else is fetching this file, so a new connection that fails or hangs
+        // must hand it back. Once: the copy may still fail after the timer has.
+        let handedBack = false;
+        const handBack = () => {
+          clearTimeout(stall);
+          if (handedBack || !running(file)) return;
+          handedBack = true;
+          load.call(file);
+        };
+        const stall = setTimeout(handBack, COPY_STALL_MS);
+        fetchCopy(file).then(() => clearTimeout(stall), handBack);
       };
     });
   }
 
   function check() {
     if (!loader.inflight) { clearInterval(timer); return; } // game destroyed mid-load
-    if (probe && running(probe.file)) return;
+    if (probe && running(probe.file) && Date.now() - probe.startedAt < COPY_STALL_MS) return;
     probe?.abort.abort();
     // The last started: usually a small sprite, not a 400 KB backdrop.
     const { entries } = loader.inflight;
     const file = entries[entries.length - 1];
     if (!file) { probe = null; return; }
-    const mine = probe = { file, abort: new AbortController() };
+    const mine = probe = { file, abort: new AbortController(), startedAt: Date.now() };
     fetchCopy(file, mine.abort.signal)
       .then(won => { if (won && !moved) moveAll(); })
       .catch(() => {})

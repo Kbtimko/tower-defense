@@ -1,6 +1,6 @@
 // Phaser's own set, so a method the rescue relies on cannot be faked into existence.
 import PhaserSet from 'phaser/src/structs/Set.js';
-import { rescueSlowLoad, PROBE_AFTER_MS } from './slowLoadRescue.js';
+import { rescueSlowLoad, PROBE_AFTER_MS, COPY_STALL_MS } from './slowLoadRescue.js';
 
 // Mirrors the parts of Phaser's LoaderPlugin/File the rescue touches.
 function fakeLoader(inflight = [], pending = []) {
@@ -145,6 +145,49 @@ describe('rescueSlowLoad', () => {
     loader.list.delete(c); loader.inflight.set(c); c.load();
     calls[1].fail(); await flush();
     expect(cLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the normal download too when the new connection leaves a queued file hanging', async () => {
+    const { fetch, calls } = fakeFetch();
+    const [a, c] = [fakeFile('a'), fakeFile('c', { started: false })];
+    const loader = fakeLoader([a], [c]);
+    const cLoad = c.load;
+    rescueSlowLoad(loader, { fetch });
+    await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS);
+    calls[0].ok(); await flush();
+    loader.list.delete(c); loader.inflight.set(c); c.load();
+    await vi.advanceTimersByTimeAsync(COPY_STALL_MS - 1);
+    expect(cLoad).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(cLoad).toHaveBeenCalledTimes(1);
+    calls[1].fail(); await flush(); // failing later must not start it a second time
+    expect(cLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a queued file that arrived in time alone', async () => {
+    const { fetch, calls } = fakeFetch();
+    const [a, c] = [fakeFile('a'), fakeFile('c', { started: false })];
+    const loader = fakeLoader([a], [c]);
+    const cLoad = c.load;
+    rescueSlowLoad(loader, { fetch });
+    await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS);
+    calls[0].ok(); await flush();
+    loader.list.delete(c); loader.inflight.set(c); c.load();
+    calls[1].ok(); await flush();
+    await vi.advanceTimersByTimeAsync(COPY_STALL_MS * 2);
+    expect(cLoad).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a probe that hangs, so it cannot block the next one', async () => {
+    const { fetch, calls } = fakeFetch();
+    const loader = fakeLoader([fakeFile('a')]);
+    rescueSlowLoad(loader, { fetch });
+    await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS + COPY_STALL_MS - 1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].opts.signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS + 1);
+    expect(calls[0].opts.signal.aborted).toBe(true);
+    expect(calls).toHaveLength(2);
   });
 
   it('does nothing after the game is destroyed mid-load', async () => {
