@@ -42,7 +42,7 @@ export const MAP_WAVES = {
     [{ type: 'drone',   count: 10, interval: 950  }, { type: 'brute',   count: 3, interval: 1300 }],
     [{ type: 'skitter', count: 8,  interval: 800  }, { type: 'brute',   count: 3, interval: 1200 }],
     [{ type: 'drone',   count: 10, interval: 900  }, { type: 'skitter', count: 6, interval: 780  }],
-    [{ type: 'brute',   count: 6,  interval: 1100 }],
+    [{ type: 'brute',   count: 5,  interval: 1100 }, { type: 'mender',  count: 1, interval: 1100 }],
     [{ type: 'drone',   count: 10, interval: 850  }, { type: 'brute',   count: 4, interval: 1100 }],
     [{ type: 'skitter', count: 10, interval: 750  }, { type: 'brute',   count: 5, interval: 1000 }],
     [{ type: 'drone',   count: 14, interval: 800  }, { type: 'skitter', count: 8, interval: 700  }],

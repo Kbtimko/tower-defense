@@ -192,6 +192,12 @@ export class Enemy extends Phaser.GameObjects.Container {
     return dmg;
   }
 
+  heal(amount) {
+    if (this.dead) return;
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    this._redrawHpBar();
+  }
+
   applyStatus({ type, duration, factor, dps, multiplier }) {
     // Visuals only change when a status starts; a refresh of a running one
     // just resets its timer, so skip the redraw (and its point-array allocs).

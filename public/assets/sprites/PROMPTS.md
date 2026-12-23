@@ -210,6 +210,11 @@ shatter) optional. Author facing right, moving right.
   red seams, a jagged crown of spines along its back, a heavy head pointing right
   with several glowing red eyes, low wide stance, hive overlord
   ```
+- **mender** — `Veth Mender`, support healer, ground, tint `#6effaa`:
+  ```
+  hunched alien support creature, pale green chitin, swollen translucent sacs
+  along its back glowing mint-green, slender feeding tendrils, calm low gait
+  ```
 
 ### (c) Towers — `assets/sprites/towers/`
 

@@ -189,7 +189,7 @@ export const CHAIN_BOLT = { duration: 0.15 };
 export const HIT_STOP = { duration: 0.05, cooldown: 0.6, heavyFraction: 0.25 };
 
 export const DEATH_CLASS = {
-  drone: 'small', skitter: 'small', phantom: 'small',
+  drone: 'small', skitter: 'small', phantom: 'small', mender: 'small',
   brute: 'large', colossus: 'large',
   titan: 'boss',
 };

@@ -576,3 +576,37 @@ describe('Enemy hitMult (#75)', () => {
     expect(s2 - e2.hp).toBe(60);
   });
 });
+
+describe('Enemy.heal', () => {
+  // Last fillRect of a _redrawHpBar pass is the coloured fill.
+  const spyBar = (e) => {
+    const rects = [];
+    e._hpBar.fillRect = (x, y, w) => rects.push(w);
+    return rects;
+  };
+
+  it('restores HP and redraws the bar', () => {
+    const e = makeEnemy();
+    e.hp = 40;
+    const rects = spyBar(e);
+    e.heal(25);
+    expect(e.hp).toBe(65);
+    const [, track, fill] = rects;
+    expect(fill).toBeCloseTo(track * 0.65, 0);
+  });
+
+  it('caps at max HP', () => {
+    const e = makeEnemy();
+    e.hp = 90;
+    e.heal(25);
+    expect(e.hp).toBe(100);
+  });
+
+  it('does nothing to a dead enemy', () => {
+    const e = makeEnemy();
+    e.hp = 0;
+    e.dead = true;
+    e.heal(25);
+    expect(e.hp).toBe(0);
+  });
+});

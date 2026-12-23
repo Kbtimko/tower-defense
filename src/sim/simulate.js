@@ -51,6 +51,7 @@ import { TOWER_DEFS, TOWER_SLOW_DURATION } from '../data/towers.js';
 import { computeDamage } from '../systems/damage.js';
 import { T4_EFFECT_KEYS, shotTargets, resolveHit, isBossType } from '../systems/towerShot.js';
 import { compareTargets, pickTarget } from '../systems/targeting.js';
+import { tickHealers } from '../systems/healPulse.js';
 import { pointAtProgress } from '../systems/pathGeometry.js';
 import { HEROES } from '../data/heroes.js';
 import { heroSource, soldierSource } from '../data/sourceBuilders.js';
@@ -69,6 +70,12 @@ const PROJECTILE_SPEED = 280;   // Projectile.js
 const WAVE_CLEAR_BONUS = 38;    // GameScene.js
 const DESIGN_WIDTH     = 1280;
 const DESIGN_HEIGHT    = 720;
+
+// Module level so the per-tick heal pass allocates nothing.
+export const HEAL_HOOKS = {
+  isStunned: e => e.stun.active,
+  heal: (e, amount) => { e.hp = Math.min(e.maxHp, e.hp + amount); },
+};
 
 // Minimal stand-in for Phaser's event emitter — WaveManager only ever emits.
 class Emitter {
@@ -395,6 +402,8 @@ export function simulateMap({
       }
     }
     enemies = enemies.filter(e => !e.dead);
+
+    tickHealers(enemies, dt, HEAL_HOOKS);
 
     // Towers fire by their targeting mode, furthest along unless one is set
     // (GameScene._updateTowers)

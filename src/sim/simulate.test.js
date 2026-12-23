@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { simulateMap } from './simulate.js';
+import { simulateMap, HEAL_HOOKS } from './simulate.js';
+import { ENEMY_DEFS } from '../data/enemies.js';
 import { greedyBuildPlan, rankSlots, slotCoverage, towerValue } from './buildPolicy.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
@@ -191,5 +192,33 @@ describe('tier-4 branch, tier cap and tag on purchases', () => {
     const [t] = towersAfter([{ type: 'mage', slotIndex: 0, maxTier: 3 }, ...ups]);
     expect(t.level).toBe(3);
     expect(t.branch).toBeNull();
+  });
+});
+
+describe('simulateMap healing (#101)', () => {
+  const lane = {
+    ...map0, waypoints: [[0, 0.5], [1, 0.5]],
+    towerSlots: [[0.3, 0.45], [0.5, 0.45], [0.7, 0.45]], startGold: 5000,
+  };
+  const waves = [[{ type: 'brute', count: 6, interval: 300 }, { type: 'mender', count: 1, interval: 300 }]];
+  const threeMages = ({ towers }) =>
+    towers.length ? [] : [0, 1, 2].map(slotIndex => ({ type: 'mage', slotIndex }));
+  const fight = () => simulateMap({ map: lane, waves, hero: null, buildPlan: threeMages });
+
+  it('a mender keeps alive brutes the same towers would otherwise kill', () => {
+    const healed = fight();
+    const { heal } = ENEMY_DEFS.mender;
+    let unhealed;
+    delete ENEMY_DEFS.mender.heal;
+    try { unhealed = fight(); } finally { ENEMY_DEFS.mender.heal = heal; }
+    expect(healed.kills).toBeLessThan(unhealed.kills);
+    expect(healed.leaked).toBeGreaterThan(unhealed.leaked);
+  });
+
+  it('its heal hook stops at max HP, and reads the sim\'s own stun shape', () => {
+    const e = { hp: 90, maxHp: 100, stun: { active: true } };
+    HEAL_HOOKS.heal(e, 25);
+    expect(e.hp).toBe(100);
+    expect(HEAL_HOOKS.isStunned(e)).toBe(true);
   });
 });
