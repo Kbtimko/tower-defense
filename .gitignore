@@ -7,3 +7,6 @@ screenshot-*.png
 .vercel
 .art-cache/
 release/
+
+# Per-session marker created and deleted by Claude Code hooks
+.claude/session-wrapped
