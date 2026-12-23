@@ -13,6 +13,9 @@ export function loadingLabel(progress) {
   return `Loading ${Math.round(p * 100)}%`;
 }
 
+// Long enough that a healthy boot (2-3 s) never shows it.
+export const SLOW_NOTE_AFTER_MS = 6000;
+
 const BAR_W = 420;
 const BAR_H = 10;
 
@@ -27,6 +30,12 @@ export function attachLoadingBar(scene) {
     fontFamily: FONTS.body, fontSize: '16px', color: PALETTE.accent,
   }).setOrigin(0.5);
 
+  const note = addText(scene, width / 2, y + BAR_H + 20, 'Slow connection, still loading…', {
+    fontFamily: FONTS.body, fontSize: '14px', color: PALETTE.text,
+  }).setOrigin(0.5).setVisible(false);
+  // A page timer: the scene's own clock does not run until preload is over.
+  const noteTimer = setTimeout(() => note.setVisible(true), SLOW_NOTE_AFTER_MS);
+
   const draw = (p) => {
     gfx.clear();
     gfx.fillStyle(hexToInt(PALETTE.panel), 1).fillRect(x, y, BAR_W, BAR_H);
@@ -38,7 +47,9 @@ export function attachLoadingBar(scene) {
   scene.load.on('progress', draw);
   scene.load.once('complete', () => {
     scene.load.off('progress', draw);
+    clearTimeout(noteTimer);
     gfx.destroy();
     label.destroy();
+    note.destroy();
   });
 }
