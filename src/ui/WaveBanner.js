@@ -8,6 +8,7 @@ import { pulseClass } from './pulse.js';
 // the elements are pointer-events: none (see index.html). The boss edge pulse
 // lives on its own #boss-frame element: #game::after already belongs to the
 // life-loss pulse and two animations on one pseudo-element would clobber.
+// A pulse still running when the level ends must be stopped: see hide().
 export class WaveBanner {
   constructor() {
     this._banner = document.getElementById('wave-banner');
@@ -38,5 +39,13 @@ export class WaveBanner {
       this._boss?.classList.remove('show');
       this._frame?.classList.remove('show');
     }
+  }
+
+  // The elements live outside #hud-layer, so hiding the HUD does not end them:
+  // shutdown calls this so a pulse never plays over MapSelect or a retried level.
+  hide() {
+    this._banner?.classList.remove('show');
+    this._boss?.classList.remove('show');
+    this._frame?.classList.remove('show');
   }
 }

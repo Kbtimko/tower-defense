@@ -3,7 +3,402 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-11-23)
+## Current Status (2026-12-22, professional-grade review)
+
+**2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are done, PR open from `feat/100-targeting-priorities`. **Next: #101 enemy abilities, which needs the user's direction;** the ready `[auto]` items are #107, #108, #109.
+- **Waiting on the user:** #99 release to main, #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
+
+## Earlier Status (2026-12-13, #96)
+
+**2026-12-13 (latest): #173 (#87) merged. Backlog #96, extending the `no-undef` lint to `src/`, has a PR open into `visual/integration` (`chore/96-lint-src`). There are no new dependencies; checkouts already on #87 need no `npm install`.**
+- **What:** `eslint.config.js` gains three `src/` objects:
+  - game code `src/**/*.js` gets `globals.browser` only;
+  - the Node tooling modules `src/assets/**/*.js` and `src/systems/itchPackage.js` get `globals.node` only. The game object `ignores` them, because flat config merges `globals` across matching objects;
+  - `src/**/*.test.js`, `src/**/*.testutil.js` and `src/scenes/gameSceneHarness.js` get browser, Node and vitest globals.
+- **Script and tests:** `npm run lint` is `eslint scripts src`. `scripts/lint.test.js` reads its clean-run targets from that script and pins each boundary with six new tests. No `src/` file changed: a trial run had one hit, `process` in `src/assets/candidates.js`, which is Node tooling.
+- **Proof:**
+  - A planted `process.env.DEBUG` in `src/systems/fireRateMods.js` passes base `npm run lint` (exit 0) and fails head (exit 1, `'process' is not defined`). The lint test fails too.
+  - Mutations: the controller's Node-globals-into-game mutation and the reviewer's five more (dropping `ignores`, dropping vitest, a narrowed glob, the old script, the harness removed from the list) each fail a specific test.
+  - The production build is byte-identical to base. Suite: 4423 tests in 277 files, exit 0.
+- **Known gap → #97:** Node-only `src/sim/*`, Node-only `src/systems/{releaseMedia,stripVendored,thirdPartyNotices,perfVerdict,deviceFlow}.js`, and `src/data/*` modules shared with `scripts/` are linted as browser code. A browser global added there would pass lint and the jsdom tests, then crash `npm run balance`. It is latent: all 51 direct imports from `scripts/` lint clean as Node.
+- **Reviews:** task review clean; Opus final review ready (0 Critical/Important); one fix wave moved the clean-run test out of the #87 describe; scoped re-review clean.
+- **Waiting on the user:** #67 badge occlusion (a or b), #82 trademark check, 6.4 publish (G5), G3 with the #30 playtest.
+- **Next:** ready `[auto]`: #97 (lint the Node-run `src/` modules as Node code).
+
+## Earlier Status (2026-12-11, #87)
+
+**2026-12-11 (latest): #172 (#95) merged. Backlog #87, a `no-undef` lint over `scripts/`, has a PR open into `visual/integration` (`chore/87-no-undef-lint`). After it merges, run `npm install` in every checkout and worktree, or `scripts/lint.test.js` fails at import (no `eslint`).**
+- **What:** ESLint 10.16.0 and globals 17.14.0 (dev; 10.17.0 was a day old). `eslint.config.js` has one rule, `no-undef`, over `scripts/**/*.{js,mjs,cjs}`, with Node globals plus the seven page globals that `page.evaluate` callbacks use (`document`, `window`, `getComputedStyle`, `matchMedia`, `requestAnimationFrame`, `MutationObserver`, `location`), declared by name, never all of `globals.browser`. `npm run lint` runs it; `scripts/lint.test.js` runs the ESLint API so `npm test` enforces it (there is no CI).
+- **Proof:** the pre-fix #86 `release-media.mjs` fails with `'info' is not defined` at 115 and 120. Mutations: dropping `location` fails the clean-lint test naming `capture.mjs:729`; spreading `globals.browser` fails the browser-only test (`status`, `alert`); narrowing the glob to `scripts/*.mjs` fails the coverage test. A parse error surfaces as fatal `ruleId: null`, which the clean-lint test counts. Suite 4417 tests in 277 files; lint exit 0.
+- **Not affected:** the production `vite build` is byte-identical to base. Vercel builds on Node 24.x, inside ESLint 10's engines range. The 11 `npm audit` findings are all in the existing vite/vitest/jsdom chain.
+- **Known gaps (accepted):** `globals.node` (17.14.0) already lists `localStorage`, `sessionStorage`, `navigator` and `fetch`, so those pass in Node code. The seven page globals pass in Node-side code too. `.cjs` would be parsed as a module (no `.cjs` files exist).
+- **Reviews:** task review and the Opus final review clean; one fix wave added the glob-coverage test; scoped re-review clean.
+- **Waiting on the user:** #67 badge occlusion (a or b), #82 trademark check, 6.4 publish (G5), G3 with the #30 playtest.
+- **Next:** ready `[auto]`: #96 (extend the lint to `src/`).
+
+## Earlier Status (2026-12-07, #95)
+
+**2026-12-07: #171 (#93) merged. Backlog #95, the life-lost flash outliving the level, has a PR open into `visual/integration` (`fix/95-life-lost-flash-outlives-level`).**
+- **Fix:** `GameScene.shutdown()` removes `life-lost-frame` from `#game`, next to the #93 `_waveBanner.hide()`. `#game` is never hidden, so its `::after` red glow (z 7, 450 ms) kept playing over MapSelect (z 5) or the retried level.
+- **Live, real game** (clean-export capture builds; `_pulseLifeLost()` then the real Exit → Abandon Level buttons, two runs each): base `20a37e5`: 183–230 ms after the leak, MapSelect up with the class still on `#game`, `::after` opacity 0.42–0.55, 1 running animation. Head `18e3f49`: 139–158 ms, no class, opacity 0, 0 animations, 0 page errors.
+- **Tests:** two shutdown tests (Abandon and RETRY), each asserting the flash was up first; removing the new line fails exactly those two. Plan test 3 (no `#game`) was dropped: `#story-banner` lives inside `#game`, so `shutdown()` already needs it. Suite 4412 tests in 276 files, exit 0.
+- **Reviews:** task review and the Opus final review clean. The final review checked every exit path (Abandon, victory/defeat → map or next, RETRY all reach `shutdown()`) and found nothing else of this kind still outliving the level. Its doc-drift note (the spec still listed the dropped test) is fixed.
+- **Matrix:** all four passed (desktop 17/17, iphone, pixel, ipad 18/18), at load 36.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). No ready `[auto]` item left in the backlog.
+
+## Earlier Status (2026-12-07, #93)
+
+**2026-12-07: #170 (#94) merged. Backlog #93, overlays outliving the level, has a PR open into `visual/integration` (`fix/93-overlays-outlive-level`).**
+- **Fix:** a new `WaveBanner.hide()` clears `show` from `#wave-banner`, `#wave-banner-boss` and `#boss-frame`; `GameScene.shutdown()` calls it and removes every `#game .game-toast`, next to the #91 story-banner call. All of these sit outside `#hud-layer`, so hiding the HUD never hid them.
+- **Live, real game** (clean-export capture builds; boss warning and a toast up, then the real Exit → Abandon Level buttons): base `5431f3f`: 300 ms into MapSelect `#boss-frame` still pulsing (opacity 0.18) and "Not enough gold!" over the world map (screenshot). Head: opacity 0, no `.show`, no toast; 0 page errors after the orphaned toast timer fired.
+- **Tests:** two `WaveBanner.hide` tests and two shutdown tests (Abandon and RETRY), each asserting the overlay was up first; mutations of the `hide()` call, the toast removal and the frame line each fail a specific test. Suite 4410 tests in 276 files, exit 0.
+- **Reviews:** task review and the Opus final review clean; the final review's self-contradicting class comment was fixed. It also found the same flaw in the life-lost red flash: new backlog #95.
+- **Matrix:** desktop, iphone and ipad passed; pixel failed step 18 "map changed while paused" under load, then passed 18/18 three times at load 3.5. The same step failed on iphone under load 25 during #94 and passed twice when quiet. These are the first sightings of #47(b)'s predicted intermittent; if it recurs at low load, look at the queued `scene.pause()` there first.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #95.
+
+## Earlier Status (2026-12-07, #94)
+
+**2026-12-07: #169 (#92) merged. Backlog #94, the rest of the defeat frame, has a PR open into `visual/integration` (`fix/94-defeat-frame`).**
+- **Fix:** once a leak takes the last life, the frame stops simulating. `_updateEnemies` breaks out of its pass after that leak (no later soldier-melee kill), and `update()` returns right after `_updateEnemies` when `over`, drawing the frame once via the new `_drawFrame(dtMs)` (the draw block, moved unchanged). `_onDefeat` also cancels the countdown, re-renders the wave button and disables it; RETRY re-enables it (`create()` nulls `_waveBtnCache`).
+- **Live, real game loop** (clean-export capture builds; lives 1, a leaker at the path end, the real hero sweep finishing a second enemy that frame, countdown ring running): base `70a6882`: HUD 148 gold / 1 kill vs results chips 13 gold / 0 kills; hero and wave button ran after `over`; "▶ Send Wave 2 (+56g)" ring live and enabled behind "THE LINE FELL". Head `180adad`: HUD 143 / 0 matches the chips, no late hero call, button "▶ Send Wave 2" with no ring, disabled; after RETRY "▶ Send Wave 1", enabled. 0 page errors.
+- **Tests:** a `the defeat frame (#94)` block in `GameScene.countdown.test.js` (control at 2 lives, the last life, still draws once, countdown stops and button goes dead); mutations of the early return, the `break`, the draw, the `cancel()` and the `disabled` write each fail a specific test. Five hand-built `_onDefeat` fixtures gained the `WaveCountdown` `create()` gives the real scene. Suite 4406 tests in 276 files, exit 0.
+- **Reviews:** task review clean; the Opus final review caught the frozen countdown button (the first head fixed the numbers but not the button) — fixed in one wave, re-review clean.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #93.
+
+## Earlier Status (2026-12-07, #92)
+
+**2026-12-07: #168 (#91) merged. Backlog #92, wave-clear logic after a same-frame defeat, has a PR open into `visual/integration` (`fix/92-wave-clear-after-defeat`).**
+- **Fix:** `_checkWaveComplete()` starts with `if (this.over || this.won) return;`, matching `_onVictory`'s tie rule. A leak that takes the last life emits `game:defeat` synchronously inside `_updateEnemies`, but `update()` checks `over` only at its top, so the late-frame wave clear used to pay the bonus, hold the countdown and show the story beat behind the results screen.
+- **Live, real game loop** (clean-export capture builds; lives 1, wave 3 with a beat due, one enemy parked at the path end): base `837da06`: gold 130 → 143, countdown held, "Intel — Wave 3" banner up behind "THE LINE FELL" (screenshot). Head: gold 130, not held, no banner. 0 page errors.
+- **Tests:** a new `GameScene.waveClear.test.js` (live-scene harness) with a control test (a clear while playing pays and shows the beat), a loss reached through `economy.loseLife()`, and a won game. Suite 4402 tests in 276 files, exit 0.
+- **Matrix:** desktop 17/17, iphone/ipad 18/18; pixel failed one tap timeout at step 14 under load 5.8/9.6 (reviews and suites running) and passed 18/18 twice on a quiet host: a load flake.
+- **New backlog:** #94 (the rest of the defeat frame still runs: kills, gold, coin FX and hero XP after the results open; the Send Wave countdown re-renders behind them).
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #94, #93.
+
+## Earlier Status (2026-12-04, #91)
+
+**2026-12-04: #167 (#78) merged. Backlog #91, a story banner outliving its level, has a PR open into `visual/integration` (`fix/91-story-banner-shutdown`).**
+- **Fix:** `GameScene.shutdown()` calls `this.storyMgr?.hideBanner()` before the HUD clone loop. `#story-banner` sits outside `#hud-layer`, so hiding the HUD never hid it. `hideBanner` (since #78) also clears the dismiss callback and makes it `inert`.
+- **Reachable paths:** Abandon with a banner up; and, as the final review found, a defeat whose last life is lost on the same frame the wave clears (`_checkWaveComplete` has no `over` guard, so the banner shows behind the results screen), followed by RETRY or MAP. Both go through `shutdown`.
+- **Live:** base `a4906e2` (fresh export build): Abandon with a banner up leaves it `.visible` over the world map and the mission panel. Head: hidden and `inert`, mission panel clear. `npm run matrix` on head: desktop 17/17, iphone/pixel/ipad 18/18 (Metal).
+- **Suite:** 4399 tests in 275 files, exit 0.
+- **New backlog:** #92 (`_checkWaveComplete` runs after a same-frame defeat: banner + wave-clear bonus), #93 (boss-frame pulse and toasts can outlive the level for a second or two).
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #92, #93.
+
+## Earlier Status (2026-12-03, #78)
+
+**2026-12-03: #166 (#90) merged. Backlog #78, the stale story-banner dismiss, has a PR open into `visual/integration` (`fix/78-story-banner-dismiss`).**
+- **#78 was reachable, not "unreachable today".** The hidden banner was only slid off-screen with `pointer-events: none`, so its ✕ stayed in the Tab order. Measured on base: two banners are due; a real Send Wave click hides banner 1; Tab reaches the invisible ✕; Enter shows banner 2 ("Rael's Log — Wave 7") with the countdown NOT held. A focused ✕ after the last dismiss also re-ran the last dismiss on every Enter.
+- **Fix, `StoryManager` only:** `hideBanner()` clears the callback and sets `inert`; `showBanner()` removes `inert`; the dismiss click reads the callback before hiding, so a chained banner re-arms; the constructor makes a hidden banner inert.
+- **Live, head capture build:** the hidden ✕ is never a tab stop; after the Send Wave click, Tab and Enter do nothing; a two-banner chain still works from the keyboard (focus stays on the ✕ through banner 2, then drops to `<body>`); 0 page errors.
+- **Perf debt closed:** `npm run perf -- --maps 4,5,6,7,8,9` on `bbcde1f`: all 12 runs PASS at 60 fps, p95 16.7-16.8 ms (phone at 4x CPU). With 2026-11-30's maps 0-3, every map is measured clean on a free GPU.
+- **Found, not fixed (new backlog #91):** abandoning a level with a story banner up leaves the banner on the world map.
+- **Suite:** 4397 tests in 275 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #91.
+
+## Earlier Status (2026-12-03, #90)
+
+**2026-12-03: #165 (#79) merged. Backlog #90, the perf gate seeing GPU contention, has a PR open into `visual/integration` (`chore/90-perf-gpu-gate`).**
+- **`npm run perf` now samples the GPU, not only CPU load.** Before each run, and after it once its context is closed, the gate takes the median of 5 `ioreg` `Device Utilization %` readings 300 ms apart (`PERF_BUDGET.gpu = { maxBusy: 50, samples: 5, gapMs: 300 }`). At >= 50% the run is unmeasurable (`GPU N% busy before|after the run (>= 50%): another process is using the GPU`), the loop stops and the gate exits 2, like the load check. An after-run hit keeps the run's fps numbers in `report.json`. New fields: `gpuBefore`, `gpuAfter`.
+  - Pure helpers in `src/systems/perfVerdict.js`: `gpuBusyPercent`, `gpuMedian` (finite samples, lower middle), `gpuContentionReason`, `gpuUncheckedWarning`.
+  - An unreadable counter never blocks; on macOS it prints `GPU busy% unreadable (ioreg): GPU contention is unchecked` once.
+  - Calibration: idle desktop 12-32% (0-11% when quiet), a foreign GPU job 89-100%, our own run ~25-36% (and our closed context reads 0).
+- **Live (load-gated, a heavy-shader second Metal Chromium as the "other process"):**
+  - base under contention: exit 1, a false FAIL (54.7 fps, p95 33.3 ms);
+  - head clean: exit 0 (gpuBefore 9, gpuAfter 0, 60 fps);
+  - head, GPU held before: exit 2 with the "before" reason;
+  - head, GPU taken mid-run: the run printed PASS (57.1 fps) and the after-check made it exit 2: contention can fake a pass as well as a fail;
+  - head with a failing `ioreg` stub on PATH, maps 0 and 1: one warning, both PASS, exit 0.
+- **Suite:** 4391 tests in 275 files, exit 0.
+- **Still owed:** perf maps 4 (phone)-9 on a quiet host (the gate now also refuses a busy GPU).
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). No ready `[auto]` items left in the triage list; #78 and #85's open half remain `[auto]` but unlisted.
+
+## Earlier Status (2026-11-30, #79)
+
+**2026-11-30: #164 (#73 b, f) merged. Backlog #79, the capture harness on the GPU, has a PR open into `visual/integration` (`chore/79-gpu-harness`).**
+- **The harness runs on the Metal GPU on macOS.** `scripts/capture.mjs` (`--screens`, `--flow`/`npm run matrix`, map shots) used to call `chromium.launch()` with no args, so it rendered in SwiftShader, where k = 2 frames cost 2-3x.
+  - It now launches with `launchOptions({ platform, softwareGl })` from `scripts/captureCore.mjs`: `GPU_ARGS` on darwin, Chromium defaults elsewhere or with `--software-gl` (the escape hatch and A/B switch).
+  - Its first output line is `GL: <renderer>`. When the GPU was requested and WebGL came up on SwiftShader (or none), it adds `GPU requested but WebGL is on …: timing-sensitive steps will run slow (#79)`. A warning, never an exit code.
+  - `GPU_ARGS` is one frozen constant in `captureCore.mjs`; `perf.mjs` and `release-media.mjs` import it instead of their own copies.
+- **The GPU unmasked a harness race.** On Metal, iphone `--screens` failed `results-retry` 3/3 (`#stat-wave "0/10"`): the retried level is up ~114 ms after the RETRY tap, inside the 250 ms gesture tail (`gestureTail.js`, `RESULTS.actGuardMs`) that swallows a double tap, so the harness's Send Wave tap was (correctly) swallowed. `captureRetry` now waits out `actGuardMs + 100` from the RETRY tap. The game is unchanged. Parked: `returnToMap`'s `#story-dialog-skip` tap has no explicit tail wait either; it passed on the GPU, and the same one-line wait fixes it if it ever flakes.
+- **Live (GPU free, load-gated < 6):** head on Metal: iphone `--screens` exit 0 (319 s), desktop1440 `--screens` exit 0, `npm run matrix` desktop 17/17, iphone/pixel/ipad 18/18, memory pressure never below 77% free. `--software-gl` prints the SwiftShader renderer with no warning; under load 7-11 those runs missed `results-guard`/`reduced-motion` ("harness too slow to land it inside the act guard"), the #79 symptom.
+- **Owed perf run (#164's follow-up), partial:** on a free GPU, maps 0-3 desktop and phone and map 4 desktop pass at ~60 fps (p95 16.7-16.8 ms). Map 4 phone and maps 5-9 are unmeasured: the gate aborted on CPU load 11.8. Earlier 28-52 fps failures were another project's Draw Things job holding the GPU, which the gate cannot see (new backlog #90).
+- **Suite:** 4383 tests in 275 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #90; perf maps 4 (phone)-9 on a quiet host.
+
+## Earlier Status (2026-11-29, #73 b, f)
+
+**2026-11-29: #163 (#71 a, g, h) merged. Backlog #73 (b, f), the tier-look harness minors, has a PR open into `visual/integration` (`chore/73-tierlook-minors`).**
+- **(b) Tier-look pads clear at every tier's footprint.**
+  - `tierLooksPlan` in `scripts/capture.mjs` used to pick map-9 pads checking only each tower's base `ground`. Those pads then host T1–T4B towers, each with its own variant ground.
+  - The greedy loop is now a pure `clearPads(map, footprints, s)` in `src/systems/deviceFlow.js`. It is fed by `towerFootprints(entry)` in `src/systems/tierLookMath.js`, which gives the base ground plus every variant ground.
+  - An empty footprint list throws.
+  - Today's art picks the same pads, so the run is unchanged. With mage `t4a` widened to 60 (offline A/B), the old picker still takes pads 6 and 2 while the new one drops them (15 pads clear, 10 needed).
+- **(f) "Each tier draws wider" derives its ladder** from `['t1', ...VARIANT_KEYS]`. It compares every tier with every lower level and guards against fewer than 4 levels.
+- **Fix wave (final review, optional Minors):**
+  - a test pins mismatched-footprint pairs, because a like-with-like-only check passed every test before;
+  - the map-9 pad need is derived as `2 * (1 + VARIANT_KEYS.length)`.
+- **Live:** `capture.mjs --screens --devices desktop1440` on dacce98 exited 0. Both tier-look runs (motion and reduced motion) produced 3 boards and 30 tower crops, and the sniper/barracks board shows all 10 towers on separate pads. The fix wave after it is test-only.
+- **Suite:** 4370 tests in 275 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #79.
+
+## Earlier Status (2026-11-29, #71 a, g, h)
+
+**2026-11-29 (latest): #162 (#85, reporting half) merged. Backlog #71 (a, g, h), the art pipeline v2 minors, has a PR open into `visual/integration` (`chore/71-pipeline-minors`).**
+- **(a) Corrupt JSON names the file.** A broken job, reroll or `facing.json` file now gives one line that names the file (`<path> is not valid JSON: …`) in `npm run art -- --job`, `art:review` and `art:apply`. Before, it was a raw `SyntaxError` stack trace, or a message with no path. Nothing is written to the cache first.
+  - `readJson` lives in `scripts/art/readJson.mjs`.
+  - A value flag with no value (`--job`, `--candidates`, `--reroll`, `--cache`, `--port`) is now rejected with `--<name> needs a value` plus usage. `--job --dry-run` used to look for a job named "--dry-run". The check is `scripts/art/jobArgs.mjs`.
+- **(g) Closed as already done.** The README undo was narrowed to named files by 4.1b (`4f6f915`).
+- **(h) `npm test` now runs the 55 Python unittests** through `scripts/art/pythonSuite.test.js`:
+  - it fails, rather than skips, without `python3`;
+  - it checks that every `test_*.py` ran tests;
+  - it is time-boxed at 110 s;
+  - it writes no `__pycache__`.
+  - **`npm test` (and so `art:apply`, which runs it as a check) now needs `python3` with Pillow and numpy.** Both READMEs say so.
+- **Live:**
+  - The six baseline commands that crashed or misled before now each print a named-file or named-flag error and exit 1, with no cache created.
+  - The valid `--job smoke --dry-run` still exits 0.
+  - Mutations: a broken Python assertion and an emptied discovery pattern each fail the wrapper.
+  - A forced 30 s Python sleep under a 1 s timeout is killed (`ETIMEDOUT`, `SIGKILL`).
+- **Suite:** 4362 tests in 275 files, exit 0, with no `__pycache__` left.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #73(b, f), #79.
+
+## Earlier Status (2026-11-28, #85)
+
+**2026-11-28 (latest): #161 (#56 a, b) merged. Backlog #85, the reporting half (perf report tidy-ups), has a PR open into `visual/integration` (`chore/85-perf-report`).**
+- **Uncommitted paths in the label:** `npm run perf` builds the working tree, so its header, its final line and `report.json` now name what wasn't committed. The label is `sha + N uncommitted (a, b, c, …)` and the report gets `dirty: [...]`. This comes from the pure `dirtyPaths` / `treeLabel` in `src/systems/perfVerdict.js`. Dirtiness never changes the exit code.
+- **Report always written:** build, preview and browser launch now sit inside the gate's `try`. A failure there is written as `gateError` with exit 2. Before, it was an unhandled crash that wrote no report and left a stale one looking current.
+- **New report fields:** `noBuild` (with `--no-build`, the `sha` and `dirty` describe the tree now, not the reused dist) and `at` (an ISO timestamp). Both were added after the final review.
+- **Live A/B** (a Vite preview holding the gate's port):
+  - base: exit 1, "Port 4199 is already in use", no `report.json`;
+  - head: exit 2, a report with `gateError`, `dirty`, `noBuild: true` and `at`;
+  - the label lists the uncommitted paths.
+  - A real GPU run wasn't possible: host load ran 12 to 180 all afternoon, and the gate needs load < 6.
+- **Suite:** 4349 tests in 272 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #71(a, g, h), #73(b, f), #79.
+
+## Earlier Status (2026-11-28, #56 a, b)
+
+**2026-11-28 (latest): #160 (#55 a, b) merged. Backlog #56 (a, b), two results-screen harness checks, has a PR open into `visual/integration` (`fix/56-results-harness`).**
+- **(a)** The reduced-motion results probe no longer sleeps `fadeMs + 100` = 300 ms and then requires no animations. The 200 ms `rs-fade` finished at about 280 ms on a quiet host, so the probe failed correct pages under load.
+  - Now `watchResults` records the root `rs-fade`'s length on the open frame.
+  - The probe awaits the fade's own `finished`, with a 5 s hang guard that only stops a hang and is never a timing bound.
+  - The pure verdict `motionOffFadeProblem` (`scripts/captureCore.mjs`) then checks the length equals `RESULTS.fadeMs`, and that nothing is left running.
+- **(b)** The tall-composition audit now also runs on the desktop1440 **defeat**, through the pure verdict `tallCompositionProblems` (`src/systems/resultsLayout.js`):
+  - the actions are not in column 2;
+  - victory only: the stars are centred;
+  - both results: the chip row is centred.
+  - A row measured as missing (null) is now a failure. Before, it passed vacuously.
+- **Live:**
+  - `npm run capture -- --screens --devices desktop1440` on the final commit: exit 0, 40 layout entries with 0 problems (`defeat-composition` and `victory-composition` included), and the reduced-motion run passes.
+  - Interleaved A/B at 6x CPU throttle on the same page: the old probe failed a correct page 2 times in 10 ("still running [rs-fade]"); the new one passed 10 of 10.
+  - Sabotages are each caught, with the controls clean: a 450 ms fade ("runs 450 ms … expected 200 ms"), the defeat chip row pushed left (-310 px), and the defeat actions forced into column 2.
+- **Final review fix:** the fade length was first read after the tap. By then the fade (which has `backwards` fill) had usually finished, so the length check was mostly skipped. It is now read on the open frame.
+- **Suite:** 4341 tests in 272 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #85, #71(a, g, h), #73(b, f), #79.
+
+## Earlier Status (2026-11-27, #55 a, b)
+
+**2026-11-27 (latest): #159 (#66) merged. Backlog #55 (a, b), the story dialog's focus and stacking, has a PR open into `visual/integration` (`fix/55-story-log-focus`).**
+- **(a)** A Story Log entry click focuses `#open-story-log` before the list hides. The dialog's existing restore then returns focus there and not to `<body>`. With a mouse there's no focus ring (`:focus-visible` stays false); with the keyboard there is.
+- **(b)** `.story-dialog-overlay` moves from z 18 to **55**. `#game` creates no stacking context, so the body-level floaters were painting over every dialog play: the inspectors (40), inspect peek (45), tower tooltip (50), ability card and hint peek (21), and the story banner (25). The dialog now stays under only `#title-screen` (60) and `#rotate-prompt` (1000).
+  - The new `src/ui/storyDialogStacking.test.js` derives all 29 z-index rules from `index.html`. It fails if any other rule reaches 55, or if a z-index value can't be parsed.
+  - The backlog's wave-preview claim was wrong: it sits inside `#hud-layer` (z 6).
+- **Live A/B** (capture builds, real Playwright input):
+
+  | Check | Before | After |
+  |---|---|---|
+  | focus after replay (mouse + Escape; keyboard only) | `<body>` | `#open-story-log` |
+  | next Tab after replay | first world-map node | `#open-codex-ms` |
+  | 5 floaters open under a playing dialog | all 5 paint on top | all 5 covered |
+
+  No page errors. The final commit was re-probed with the same results.
+- **Behaviour change accepted:** an auto-pause during the briefing now shows PAUSED after the dialog closes, not over it. The debug `#fps-meter` is covered during dialogs.
+- **Suite:** 4330 tests in 272 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #56(a, b), #85, #71(a, g, h), #73(b, f).
+
+## Earlier Status (2026-11-27, #66)
+
+**2026-11-27 (latest): #158 (#54 b, c, g, h) merged. Backlog #66, the user's call "drop the ring", has a PR open into `visual/integration` (`fix/66-tier-ring-art`).**
+- `Tower._redraw` strokes the r=18 tier ring only on art-less fallback towers, together with their dark disc. Towers with art (barracks included, via inheritance) draw nothing on `_bg`. Tier still reads from the pips, the A/B badge and the T4 ring. Fallback towers have those marks too, so keeping their ring was a choice (the sheet's bottom row) and not a necessity.
+- **Live A/B** (capture builds of map 9, six towers at T1 to T4B, plus barracks):
+
+  | Check | Before | After |
+  |---|---|---|
+  | `_bg` commands, art on | 14 per tower | 0 |
+  | `_bg` commands, tower sprites blocked (fallback) | 27 | 27 |
+  | range ring commands | 14 | 14 |
+
+  No page errors. The final commit was re-probed with the same results.
+- **Final review:** "Ready with fixes". The comment, spec and plan had claimed fallback towers lack the pips, badge and T4 ring, which is wrong, and all three are corrected. A barracks-with-art test was added.
+- **Suite:** 4324 tests in 271 files, exit 0.
+- **Waiting on the user:** #67 badge occlusion (a design call).
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Ready `[auto]`: #55(a, b), #56(a, b), #85.
+
+## Earlier Status (2026-11-27, #54)
+
+**2026-11-27 (latest): #156 (#65c) and #157 (#69d, closed as not a bug) merged. Backlog #54 (b, c, g, h), the world-map input and re-layout fixes, has a PR open into `visual/integration` (`fix/54-world-map-input`).**
+- **(b, h)** `isBrowserShortcut` (`src/ui/browserShortcut.js`) is now keyboard-only and also covers a bare F5. As a result:
+  - F5 is no longer swallowed by the 250 ms entry guard or the arrival skip.
+  - A Ctrl/Cmd/Alt-click mid-arrival now counts as a skip.
+  - The entry guard's matching Ctrl-click hole is closed too.
+- **(c)** `resize`/`orientationchange`/fonts `loadingdone` go through `_scheduleLayout()`, which runs one `_layout` per frame. `shutdown()` cancels a pending frame.
+- **(g)** `WorldMapRenderer.resize` and the art `onload` call `SpaceCanvas.redraw()`, so the backdrop repaints at once instead of after the idle cap (≤ ~143 ms).
+- **Live A/B** (capture builds, real Playwright input):
+
+  | Check | Before | After |
+  |---|---|---|
+  | Ctrl-click mid-arrival | not a skip | skip |
+  | F5 mid-arrival | blocked and counted as a skip | not blocked, the arrival plays on |
+  | 5 resize events | 5 synchronous re-layouts | 0 synchronous, 1 on the next frame |
+  | redraws on re-layout | 0 | 1 |
+
+  No page errors.
+- **Suite:** 4322 tests in 271 files, exit 0.
+- **Accepted:** one extra full-viewport backdrop paint per map entry, because `start` schedules a tick right after `redraw`.
+- **Backlog triage (2026-11-27):** every open `[auto]` sub-item was checked against the code. The results are under the Prioritized Backlog heading.
+- **Waiting on the user:** #67 badge occlusion. (#66 was decided 2026-11-27: drop the ring.)
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first).
+
+## Earlier Status (2026-11-26, #65c)
+
+**2026-11-26: #155 (#65b) merged. Backlog #65(c), making the rally capture run check march speed, has a PR open into `visual/integration` (`chore/65c-walk-budget`).**
+- **Harness only, `src/` untouched:** `captureRally` installs an in-page `requestAnimationFrame` recorder before the march tap. It stores `simMs` on the first marching frame and on the arrival frame, plus the largest frame step. The new pure `marchTimeProblem` (`scripts/captureCore.mjs`) fails the run when the span differs from `|Δprogress| × pathLength / SOLDIER_MARCH.speed` by more than **2 × the largest observed frame**. The old `untilGameTime` budgets (`walkMs × 1.33 + 5 s`) still bound a hang.
+- **The final review caught a real flaw in the first version:** it sampled both ends with Node-side polls. The arrival poll came after the mid-walk screenshot, so a slow screenshot made a correct game fail. Reproduced live: with a 1.2 s delay before the shot, the pre-fix commit reported 2843 ms against 2484 ± 200. The fix moved both samples in-page.
+- **Live A/B** (rally-only desktop runs in throwaway worktrees):
+
+  | Variant | Measured, ms | Expected, ms | Result |
+  |---|---|---|---|
+  | normal | 2533 | 2484 ± 93 | pass |
+  | soldiers at 0.7× speed, new harness | 3580 | 2484 ± 87 | **fails** |
+  | 0.7×, old harness | — | — | passes (the gap) |
+  | 1.2 s screenshot delay | 2537 | 2484 | pass |
+
+- **Suite:** 4308 tests in 271 files, exit 0.
+- **Parked:** the failure message prints the tolerance unrounded (`± 86.66 ms`). The spec asked for whole ms.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Remaining `[auto]`: #65(d) (G3-dependent), #66/#67 (design options), #69(d), older follow-up bundles.
+
+## Earlier Status (2026-11-26, #65b)
+
+**2026-11-26: #154 (#65a) merged. Backlog #65(b), moving the pure pennant geometry out of GameScene, has a PR open into `visual/integration` (`refactor/65b-pennant-geometry`).**
+- **Refactor, no behaviour change:** `pennantCorners(x, top, { w, h })` and `growTriangle([A, B, C], d)` now live in the new pure `src/systems/pennantGeometry.js` (no imports; the pennant size is passed in, the way `rallyTarget.js` takes `range`). GameScene passes `RALLY_FLAG.pennant` at its two call sites. `growTriangle` moved verbatim.
+- **Tests:** a new `pennantGeometry.test.js` checks that both ends of every grown edge sit exactly d outside the original edge (pennant and 3-4-5 triangles, d = 2 and 3), plus d = 0 and the corner layout. The scene tests are unchanged. Three mutations each fail their own test, and the final review's two extra wrong implementations (scaled about the centroid, rotated corners) failed too. Suite: 4305 tests in 271 files, exit 0.
+- **Live:** in frozen-frame capture builds of map 5, the bad rally flag (pole, pennant and halo) is pixel-identical before and after. No page errors.
+- **Next:** 6.4 publish (G5, the user's gate; #82 trademark check first). Remaining `[auto]`: #65(c, d), #66/#67 (design options), #69(d), and older follow-up bundles.
+
+## Earlier Status (2026-11-26, #65a)
+
+**2026-11-26: #153 (#89) merged. Backlog #65(a), the bad rally/move ghost reading pink, has a PR open into `visual/integration` (`fix/65a-bad-ghost-alpha`).**
+- **Fixed:** every rally/move ghost mark in the bad colour, and its halo, now draws at the new `RALLY_FLAG.badAlpha` (1); OK marks keep `ghostAlpha` (0.6). Alpha follows each mark's own colour, so off the road the flag is bad at 1 while the ring stays OK at 0.6.
+- **Measured:** mark-to-halo contrast 2.12 → 6.78 on the map 5 desert and 2.57 → 6.78 on map 0. On the desert, the danger red has the same luminance as the sand, so the now-solid halo carries legibility. Live frozen-frame pixels, map 5: bad ring median (157,87,82) → (208,107,110); OK ring unchanged.
+- **Still salmon:** the "pink" is partly `PALETTE.danger` `#f07a7a` itself. A deeper in-world red would be a palette call for the user (it also colours the UI's danger buttons). Not changed.
+- **Tests:** the rally halo loop now pins ring and flag colour and alpha per case, including the mixed off-road case. Mutations: one shared alpha fails the off-road case; a ghost-alpha move halo fails 3 reposition tests. Suite: 4299 tests in 270 files, exit 0.
+
+## Earlier Status (2026-11-26, #89)
+
+**2026-11-26 (latest): #152 (#63) merged. Backlog #89, tapping the barracks in move mode moving it instead of cancelling, has a PR open into `visual/integration` (`fix/89-move-mode-tap-cancel`).**
+- **Fixed:** in move mode a tap within `TAP_TOWER_RADIUS` (22, strict `<`) of the moving barracks now cancels through `_cancelMode()`, the same check rally's `_rallyTo` makes. Before, the tap snapped to the nearest free pad within 60 px, so on the 26 of 139 pads with a neighbour that close (maps 3, 5-9) backing out relocated the barracks.
+- **The #63 ghost agrees:** the overlay runs the same check first. With the cursor on the barracks it draws the red cancel ring centred on the barracks. Because move mode seeds the cursor on the barracks, the first frame is now always that ring.
+- **Tests:** 6 new (map 5 pads 6/10, 33.3 px apart: tap at 0, 21 and 23 px, and the ghost at the same three points, plus a map 0 regression pin). The final review caught that the #63 no-slot test had become vacuous (its cursor sat on the barracks), so it was moved to (10, 10), and its mutation was proven. Suite: 4298 tests in 270 files, exit 0.
+- **Live A/B, capture build, map 5, barracks on pad 6:** a real mouse click on the barracks went to pad 10 before and stays on pad 6 after; a real touch tap the same. A click on pad 10 and a press-drag-release from the barracks to pad 10 still move it. No page errors.
+
+## Earlier Status (2026-11-25, #63)
+
+**2026-11-25 (latest): #151 (#41e) merged. Backlog #63, barracks move mode's stale overlay, has a PR open into `visual/integration` (`fix/63-reposition-overlay`).**
+- **Fixed:** move (reposition) mode drew a cyan ring around the barracks' **current** pad plus cyan dots on the road inside it, the pre-#48 look, showing where it is rather than where it would go. It now draws the rally-style ghost (halo + OK stroke at `ghostAlpha`, on `_rallyOverlayGfx`) at the free pad a tap would land on, via the exact `getNearestSlot(cursor, REPOSITION_SNAP_RADIUS, true)` call the move commits with; a red ring at the cursor when no free pad is in reach. Ruling: the backlog said "match the rally look or drop it"; I chose match, since it is the range preview the player needs while choosing.
+- **Drawn at once and cleared at once** (enter, commit, cancel, and switching to a tower or aim): under a user pause `update()` does not run. The final review caught the last of those (`_leaveBarracksModes` only redrew for rally); fixed with a test.
+- **Tests:** 6 harness-driven tests on real map 0 pads with asserted preconditions. Each mutation fails its own test.
+- **Live A/B, capture build, map 0, barracks on pad 0, real mouse:** before, only the cyan ring and dots around the current pad. After, a haloed ring on the hovered free pad, a red ring at the cursor over empty ground, and nothing after a real click moved the barracks to that pad. No page errors.
+- **Triage this session (no code):** #42 has nothing actionable left (device-only, by design, art, stopgap). #45(c) measured: the coarse 44-px close box overlaps the 8-px HP bar by 2 px, a non-interactive bar, so it is closed. #46 was resolved when #144 took `visual/integration` to `main`. #47(e)'s "/4" is a design call (it tells the player more tiers exist).
+
+## Earlier Status (2026-11-25, #41e)
+
+**2026-11-25: #150 (#40) merged. Backlog #41(e), the fullscreen toggle calling two APIs, has a PR open into `visual/integration` (`fix/41e-fullscreen-fallback`).**
+- **Fixed:** `toggleFullscreen` did `el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.()` (and the same for exit). `??` falls through on an `undefined` return, so an engine whose standard method returns `undefined` got the webkit call too: two requests per click. It now selects the method, then calls it once with its receiver: `(el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el)`.
+- **Tests:** 3 new (standard returns undefined for request and for exit; receiver binding). Each of the three mutations fails its own test. Suite: 4286 tests in 269 files, exit 0.
+- **Live A/B, production build:** an init script made the standard methods return `undefined` and defined the webkit ones; the real MapSelect `#fullscreen-btn` was clicked twice. Before: request, webkitRequest, exit, webkitExit. After: request, exit, each on `documentElement` / `document`. No page errors.
+- **#41 otherwise:** (b) is device-only (iOS Safari), (c)/(d) are harness audits; they stay open.
+
+## Earlier Status (2026-11-25, #40)
+
+**2026-11-25: #149 (#88) merged. Backlog #40 (b, c), HUD consistency, has a PR open into `visual/integration` (`fix/40-hud-consistency`).**
+- **(c) Pulses replayed on the next level:** `pulseClass` never removes `life-lost-pulse`, `gold-gain-pulse` or `cd-tick`. `#hud-layer` goes `display: none` at shutdown and back to `block` in the next `create()`, which restarts any CSS animation still on, so the next level opened with a stale red lives pulse and gold pulse. `create()` now calls `_resetHudPulses()` right after showing the HUD, which strips those three classes inside `#hud-layer` only.
+- **Why not `animationend`** (the backlog's suggestion): an exit mid-pulse cancels the animation, so `animationend` never fires; and an `animationcancel` listener would race `pulseClass`'s own remove-and-re-add restart.
+- **(b) Wave total:** `#stat-wave` now reads `waveMgr.waves.length`, the table that spawns (the banner and results already did). A data test pins `MAPS[i].waveCount === MAP_WAVES[i].length`, since the capture harness still reads `map.waveCount`.
+- **Tests:** helper tests, a `create()`-level regression test (added after the final review found the call itself untested) and the data pin. Each mutation fails its own test.
+- **Live A/B, capture build, map 0:** pulse lives and gold, stop the level, start it 500 ms later, with an `animationstart` listener on `#hud-layer`. Before: both pulses fired again on the new level. After: none fired, no stale classes, and a fresh lives pulse in the new level still plays. No page errors.
+
+## Earlier Status (2026-11-25, #88)
+
+**2026-11-25: #148 (#39c) merged. Backlog #88, the map editor's rough edges, has a PR open into `visual/integration` (`fix/88-editor-rough-edges`).**
+- **(a) Slot target:** the HUD compared against `6 + map.id`, stale since slot counts were calibrated per map, so map 3 read "12 / 9 MISMATCH". The target is now the map's own `towerSlots.length`. Map 3 reads "12 / 12 OK".
+- **(b) Press during a drag:** any pointerdown while a drag is active is ignored. A right-click no longer deletes the waypoint being dragged.
+- **(c) Drag over a HUD rail:** the move handler converts through `cameras.main.getWorldPoint(pointer.x, pointer.y)` and then clamps, so the handle pins to the map edge instead of freezing (`pointer.worldX` is stale there).
+- **(d) Button-aware release:** a release ends the drag only when it was the left button, or when no button is left held. A right release mid-drag is ignored; a middle release ends it at once.
+- **(e) Production:** BootScene opens the editor only under `DEV || MODE === 'capture'`, the same gate as `?debug=`. In production `?edit=1` lands on the title.
+- **(f) closed without code:** `MapEditorScene` never shuts down, so a shutdown handler would be dead code.
+- **Correction to #39c:** its lost-mouse-up guard (`!pointer.isDown`) never fired, because Phaser 3.90's `Pointer.move` refreshes `buttons` but never clears `isDown`. The final review caught it. A move with `noButtonDown()` now ends the drag; a live A/B showed the handle following the free cursor before and stopping after.
+- **Tests:** 9 new or strengthened editor and boot tests. Seven mutations each fail their own test. Suite: 4278 tests in 267 files, exit 0.
+- **Live, real mouse, capture build, map 3:** HUD "12 / 12 OK"; w2 dragged into the left rail pins to x = 0; a right press and release mid-drag keeps 23 waypoints and the drag; a middle release re-bakes the road at once; a CDP no-button move ends a left drag. A production build with `?edit=1&map=3` shows the title. No page errors.
+
+## Earlier Status (2026-11-25, #39c)
+
+**2026-11-25: #147 (#23) merged. Backlog #39(c), the map editor previewing the legacy road, has a PR open into `visual/integration` (`fix/39c-editor-road-preview`).**
+- **Fixed:** the dev map editor (`?edit=1&map=N`) drew the legacy Graphics `renderPath` strip, while every map in the game bakes a textured road. It now bakes the same road `GameScene._setupRoad` does: the same waypoints, style, seed, size and render scale `k`, at `ROAD_DEPTH`, under the texture key `road_editor@k`.
+- **Drag behaviour:** while a waypoint is dragged, the stale bake is hidden and the cheap `renderPath` line follows the mouse. The road re-bakes once when the edit settles: on pointer-up, insert or delete. Slot drags never re-bake. Each re-bake removes the old texture first, because `bakeRoad` silently reuses an existing key.
+- **Found by the final review and fixed:** Phaser 3.90 sends only `pointerupoutside` for a release off the canvas, so an overshooting drag stayed stuck with the road hidden. That event is now bound. A move with no button held (mouse-up lost to alt-tab) also ends the drag.
+- **Tests:** 9 new editor tests. Each of the six mutations fails its own test: bake every render, skip the texture remove, don't hide during a drag, no dirty flag on insert/delete, no `pointerupoutside`, no `isDown` guard. Suite: 4268 tests in 267 files, exit 0.
+- **Live, on a production build, map 3, with the real mouse:** before, the game's station road is drawn; mid-drag, a live line; after release, the road is re-baked along the new path. A release below the canvas ends the drag and brings the road back. No page errors.
+
+## Earlier Status (2026-11-24, #23)
+
+**2026-11-24 (latest): #146 (#39b) merged. Backlog #23, damage-number pool priority, has a PR open into `visual/integration` (`fix/23-damage-number-priority`).**
+- **Fixed:** `DamageNumberOverlay` has a 24-slot pool, and muted `🛡` absorbed numbers could fill it in a crowded armoured wave. Once they did, every big and AoE number was dropped. Now, when the pool is full, a big (≥30) or AoE number evicts the **oldest** in-flight `🛡` number. An absorbed number never evicts anything and is dropped as before. No constant, style, label or tween changed.
+- **How:** `_absorbedInUse` is an insertion-ordered `Set` kept in step with `_inUse`. On eviction the oldest entry's tweens are killed. Phaser 3.90's `destroy()` never fires `onComplete`, which was checked in the source, by the final review and by the live probe. The text then leaves both sets and is reused. `onComplete` also drops it from the absorbed set, so a recycled text is never evicted by mistake.
+- **Tests:** 6 new `pool priority` tests. RED was 3 failures, and each of the four mutations (no eviction, newest-first, no cleanup on complete, absorbed evicts) fails its own test. Suite: 4259 tests in 267 files, exit 0.
+- **Live:** a capture build on map 0, driving `damage-dealt` in the real engine. With 24 `🛡` numbers in flight, a big hit and an AoE hit replaced 🛡1 and 🛡2, and a 25th `🛡` was dropped. After the tweens ran out: in use 0, pool 24, all unique, none visible, no page errors.
+- **Worktree gotcha, again:** a `node_modules` symlink to the primary checkout made 59 files fail at import. A real `npm ci` in the worktree fixed it.
+
+## Earlier Status (2026-11-24, #39)
+
+**2026-11-24 (latest): #145 (#86) merged. Backlog #39(b), hero ground effects drawn under the road, has a PR open into `visual/integration` (`fix/39-ground-fx-depth`).**
+- **Fixed:** the opaque road (depth 8) cut a road-shaped gap through three hero-ability visuals. These were the pyro fire field and Immolate ring (`AreaEffectsManager`, depth 2), and the flame-wave cone and volley lines (`GameScene`, depth 5). The backlog named only the fire field. All three now use `GROUND_FX_DEPTH = 8.75` (`src/data/roads.js`). That puts them above the road and the near ambient layer (8.5), and below the endpoints (9), the pads (10) and units (11+).
+- **Tests:** an ordering test that reads the real constants, plus one depth test per effect. Each of the four mutations (AEM→2, volley→5, flame→5, constant→7) fails its own test. Suite: 4253 tests in 267 files, exit 0.
+- **Live:** a capture build, frozen frame on map 0 with a fire field cast on the road. The depths read: fire field and cone 8.75, road 8, static layer 10. With the old depths the road cuts a clean band through the fire circle; with the new depth the fire is continuous and the pads still draw over it.
+- **#39(a) was already done** (`evictOtherRoads`). (c) and (d) stay open.
+
+## Earlier Status (2026-11-24, #86)
+
+**2026-11-24 (latest): `visual/integration` reached `main`, the itch zip was built from `main`, and backlog #86 (release tooling tidy-ups) has a PR open into `visual/integration` (`chore/86-release-tooling`).**
+- **#144 merged: `visual/integration` → `main`** (merge commit 975ce5c). Production now serves the visual overhaul.
+  - `main` had five hotfixes (#103, #110, #114, #121, #135), all of them already forward-ported, so the merge commit c0c361f keeps the integration side and its tree is byte-identical to `visual/integration` aea7d9e.
+  - Dropped from main's side: `GameScene.barracksTier4.test.js` and `GameScene.leak.test.js`, which target the pre-3.3 tower panel; integration covers them in `GameScene.radial.test.js` and `GameScene.hitStop.test.js`. Also dropped: a verbatim duplicate of the SaveManager cross-instance block.
+- **Itch zip from `main`:** `release/last-light-0.1.0-975ce5c.zip` (322 entries, 15 of them folder entries, 32.5 MB). It was verified on desktop (17/17) and iphone (18/18), includes `THIRD_PARTY_NOTICES.txt`, and contains no GPL marker. The zip and the release media (made 2026-11-23, still current) are in the gitignored worktree `.claude/worktrees/release-zip/release/`.
+- **#86, seven fixes, each with a test written first and a mutation check:**
+  - `zip -D`, so there are no folder entries (this branch's zip: 307 entries, 0 folders);
+  - `package-itch --devices` without a value (or `''`) exits 1;
+  - `capture.mjs --serve` and `--base-path` reject a flag given as the value;
+  - the `shootBestFrame` deadline message reports the latest sim time;
+  - `recordClip` always closes its context. `release-media.mjs` now runs `main()` only as the entry point, so `recordClip` can be imported for tests;
+  - `findAbsoluteUrls` catches uppercase and unquoted `src`/`href`;
+  - a failed `zip` deletes its partial zip.
+- **The Opus final review caught a Critical the per-task review missed:** `let info` was declared in `shoot()` instead of `recordClip()`, so every successful clip threw a ReferenceError. The suite only tested the timeout path. It is fixed, with a success-path test that fails on the old code.
+- Verified: 4249 tests in 265 files, exit 0. `npm run release:media` ran end to end with exit 0, clip included. `npm run package:itch` passed desktop 17/17 and iphone 18/18. `--devices` and `--serve` with no value each exit 1 with "needs a value".
+
+## Earlier Status (2026-11-23, 6.3)
 
 **2026-11-23 (latest): roadmap 6.3, the portfolio README. PR into `visual/integration` (`docs/6.3-portfolio-readme`).**
 - **Root `README.md`:** an engineering case study for engineers only, with no game pitch, and Claude Code's role front and centre (user decisions 2026-11-23). Written in the user's first person. Sections in order:
@@ -68,7 +463,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 
 **2026-11-22 (latest): roadmap 6.1, the performance pass. PR into `visual/integration` (`perf/6.1-performance-pass`).**
 - **Cause found by profiling:** Phaser's WebGL Graphics renderer re-triangulates every filled path every frame (earcut ~47% of CPU at 6x throttle). `GameScene._staticLayers` (blockers, platforms, pads: ~348 of ~490 fill paths) only changes on build/sell/move, so it is now baked once into a canvas texture `static_layer@k` (`src/systems/staticLayerBake.js`) and re-baked at the end of `_renderStaticLayers`. Canvas2D via `Graphics.generateTexture`, not a RenderTexture: the RT lost MSAA and pad edges went jagged. Rebake at k = 2: 5-6 ms at 1x CPU, 11-13 ms at 4x.
-- **`npm run perf`** (`scripts/perf.mjs`, budget in `src/data/perfBudget.js`): rebuilds the capture build (`--no-build` to reuse), plays each map's last wave on the real GPU and fails unless desktop1440x2 at 1x is >= 57 fps / p95 <= 20 ms and iphone at 4x CPU is >= 30 fps / p95 <= 34 ms. Exit 0 pass, 1 a verdict failed, 2 unmeasurable (load >= 6 at any run start, software or non-WebGL renderer, a run errored). Writes `.art-cache/perf/report.json` with the commit, per-run load and errors. **This Mac is shared with other sessions: wait for load < 4 or it exits 2.**
+- **`npm run perf`** (`scripts/perf.mjs`, budget in `src/data/perfBudget.js`): rebuilds the capture build (`--no-build` to reuse), plays each map's last wave on the real GPU and fails unless desktop1440x2 at 1x is >= 57 fps / p95 <= 20 ms and iphone at 4x CPU is >= 30 fps / p95 <= 34 ms. Exit 0 pass, 1 a verdict failed, 2 unmeasurable (load >= 6 at any run start, another process holding the GPU >= 50% before or after a run, software or non-WebGL renderer, a run errored). Writes `.art-cache/perf/report.json` with the commit, per-run load and errors. **This Mac is shared with other sessions: wait for load < 4 or it exits 2.**
 - **Before / after (map 9, last wave, iphone):** 8x CPU 22.6 fps FAIL -> 59.3 PASS; 10x 18.4 -> 43.9. Full gate at 7e56f4c: all 10 maps 60 fps desktop and 4x phone (load 2.6-4.5). The gate still fails at 20x (22.5 fps, exit 1). The base already passed the 4x budget (46-60 fps), so the gain is headroom.
 - **`?fps=1`** shows fps and p95 over the last 2 s in every build, production included (`src/ui/FpsMeter.js`, pure `src/systems/frameStats.js`). The gate reads the same numbers (`window.__fps`).
 - **Settings:** Graphics Auto/High/Low (`graphics` save key; `resolveGraphics` in `src/systems/graphicsQuality.js`) replaces "Map grade". Low = no grade, no in-game ambient particles, bursts halved (rounded up). Auto = today. Old saves migrate `mapGrade` false -> low, true -> high. "Ambient motion" became **Reduce motion** (checked = `ambientMotion: false`), with every job it had.
@@ -378,6 +773,25 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-11-29:** #163 (#71 a, g, h) merged. #73 (b, f) tier-look harness minors PR open into `visual/integration` (`chore/73-tierlook-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-29:** #162 (#85) merged. #71 (a, g, h) art pipeline minors PR open into `visual/integration` (`chore/71-pipeline-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-28:** #161 (#56 a, b) merged. #85 perf report tidy-ups PR open into `visual/integration` (`chore/85-perf-report`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-28:** #160 (#55 a, b) merged. #56 (a, b) results-screen harness checks PR open into `visual/integration` (`fix/56-results-harness`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-27:** #159 (#66) merged. #55 (a, b) story dialog focus/stacking PR open into `visual/integration` (`fix/55-story-log-focus`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-27:** #158 (#54 b, c, g, h) merged. #66 drop the tier ring on art towers PR open into `visual/integration` (`fix/66-tier-ring-art`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-27:** #156 (#65c) and #157 (#69d) merged. #54 (b, c, g, h) world-map input/re-layout PR open into `visual/integration` (`fix/54-world-map-input`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-26:** #155 (#65b) merged. #65(c) rally capture march-speed check PR open into `visual/integration` (`chore/65c-walk-budget`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-26:** #154 (#65a) merged. #65(b) pennant-geometry refactor PR open into `visual/integration` (`refactor/65b-pennant-geometry`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-26:** #153 (#89) merged. #65(a) bad ghost full-alpha PR open into `visual/integration` (`fix/65a-bad-ghost-alpha`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-26:** #152 (#63) merged. #89 move-mode tap-to-cancel PR open into `visual/integration` (`fix/89-move-mode-tap-cancel`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-25:** #151 (#41e) merged. #63 reposition overlay PR open into `visual/integration` (`fix/63-reposition-overlay`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-25:** #150 (#40) merged. #41(e) fullscreen single-call PR open into `visual/integration` (`fix/41e-fullscreen-fallback`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-25:** #149 (#88) merged. #40 (b, c) HUD consistency PR open into `visual/integration` (`fix/40-hud-consistency`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-25:** #148 (#39c) merged. #88 map editor rough edges PR open into `visual/integration` (`fix/88-editor-rough-edges`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first). Remaining `[auto]`: #39(d) optional `featherAlpha`.
+- **2026-11-25:** #147 (#23) merged. #39(c) editor road preview PR open into `visual/integration` (`fix/39c-editor-road-preview`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-24:** #146 (#39b) merged. #23 damage-number pool priority PR open into `visual/integration` (`fix/23-damage-number-priority`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-24:** #145 (#86) merged. #39(b) ground-FX depth PR open into `visual/integration` (`fix/39-ground-fx-depth`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
+- **2026-11-24:** #143 (6.3) and #144 (`visual/integration` → `main`) merged; the itch zip was built from `main` (975ce5c). The backlog #86 PR is open into `visual/integration` (`chore/86-release-tooling`). Next: 6.4 publish (G5, the user's gate). Before it: the #82 trademark check. Upload the zip from `main` now, or rebuild after #86 reaches `main` for a zip without folder entries.
 - **2026-11-23:** #142 (#81) merged. Roadmap 6.3 README PR open into `visual/integration` (`docs/6.3-portfolio-readme`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-23:** #141 (6.2) merged. Backlog #81 (notices + GPL strip) PR open into `visual/integration` (`release/81-third-party-notices`). Next: roadmap 6.3 portfolio README.
 - **2026-11-23:** Roadmap 6.2 PR open into `visual/integration` (`release/6.2-build-package`). #140 (6.1) merged. Next in Phase 6: 6.3 portfolio README.
@@ -455,6 +869,62 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - Long-standing uncommitted edits to `SESSION_NOTES.md` (auto-generated commit log) and an untracked `.claude/prompts/` sit in the primary checkout's working tree; both are session bookkeeping, not user data.
 
 ## Prioritized Backlog
+### Road to professional grade (2026-12-22)
+From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 1-10 as the player sees them (ids are one lower). **Until A and B ship, don't start harness, lint or rare-race items (#97 included) unless one blocks this work.**
+
+**A. More to decide each wave**
+- 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
+- 101. `[review]` **Enemy abilities.** All six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy.
+- 102. `[review]` **A real final boss.** Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
+
+**B. Teach it, and give a reason to return**
+- 103. `[review]` **Guided first level**: prompted build, upgrade, send wave and hero move on map 1, skippable, once per save.
+- 104. `[review]` **Difficulty levels** (Casual / Normal / Veteran) with stars per level. Also softens the simulator's map 8 (Void Frontier) "unwinnable at 1.05x" result.
+- 105. `[review]` **Endless mode** on cleared maps with a local best wave.
+- 106. `[review]` **A two-lane map.** `maps.js` has one `waypoints` list per map; needs spawn-to-path assignment, and "furthest along" compared by distance to the base rather than waypoint index.
+
+**C. Make it shippable**
+- 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
+- 99. `[human]` **Release `visual/integration` to `main`**: production is 154 commits behind (last release 2026-11-24).
+- 107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs. No API spend; public repo.
+- 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
+- 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
+- 110. `[review]` **Crash reporting and a play funnel** (level start / win / loss / quit). Needs the user's choice of service and a privacy line.
+
+**D. Finish the surface**
+- 111. `[human]` **Icon set** (roadmap 3.2): replaces emoji in the HUD, rings and codex. Local art generation.
+- 112. `[review]` **Missing sounds**: per-enemy hits, and Dax, Scout and Pyro abilities (they reuse Rael's).
+- 113. `[review]` **Accessibility**: colour-blind check of range and matchup colours, key remapping, text size.
+
+**E. Real players**
+- 114. `[human]` **Five outside players**, watched on their first 20 minutes. Do it as soon as #99 is live; let it reorder this list. Extends #30.
+
+### Older items
+**Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.
+- **Stale:**
+  - #41(c): the audits already log `innerWidth`, cover `.ow-node`, and check Skip/Next.
+  - #47(e): the harness literal `Level: n/4` is gone. `▶ Send Wave 1` matches the real label, and the game's `/4` is the fixed four-tier design.
+- **Not worth it (real, but low value or speculative):**
+  - #41(d)
+  - #45(a, b)
+  - #47(a, b, c)
+  - #50(c, d, f)
+  - #53(e, f, g)
+  - #54(d, f)
+  - #55(c, d, e)
+  - #56(c–f)
+  - #60
+  - #61: it can't be proven without a loaded host, and waits must not be loosened.
+  - #69(b, c, f)
+  - #73(d, e)
+- **Needs the user** (a design or palette call, real hardware, or a playtest):
+  - real hardware or browsers: #41(b), #47(d)
+  - design or palette calls: #50(b, e), #53(a–d), #54(a, e), #67, #69(a, e) (#66 decided and done 2026-11-27)
+  - balance: #58
+  - local art generation: #73(c), #83
+- **Ready to build without the user:**
+  - #97: lint the Node-run `src/` modules (`src/sim`, the script-only `src/systems` helpers, and `src/data` shared with `scripts/`) without browser globals.
+
 <!-- Risk tiers: [auto] runner may build→test→PR unattended · [review] needs spec/plan approval · [human] you drive. See ~/projects/CLAUDE.md → Backlog Risk Tiers. Note: this is a static Phaser game (no DB/auth/payments) — items are [review] (features/design) or [auto] (localized fixes/chores). -->
 1. `[review]` ✅ **Phase 8b — remaining SFX work** — DONE, **PR #38 merged** → `feature/map0-path-fit` (2026-06-20). Code derives branch/enemy-specific SFX keys with graceful fallback to the base sound (mirrors PR #37 overworld-art pattern): new pure `src/systems/sfxKeys.js` (`towerFireSfxKey(type,branch,registeredKeys)`, `enemyHitSfxKey(type,registeredKeys)`) returns the specific key if registered in `SFX_KEYS` else the base; wired at GameScene tower-fire + Enemy hit call sites. `SFX_KEYS` unchanged so every call falls back today (0 audio decode errors); the 16 future assets (10 tower-branch + 6 enemy-hit) are documented in `assets/audio/PROMPTS.md` and drop in later with zero code change. 9 helper tests; 750 total; build clean; browser-verified (live branch-A tower resolved `tower-fire-archer-A` once registered; enemy-hit fired in real combat).
 2. `[review]` ✅ **Verify hero on Level 2** — DONE (2026-06-18), **not a bug**. Root cause: the hero is a path-positioned ranged auto-attacker (range ~45), never a hard-blocker; `_checkSoldierBlock` is soldier-only **by explicit design** (hero-path-restriction spec §"Hero does NOT block enemies", flagged out-of-scope). Live-verified on Level 2 with `window.__game` introspection: hero spawns on-path, detects enemies in range, attacks (timer resets), and deals damage (skitter 45→17 hp) as they pass — it just doesn't stop them. Hero attack/move/respawn also covered by passing unit tests. _Optional future feature (not scheduled):_ soldier-style hero blocking — would need `_checkSoldierBlock` to include the hero + enemy-vs-hero melee; its own spec/plan.
@@ -542,7 +1012,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 
 22. `[review]` **Armour legibility for heroes, soldiers and the codex** _(raised 2026-09-21)_. #17 deliberately scoped to the tower panel and the in-world number. The hero inspector, the soldier display and the codex all still show a bare `Armor N` (or nothing) with no indication of what it does to a given attacker. The pure half (`armourAbsorption` / `describeTowerArmour`) is already built and reusable. Decide first whether the hero inspector should show the hero's OWN absorption against the enemy it is fighting, or the enemy's armour against everything — they are different questions and the tower panel answers only the first.
 
-23. `[auto]` **Absorbed damage numbers have no pool priority** _(raised 2026-09-21 by #17's final review; ceiling case, not currently reachable in normal play)_. `DamageNumberOverlay` has a 24-slot pool. The per-enemy 700ms throttle bounds the per-enemy rate but nothing bounds the global rate. Map 9 wave 18 ships 6 titans + 12 brutes; archer T1/T2 are `heavy` against both and fire ~1/s, each number holding a slot for its 1200ms tween — roughly 21+ slots held by `🛡` numbers alone. Past 24, **every** hit is dropped, including the crit/AoE/big numbers that predate this feature and previously had the pool to themselves. Absorbed numbers are the least valuable of the set and should yield first. Needs a priority rule, not a bigger pool.
+23. `[auto]` ✅ **Absorbed damage numbers have no pool priority** — **DONE 2026-11-24**, PR `fix/23-damage-number-priority`: when the pool is full, big and AoE numbers evict the oldest in-flight `🛡` number, and absorbed numbers never evict. Parked: no test fires a killed tween's `onComplete`, because Phaser 3.90 never does. Re-check after a Phaser upgrade. _(original:)_ _(raised 2026-09-21 by #17's final review; ceiling case, not currently reachable in normal play)_. `DamageNumberOverlay` has a 24-slot pool. The per-enemy 700ms throttle bounds the per-enemy rate but nothing bounds the global rate. Map 9 wave 18 ships 6 titans + 12 brutes; archer T1/T2 are `heavy` against both and fire ~1/s, each number holding a slot for its 1200ms tween — roughly 21+ slots held by `🛡` numbers alone. Past 24, **every** hit is dropped, including the crit/AoE/big numbers that predate this feature and previously had the pool to themselves. Absorbed numbers are the least valuable of the set and should yield first. Needs a priority rule, not a bigger pool.
 
 24. `[auto]` ✅ **Hero and soldier HP bars lifted off their sprites — DONE, PR pending** _(2026-10-07, branch `fix/hero-soldier-hpbar`)_. **The entry's diagnosis was slightly off:** neither entity read `def.radius`. Both bars were hard-coded pixel boxes from the old Graphics bodies (hero 16x2 at y=-22, soldier 14x2 at y=-17). Reproduced live:
     - **Hero:** the bar sat across the hero's head on 49px art.
@@ -586,15 +1056,15 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 
 37. `[review]` ✅ **DONE 2026-11-19 (balance/37-map9-funding)** ~~Map 9 under-funding (and map 8 is a coin flip)~~. User: "Start gold 690" + "Fix 8, leave 7". Map 9 `startGold` 300→690 (OK 60%), map 8 270→405 (OK 33%), map 7 unchanged (1.05x unaided, wins with the perk). See Current Status.
 38. `[auto]` ✅ ~~**A killed enemy can still cost a life**~~ **DONE 2026-11-15** — leak branch guarded on `!enemy.dead` (PR into `visual/integration`). _(raised 2026-10-21 by the 1.6 FX review)_. Tower-killed corpses stay in `this.enemies` until the end-of-frame sweep, and `_updateEnemies` moves them without checking `enemy.dead`; a corpse that reaches the last waypoint in the same frame runs the leak branch and calls `economy.loseLife()`. Fix: skip `dead` enemies in the movement loop (or guard the leak branch on `!enemy.dead`), with a failing test first. Gameplay change, so it was deliberately left out of the visual-only 1.6 PR (which only stops such corpses being marked `leaked`).
-39. `[auto]` **Road follow-ups from roadmap 1.7** _(raised 2026-10-22 by the 1.7 final review)_. (a) Evict other maps' `road_map_*` canvas textures in `GameScene._setupRoad` before the iOS work (#9): one 1280x720 texture is kept per visited map (~74 MB canvas+GPU after all 10). (b) Area effects (pyro firefield, depth 2) now sit under the opaque road (depth 8), leaving a road-shaped gap in the fire: move them to ~8.5. (c) `MapEditorScene` still previews the legacy `renderPath` look. (d) Optional per-style `featherAlpha` so a style's edge colour can read stronger.
-40. `[auto]` **Screen-space helpers & HUD consistency** — **(a) DONE in roadmap 2.1 (2026-10-22).** _(raised 2026-10-22 by the 1.8 reviews)_. (a) `gameToPageCss` (src/systems/viewport.js) multiplies by Phaser's `displayScale`, which is GAME px per CSS px — inverted, so the tower panel / inspector open off-position whenever the canvas is FIT-scaled (likely the panel clipping seen in the 0.3 baseline); `pageToGame` was written correctly in 1.8. Fix with a test against Phaser's `transformX`. (b) HUD `stat-wave` still reads `MAPS[id].waveCount` while the wave banner reads `waveMgr.waves.length` (equal today). (c) `.gold-gain-pulse` / `.life-lost-pulse` classes are never removed, so they may replay when `#hud` re-shows: remove on `animationend`.
-41. `[auto]` **Mobile follow-ups from roadmap 2.3** _((c) node clip and (f) meta-bar kit CLOSED by 3.4, 2026-10-23)_ _(raised 2026-10-22 by the 2.3 reviews)_. **(a) DONE in 2.2 (side rails; compact HUD stopgap removed).** (a, original) On phones the canvas is small (~203 of 340 px tall) because the DOM HUD + bottom bar take the rest — that is 2.2 (HUD to canvas), which should also delete the `@media (max-height: 500px)` compact stopgap. (b) Unverified outside Chromium emulation: iOS Safari honouring `minimum-scale=1`, the audio resume on `pointerup`/`touchend`, `screen.orientation.lock`; Playwright does not emulate `env(safe-area-inset-*)` (a real iPhone is ~20 px shorter in landscape). (c) Audit gaps: `.ow-node` overworld nodes (the y=0.15 node sits ~3 px from the clip edge at 340 px), story-dialog Next/Skip, and log innerWidth/scale per audit so "clean" is distinguishable from "not reproduced". (d) Rotation-context pageerror merge into report.json is wired but was never exercised with a real error. (e) `fullscreen.js` `a?.() ?? b?.()` would call the webkit fallback too on an engine whose standard method returns undefined — use `(el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el)`. (f) Story/Codex meta-bar buttons are unstyled browser-default (pre-existing; 3.1 theme).
+39. `[auto]` **Road follow-ups from roadmap 1.7** _(raised 2026-10-22 by the 1.7 final review; **(a) DONE** earlier via `evictOtherRoads`; **(b) DONE 2026-11-24**: fire field, flame-wave cone and volley lines all moved to `GROUND_FX_DEPTH` 8.75, PR `fix/39-ground-fx-depth`; **(c) DONE 2026-11-25**: the map editor bakes the game's road, re-baked when an edit settles, PR `fix/39c-editor-road-preview`. (d) still open. Noted by the #39 final review: the volley lines are arguably shot FX rather than ground FX, so a pad still cuts them where they cross it, as before. Raise them to the projectile depth only if that shows in play)_. (a) Evict other maps' `road_map_*` canvas textures in `GameScene._setupRoad` before the iOS work (#9): one 1280x720 texture is kept per visited map (~74 MB canvas+GPU after all 10). (b) Area effects (pyro firefield, depth 2) now sit under the opaque road (depth 8), leaving a road-shaped gap in the fire: move them to ~8.5. (c) `MapEditorScene` still previews the legacy `renderPath` look. (d) Optional per-style `featherAlpha` so a style's edge colour can read stronger.
+40. `[auto]` ~~**Screen-space helpers & HUD consistency**~~ **DONE** — (a) in roadmap 2.1 (2026-10-22); **(b) and (c) 2026-11-25**, PR `fix/40-hud-consistency` (wave total from `waveMgr.waves.length` + data pin; pulse classes stripped when `create()` shows the HUD). _Original:_ _(raised 2026-10-22 by the 1.8 reviews)_. (a) `gameToPageCss` (src/systems/viewport.js) multiplies by Phaser's `displayScale`, which is GAME px per CSS px — inverted, so the tower panel / inspector open off-position whenever the canvas is FIT-scaled (likely the panel clipping seen in the 0.3 baseline); `pageToGame` was written correctly in 1.8. Fix with a test against Phaser's `transformX`. (b) HUD `stat-wave` still reads `MAPS[id].waveCount` while the wave banner reads `waveMgr.waves.length` (equal today). (c) `.gold-gain-pulse` / `.life-lost-pulse` classes are never removed, so they may replay when `#hud` re-shows: remove on `animationend`.
+41. `[auto]` **Mobile follow-ups from roadmap 2.3** _((c) node clip and (f) meta-bar kit CLOSED by 3.4, 2026-10-23)_ _(raised 2026-10-22 by the 2.3 reviews)_. **(a) DONE in 2.2 (side rails; compact HUD stopgap removed).** (a, original) On phones the canvas is small (~203 of 340 px tall) because the DOM HUD + bottom bar take the rest — that is 2.2 (HUD to canvas), which should also delete the `@media (max-height: 500px)` compact stopgap. (b) Unverified outside Chromium emulation: iOS Safari honouring `minimum-scale=1`, the audio resume on `pointerup`/`touchend`, `screen.orientation.lock`; Playwright does not emulate `env(safe-area-inset-*)` (a real iPhone is ~20 px shorter in landscape). (c) Audit gaps: `.ow-node` overworld nodes (the y=0.15 node sits ~3 px from the clip edge at 340 px), story-dialog Next/Skip, and log innerWidth/scale per audit so "clean" is distinguishable from "not reproduced". (d) Rotation-context pageerror merge into report.json is wired but was never exercised with a real error. (e) **DONE 2026-11-25** (PR `fix/41e-fullscreen-fallback`): `fullscreen.js` `a?.() ?? b?.()` would call the webkit fallback too on an engine whose standard method returns undefined — use `(el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el)`. (f) Story/Codex meta-bar buttons are unstyled browser-default (pre-existing; 3.1 theme).
 42. `[auto]` **Input follow-ups from roadmap 2.1** _(raised 2026-10-22 by the 2.1 reviews)_. (a) Native `title=` tooltips (pause, codex, hero-section XP, locked-branch reason) have no touch path — **re-targeted to 3.3** (3.1 built the kit but didn't pick these up; 2026-10-23). (b) Unverified outside Chromium: iOS Safari long-press on disabled Send Wave / cooldown ability (the `pointer-events:none` rule is what should make it work there; Chromium works without it so the probe could not tell), click-after-long-touch, `click.detail` on iOS. (c) A touch drag from the field released over the HUD/bottom bar still resolves at that point (canvas keeps the touch target), a mouse does not — by design (release-to-tap), note for G3. (d) Level-1 tower sprites read poorly on their pads at phone scale (dark small sprite on the quieted pad) — legibility for Phase 4 art / 4.1 re-bake. (e) Tower panel scrolls on phones to reach Sell — stopgap until 2.2.
 43. ~~**Desktop map is smaller since the 2.2 side rails**~~ **DONE 2026-10-22 — option (b), user picked 104-px rails** (`visual/43-fine-pointer-rails`, PR stacked on #104). `(pointer: fine)` at boot → rails 2×52 = 104 game px, canvas 1488×720 (`railMetricsFor`/`isPointerFine` in `src/data/layout.js`); coarse keeps 176/88/1632 value-for-value. Rail CSS lengths are `calc(Npx * var(--hud-k))` (guarded by `src/ui/railCss.test.js`); wave preview unscaled. Map vs pre-rail: 1280×720 +6 %, 1440×900 −9 % (16:10 can't fully recover: it would need ~39-px rails), 1920×1080 −1 %. Accepted: rail text ~10 CSS px below ~1100-px-wide desktop windows; hybrid touchscreen laptops get narrow rails; choice not re-evaluated on resize. Capture harness: `desktop1440`/`desktop1080` devices, page-read pointer class, `railGeometryProblems` audit. Not yet checked: desktop Safari/Firefox (G3 desktop half).
 44. `[auto]` ~~**HIGH — crash: tier-3 barracks panel on a tier-4 map**~~ **FIXED 2026-10-22** — PR #103 into `main` (production; merge is the user's call) and the forward-port PR into `visual/integration`. Root cause: the branch-picker gate in `_openTowerPanel` excluded barracks since 936b0f2, so it fell through to `def.tier4` (barracks only has `tier4A/B`). **Barracks tier 4 (Vanguard / Rapid Response) had never been purchasable in the game** although `Barracks.upgrade`, the soldier tables and the sim (`simulate.js` buys `tier4A`) all assumed it; this is a gameplay change that brings the game in line with the balance model. `GameScene.barracksTier4.test.js` (3 tests, proven to fail without the fix). Browser-verified on both production builds; Vanguard bought live on the integration build.
-45. `[auto]` **2.2 follow-ups** _(2026-10-22)_. (a) `fitLabels` has no hard font floor (only shrinks below 24/22 game px when a wide fallback font can't fit). (b) Overlay size audit covers codex + settings only. (c) `.inspector-close` 44-px hit box overlaps the inspector's HP row. (d) Vignette overlay shifts with camera shake (≤26 px, covered by a 32-px margin). (e) Paused overlay dims the rails (accepted).
-46. `[auto]` **`main` only — tier-3 panel hides Sell behind the bottom bar** _(found 2026-10-22 while verifying #44)_. With the branch picker the panel is ~400 px tall but `_openTowerPanel` on `main` clamps its top assuming 220 px, so a tier-3 tower tapped in the lower half of the map has Sell (and sometimes Reposition) under the bottom bar. Every tower type (repro: archer T3 on map 5 slot 0, Sell at y≈697/800, covered). **Already fixed on `visual/integration` by 2.2** (panel clamps to the map; Sell/Reposition hit-tested reachable at 1440×900). Live on production until `visual/integration` reaches `main`; a `main` hotfix only if that merge is far off.
-47. `[auto]` **2.4 device-matrix follow-ups** _(2026-10-22, final review)_. (a) `report.json` is overwritten by every capture run; it is never merged. (b) Step 13 relies on the screenshot waiting a frame for the queued `scene.pause()`. If "map changed while paused" ever shows up intermittently, look here first. (c) An exception outside the per-step try (`newContext`/`close`) aborts the run with no summary; it still exits 1. (d) The matrix is Chromium-only: add a WebKit run, or rely on the G3 real-device check. (e) `Level: n/4` and `▶ Send Wave 1` are literals in the harness; the game hard-codes `/4` too.
+45. `[auto]` **2.2 follow-ups** _(2026-10-22)_. (a) `fitLabels` has no hard font floor (only shrinks below 24/22 game px when a wide fallback font can't fit). (b) Overlay size audit covers codex + settings only. (c) ~~`.inspector-close` 44-px hit box overlaps the inspector's HP row~~ **CLOSED 2026-11-25, measured:** 2 px of overlap at coarse only, over the non-interactive 8-px HP bar. (d) Vignette overlay shifts with camera shake (≤26 px, covered by a 32-px margin). (e) Paused overlay dims the rails (accepted).
+46. `[auto]` ~~**`main` only — tier-3 panel hides Sell behind the bottom bar**~~ **RESOLVED** by #144 (`visual/integration` → `main`, 2026-11-24). _(found 2026-10-22 while verifying #44)_. With the branch picker the panel is ~400 px tall but `_openTowerPanel` on `main` clamps its top assuming 220 px, so a tier-3 tower tapped in the lower half of the map has Sell (and sometimes Reposition) under the bottom bar. Every tower type (repro: archer T3 on map 5 slot 0, Sell at y≈697/800, covered). **Already fixed on `visual/integration` by 2.2** (panel clamps to the map; Sell/Reposition hit-tested reachable at 1440×900). Live on production until `visual/integration` reaches `main`; a `main` hotfix only if that merge is far off.
+47. `[auto]` **2.4 device-matrix follow-ups** _(2026-10-22, final review)_. (a) `report.json` is overwritten by every capture run; it is never merged. (b) Step 13 relies on the screenshot waiting a frame for the queued `scene.pause()`. If "map changed while paused" ever shows up intermittently, look here first. **Seen 2026-12-07 twice, both under heavy load (iphone at load 25, pixel); each passed on quiet re-runs.** (c) An exception outside the per-step try (`newContext`/`close`) aborts the run with no summary; it still exits 1. (d) The matrix is Chromium-only: add a WebKit run, or rely on the G3 real-device check. (e) `Level: n/4` and `▶ Send Wave 1` are literals in the harness; the game hard-codes `/4` too.
 48. `[auto]` ✅ **Soldiers should visibly walk to a new rally point** — DONE 2026-11-04, PR into `visual/integration` (see Current Status; spec `docs/superpowers/specs/2026-10-29-rally-flag-soldier-walk-design.md`, plan `docs/superpowers/plans/2026-10-29-rally-flag-soldier-walk.md`). Original ask _(user, 2026-10-23)_: walk the squad to the new spot along the path, keep blocking and timing sensible, mirror travel time in `src/sim/` if it affects balance (it doesn't: the sim has no Move/Rally).
 49. `[auto]` ✅ **Towers and soldiers should look different as they upgrade (code half)** — DONE 2026-11-15, PR into `visual/integration` (see Current Status; spec `docs/superpowers/specs/2026-11-08-upgrade-visuals-design.md`, plan `docs/superpowers/plans/2026-11-09-upgrade-visuals.md`). Original ask _(user, 2026-10-23)_: a T2/T3 tower, a tier-4 branch and upgraded soldiers looked the same as T1; ship the code half before roadmap 4.2/4.5 art via the deferred-asset pattern. The art half stays with 4.2 (tower base/4A/4B art) and 4.5 (soldier refresh) — a PNG + one `variants` manifest entry each.
 50. `[auto]` **3.1 theme follow-ups** _((a) 11-px floor CLOSED by 3.4 with the new `typeFloor` guard, 2026-10-23)_ _(2026-10-23, final review)_. (a) 9–10 px text survives on the font-only screens (stat chips, hero/upgrade overlays) → 3.4. (b) Off-palette child-text hexes on kit surfaces (`.t-name`/`.panel-stat` `#aaa` ≈ text-muted; `#6bf` titles; `#5a9a6a` story headline; `#f0a500` branch cards) → 3.3/3.4. "Strict palette" so far covers kit surfaces only. (c) `color-mix()` needs Chrome 111 / Safari 16.2; without it a kit `box-shadow` falls back to `none` (an `@supports` fallback is cheap if older browsers matter). (d) Hover on the ~1 CSS px desktop rail ring is measurable (Δ 47–100 RGB) but subtle; `MIX.edgeHover` (0.35) is the dial. (e) Locked and cooldown abilities now look alike apart from the wedge. (f) Phaser `TextStyle` caches metrics: if Rajdhani lands after the pools are built, damage-number metrics stay at the fallback's.
@@ -604,24 +1074,24 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 
 54. `[auto]` **3.4 world-map follow-ups** _(2026-10-23, final review)_.
     - (a) The world-map fit test covers only the capture devices. The conservative rect model flags overlaps at 1024×700, 1080×750 (iPad 10.2" Safari), 1133×690 (iPad mini), 1100×900 and 960×1040, though the painted boxes measured clean. Add an iPad-Safari and a ~1000-px desktop viewport to the live audit, measured from painted boxes, before any `ROUTE` retune. At 960 px wide the objective line truncates and the meta bar wraps.
-    - (b) A bare F5 is still swallowed during the 250-ms map entry guard and the 3.2-s arrival (Ctrl/Cmd/Alt are exempt).
-    - (c) A window resize rebuilds both offscreen layers synchronously per event; coalesce `_layout` into one rAF.
+    - (b) ~~A bare F5 is still swallowed during the 250-ms map entry guard and the 3.2-s arrival (Ctrl/Cmd/Alt are exempt).~~ **DONE 2026-11-27** (`fix/54-world-map-input`).
+    - (c) ~~A window resize rebuilds both offscreen layers synchronously per event; coalesce `_layout` into one rAF.~~ **DONE 2026-11-27**: `_scheduleLayout`.
     - (d) On covered legs `parkShip(to)` sits slightly behind `exitParam(from)`, so the ship drifts ≤8 px backward on capture devices (about 6% of the route at 568×320).
     - (e) `#featured-name`/`#featured-threats` truncate to one line on compact; the threat list for mission 1 shows "Veth Drone, Veth Skitter, Ve…".
     - (f) A reduced-motion title repaints static stars at the frame cap rather than drawing once.
-    - (g) After a `resize()` that leaves the canvas size unchanged (fonts `loadingdone`, art `onload`, an early iOS `orientationchange`), the backdrop takes up to ~143 ms to repaint because of the 7-fps idle cap. Fix: force `SpaceCanvas.redraw()`.
-    - (h) During the arrival, a Ctrl/Alt/Cmd-click on a node, LAUNCH or the meta bar is not swallowed as a skip, because the shortcut exemption also covers pointer events. Limit `isBrowserShortcut` to key events in `_skipArrival`.
+    - (g) ~~After a `resize()` that leaves the canvas size unchanged (fonts `loadingdone`, art `onload`, an early iOS `orientationchange`), the backdrop takes up to ~143 ms to repaint because of the 7-fps idle cap. Fix: force `SpaceCanvas.redraw()`.~~ **DONE 2026-11-27**: `redraw()` in `resize` and in the art `onload`.
+    - (h) ~~During the arrival, a Ctrl/Alt/Cmd-click on a node, LAUNCH or the meta bar is not swallowed as a skip, because the shortcut exemption also covers pointer events. Limit `isBrowserShortcut` to key events in `_skipArrival`.~~ **DONE 2026-11-27**: `isBrowserShortcut` is keyboard-only.
 
 55. `[auto]` **3.5 story-dialog follow-ups** _(2026-10-24, final review)_.
-    - (a) The Story Log replay returns focus to `<body>`; fall back to `#open-story-log` for keyboard users.
-    - (b) The inspector panel (z 40), `.story-banner` (z 25) and the wave preview (z 19) can sit above a victory epilogue (z 18) if they're open when victory fires. This predates 3.5.
+    - (a) ✅ **DONE 2026-11-27** (`fix/55-story-log-focus`). The Story Log replay returns focus to `<body>`; fall back to `#open-story-log` for keyboard users.
+    - (b) ✅ **DONE 2026-11-27** (`fix/55-story-log-focus`): dialog raised to z 55 with a derived guard test; the wave preview was already below (inside `#hud-layer`). The inspector panel (z 40), `.story-banner` (z 25) and the wave preview (z 19) can sit above a victory epilogue (z 18) if they're open when victory fires. This predates 3.5.
     - (c) A Skip-closing double tap can skip a chained sequence (no call site chains).
     - (d) Under reduced motion the portrait frame can be empty for about a frame until the PNG decodes.
     - (e) The glitch blip is fixed at 95 % of the period in the CSS, guarded against `STORY_DIALOG`.
     - (f) ~~**Matrix flake under host load:**~~ **closed 2026-10-24**: idle re-run (load 2.4) passed all four devices. at load average 6–9, iPhone/iPad hit `page.screenshot` 30-s timeouts at varying steps. Desktop and Pixel pass. Re-run `npm run matrix` on an idle machine.
-56. `[auto]` **3.6 results-screen follow-ups** _(2026-10-26, final review)_.
-    - (a) **Your call — the desktop1440 reduced-motion probe is miscalibrated, not a regression.** `captureReducedMotion` expects no animations `fadeMs + 100` = 300 ms after open; an A/B (20 rounds each, load ~7) measured the 200-ms `rs-fade` finishing at median 342 ms on the pre-fix base and 337 ms on the fix, so it flakes under load on both. Proposed fix (keeps the proof, drops the race): await `rs-fade`'s `finished` promise, then assert no other animations remain. Not changed, per "never loosen timeouts".
-    - (b) `tallCompositionAudit` pins only the desktop1440 victory; pin the defeat screen too.
+56. `[auto]` **3.6 results-screen follow-ups** — **(a, b) DONE 2026-11-28** (`fix/56-results-harness`): the motion-off probe awaits `rs-fade` and checks its length; the tall-composition audit runs on the defeat too. (c)–(f) open. _(2026-10-26, final review)_.
+    - (a) ~~DONE 2026-11-28~~ **Your call — the desktop1440 reduced-motion probe is miscalibrated, not a regression.** `captureReducedMotion` expects no animations `fadeMs + 100` = 300 ms after open; an A/B (20 rounds each, load ~7) measured the 200-ms `rs-fade` finishing at median 342 ms on the pre-fix base and 337 ms on the fix, so it flakes under load on both. Proposed fix (keeps the proof, drops the race): await `rs-fade`'s `finished` promise, then assert no other animations remain. Not changed, per "never loosen timeouts".
+    - (b) ~~DONE 2026-11-28~~ `tallCompositionAudit` pins only the desktop1440 victory; pin the defeat screen too.
     - (c) CSS fallbacks in `#results` (5deg, 0.0875, 2deg, 3deg, 0.0524, star scale 3) duplicate `RESULTS`; they never paint (JS publishes first) — delete rather than sync. The named-colour guard false-positives on CSS `tan()`.
     - (d) Capture audit's compact touch-size rule keys on the viewport while the CSS keys on the stage (audit never stricter; reverse case unchecked). The briefing worst-case record is fixed at {10 lost, 12:34}; derive one covering h:mm:ss.
     - (e) A keyboard-only player sees a `:focus-visible` ring on NEXT MISSION and LAUNCH (Chrome heuristic); untested either way.
@@ -632,37 +1102,41 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 60. `[auto]` **Calibration resolution on losing maps 7–9** _(#51 final review)_. All three lose at 1× in both modes, so "no harder" reduces to win multipliers bisected to 0.05 — a few-% harder countdown would still match. Tie-break on waves survived at 1× or bisect tighter.
 61. `[auto]` **Harness flakes under host load (pre-existing)** _(2026-10-28)_. Matrix step 17 `animationsSettled` trips on `#hero-hp-fill` (the hero is already in melee, its 0.15 s width transition restarts every frame) and the screens results/next-mission steps time out at load ≳ 8; an A/B against e74371f shows the same. Consider excluding `#hero-hp-fill` from the settle check or pausing before the map sample. Also: `--screens` now takes +2–3 min/device for the `auto-send` run.
 62. `[local]` **Soldier move sheet** _(#48 follow-up)_. `Soldier` already calls `setState('move')` while marching; it falls back to idle until a `move` sheet is registered in `src/data/sprites.js` (don't add the entry before the file exists — BootScene would 404). Derive the frames from the soldier reference (sprite pipeline memory).
-63. `[auto]` **Move mode's stale rally drawing** _(#48 follow-up)_. Reposition mode still draws its old range ring + road dots (`GameScene` reposition draw, ~:2256-2266); make it match the rally look (halo, ghost) or drop it.
+63. `[auto]` ~~**Move mode's stale rally drawing**~~ **DONE 2026-11-25** — rally-style ghost ring at the destination pad, PR `fix/63-reposition-overlay`. _Original:_ _(#48 follow-up)_. Reposition mode still draws its old range ring + road dots (`GameScene` reposition draw, ~:2256-2266); make it match the rally look (halo, ghost) or drop it.
 64. `[auto]` ✅ **DONE 2026-11-20 (fix/68-64-57-bug-bundle)** ~~Reposition mode: newest intent wins~~ `_leaveBarracksModes` drops a pending Move too. Original: _(#48 final review, pre-existing)_. Arming a HUD tower while Move mode is on leaves Move armed, so a pad tap moves the barracks instead of building. #48 fixed this for rally mode (`_leaveRallyMode`); apply the same rule to reposition.
-65. `[auto]` **#48 polish** _(final reviews)_. (a) The out-of-range red ghost reads pink at `ghostAlpha` 0.6 on red maps — consider full alpha for the bad ghost. (b) `pennantCorners`/`growTriangle` are pure geometry inside GameScene — move to `src/systems/`. (c) The capture run's walk budgets carry +5 s game-time slack, so they don't check speed (unit + scene tests do). (d) Soldiers outpace drones by only 10 px/s; a following drone can re-engage once the 60-px disengage window ends — retune `disengagePx` if it feels sticky at G3.
-66. `[auto]` **Old tier stroke ring is now redundant** _(#49 follow-up)_. `Tower._redraw` still strokes the r=18 tier circle (1.5–4 px) OVER the sprite (S6 kept it). With pips/badge/core/ring it reads as clutter across the new core glow. Drop it when art is on, or keep only for the no-art fallback — user's call.
+65. `[auto]` **#48 polish** _(final reviews)_. (a) ~~The out-of-range red ghost reads pink at `ghostAlpha` 0.6 on red maps — consider full alpha for the bad ghost.~~ **DONE 2026-11-26** (`fix/65a-bad-ghost-alpha`): bad marks and their halos draw at `RALLY_FLAG.badAlpha` 1. The remaining salmon tint is `PALETTE.danger` itself, a palette call. (b) ~~`pennantCorners`/`growTriangle` are pure geometry inside GameScene — move to `src/systems/`.~~ **DONE 2026-11-26** (`refactor/65b-pennant-geometry`): now in `src/systems/pennantGeometry.js` with unit tests. A degenerate triangle (inradius 0) still returns NaN corners; the only input is the frozen pennant. (c) ~~The capture run's walk budgets carry +5 s game-time slack, so they don't check speed (unit + scene tests do).~~ **DONE 2026-11-26** (`chore/65c-walk-budget`): an in-page recorder times the march, and `marchTimeProblem` fails it outside ±2 observed frames. A 0.7× march now fails the run. Leftover: the tolerance prints unrounded in the message. (d) Soldiers outpace drones by only 10 px/s; a following drone can re-engage once the 60-px disengage window ends — retune `disengagePx` if it feels sticky at G3.
+66. `[auto]` ~~**Old tier stroke ring is now redundant**~~ **DONE 2026-11-27**: the user chose "drop the ring". Art towers no longer draw it; the fallback keeps the disc and ring. PR `fix/66-tier-ring-art`. _Original:_ _(#49 follow-up)_. `Tower._redraw` still strokes the r=18 tier circle (1.5–4 px) OVER the sprite (S6 kept it). With pips/badge/core/ring it reads as clutter across the new core glow. Drop it when art is on, or keep only for the no-art fallback — user's call.
 67. `[auto]` **Tier badge occlusion** _(#49 live check)_. (a) On the accepted tight pairs (map 5 slots 6/10, map 9 9/2) the upper archer's A/B badge is fully / half hidden by the lower tower — the ring still shows the branch. (b) A barracks on a road-hugging pad: the default rally squad stands on its own badge (4B's 4th soldier covers "B"; 4A squad overlaps its ring). Options: lift the badge above the core, or nudge the default rally point off the pad foot.
 68. `[auto]` ✅ **DONE 2026-11-20 (fix/68-64-57-bug-bundle)** ~~Stale tower depth after a barracks Move~~ `_repositionTo` re-sorts depth. Original: _(#49 spec non-goal, pre-existing)_. `_repositionTo` calls `setPosition` but tower depth is set only in the constructor, so a moved barracks Y-sorts from its old y; taller T4 art makes a wrong sort easier to see. Re-`setDepth(unitDepth(y))` after the move.
-69. `[auto]` **#49 polish** _(final reviews, deferred minors)_. (a) iPhone pips are ~3 CSS px — legible but tiny; badge font floor is `TIER_PIPS.badge.fontPx`. (b) Shield fill is a WebGL vertex gradient; the canvas renderer likely draws it dark (Risk R-3 accepted). (c) `Soldier` snapshot reads stored `_tierScale`; `groundSpec().footY` would throw if the soldier manifest lost `ground`. (d) `fadeInFrac` 0/1 would NaN the ember envelope. (e) There is no in-level Ambient motion control (Settings opens from the world map only) — pre-existing. (f) A future single-image soldier state would get no tier variant (the SpriteSheet parser makes no frames).
+69. `[auto]` **#49 polish** _(final reviews, deferred minors)_. (a) iPhone pips are ~3 CSS px — legible but tiny; badge font floor is `TIER_PIPS.badge.fontPx`. (b) Shield fill is a WebGL vertex gradient; the canvas renderer likely draws it dark (Risk R-3 accepted). (c) `Soldier` snapshot reads stored `_tierScale`; `groundSpec().footY` would throw if the soldier manifest lost `ground`. (d) ~~`fadeInFrac` 0/1 would NaN the ember envelope.~~ **CLOSED 2026-11-27, not a bug** (`fix/69d-fadein-frac`): each division in `emberPose` sits behind the branch that keeps its divisor non-zero. A sweep of 300k samples per value found no non-finite alpha, and the final review's 12M-sample probe agreed. NaN needs a negative clock, and Phaser clamps every delta at 0. A regression test now pins this against a `Math.min` refactor. (e) There is no in-level Ambient motion control (Settings opens from the world map only) — pre-existing. (f) A future single-image soldier state would get no tier variant (the SpriteSheet parser makes no frames).
 70. `[auto]` ✅ **DONE 2026-11-16 (fix/70-seed-offset)** ~~Pipeline v2: candidate #0 duplicates today's art~~ — v2 now defaults to seed 88001 (`LEGACY_SEED`/`DEFAULT_SEED` in `src/assets/artJob.js`). Original note: _(4.0 live check)_. Job default seed 77021 = legacy seed and FLUX schnell is deterministic, so an unchanged prompt's #0 is pixel-identical to the shipped reference (1 of N wasted, a fake option on the page). Fix: offset the v2 default seed (or skip a candidate whose seed+prompt+mode match the reference's). Update the dry-run test seeds.
-71. `[auto]` **Pipeline v2 deferred minors** _(4.0 task + final reviews)_. (a) `--job`/`--candidates` arg validation; unguarded `JSON.parse` of job/picks files. (b) A corrupt MIDDLE `<i>.json` orphans `<i>.png` (planCandidates appends). (c) prepare retry re-runs rembg when `cut.png` exists; non-atomic `cut.png` write; rembg `new_session` per cutout (hoist for big batches). (d) Re-applying a base does not re-normalize its variants; variants inheriting facing go stale after a later base flip. (e) Review page: thin escaping tests, `prune()` builds selectors outside try. (f) e2e real-tree guard is a git-status snapshot. (g) README undo restores all of `src/data` (narrow to the two files). (h) Python unittests are not in `npm test`. (i) rembg/pymatting prints a "Cholesky … PERFORMANCE WARNING" per cutout — harmless, noisy. (j) The Python suite prints `prepare_review` progress, including a deliberate `tower_cannon #1: FAILED` from the failure-path test — capture stdout in those tests.
+71. `[auto]` **Pipeline v2 deferred minors** — **(a, g, h) DONE 2026-11-29** (`chore/71-pipeline-minors`; g was already done by 4f6f915). New minors: a job or reroll file that parses to `null` still throws a pathless TypeError; `--job ""` slips past the value check. (b)–(f), (i), (j) open. _(4.0 task + final reviews)_. (a) `--job`/`--candidates` arg validation; unguarded `JSON.parse` of job/picks files. (b) A corrupt MIDDLE `<i>.json` orphans `<i>.png` (planCandidates appends). (c) prepare retry re-runs rembg when `cut.png` exists; non-atomic `cut.png` write; rembg `new_session` per cutout (hoist for big batches). (d) Re-applying a base does not re-normalize its variants; variants inheriting facing go stale after a later base flip. (e) Review page: thin escaping tests, `prune()` builds selectors outside try. (f) e2e real-tree guard is a git-status snapshot. (g) README undo restores all of `src/data` (narrow to the two files). (h) Python unittests are not in `npm test`. (i) rembg/pymatting prints a "Cholesky … PERFORMANCE WARNING" per cutout — harmless, noisy. (j) The Python suite prints `prepare_review` progress, including a deliberate `tower_cannon #1: FAILED` from the failure-path test — capture stdout in those tests.
 72. `[review]` ✅ **DONE 2026-11-18 (balance/72-frost-mage-damage)** ~~Frost Mage (mage 4B) is weaker single-target than T3~~ — damage 60→85 (DPS 36→51, T3 48, 4A 72). `src/data/towers.test.js` "tier damage ladder" pins T1<T2<T3<4A and T3<4B DPS for every attacking tower. Balance report byte-identical (see #74).
-73. `[auto]` **4.2 deferred minors** _(final review + task reviews)_. (a) ✅ **DONE 2026-11-19 (visual/73a-drop-core-glow)** — user: "drop the dots for 73a". The core glow now draws only on art-less fallback towers; #66's stroke circle and the pips/badge/embers/ring stay. (b) `capture.mjs` `tierLooksPlan` picks pads from base ground only. (c) `sniper.t4b` draws at 1.40 screen px per source px (64px cell), `barracks.t4a` 1.26 — soft; re-bake at 4.1. (d) `buildPrompt` evaluates `styleAnchor ?? ''` 3x; no empty-subject slot test. (e) `towerArtPrompts.test.js` hardcodes the spec's strength map and a barracks footprint substring. (f) `tierLookPadFit.test.js` "each tier draws wider" hardcodes `['t1','t2','t3','t4a','t4b']` (use `['t1', ...VARIANT_KEYS]`).
+73. `[auto]` **4.2 deferred minors** _(final review + task reviews)_. (a) ✅ **DONE 2026-11-19 (visual/73a-drop-core-glow)** — user: "drop the dots for 73a". The core glow now draws only on art-less fallback towers; #66's stroke circle and the pips/badge/embers/ring stay. (b) ✅ **DONE 2026-11-29 (`chore/73-tierlook-minors`)**: `clearPads` + `towerFootprints` check every tier's footprint. (c) `sniper.t4b` draws at 1.40 screen px per source px (64px cell), `barracks.t4a` 1.26 — soft; re-bake at 4.1. (d) `buildPrompt` evaluates `styleAnchor ?? ''` 3x; no empty-subject slot test. (e) `towerArtPrompts.test.js` hardcodes the spec's strength map and a barracks footprint substring. (f) ✅ **DONE 2026-11-29**: the ladder is derived from `VARIANT_KEYS`. New minors: `towerFootprints` has no `?? entry.ground` fallback (EntitySprite has one; the 36px test fails first on a groundless variant); `Number(v[1])` assumes single-digit tiers.
 74. `[review]` ✅ **DONE 2026-11-19 (balance/74-t4-sweep)** ~~The balance sim cannot see a tier-4 mage at all~~. User: "for 74 build a sweep". `npm run balance -- --t4` adds a tier-4 sweep (maps 4-9 × every tower × T3/4A/4B, ~35 s). The default report and sim are byte-identical. Original finding: the sim always took branch A, and no run took a mage to T4 (mage 4A 120→20 left the report identical).
 75. `[review]` ✅ **DONE 2026-11-19 (balance/75-t4-abilities)** ~~Most tier-4 abilities are text only~~. User: "Make it all true". Every card is real in game + sim via `src/systems/towerShot.js`, splash keeps slow, and a stronger slow/stun wins (`statusMerge.js`). See Current Status.
 76. `[review]` ✅ **DONE 2026-11-19 (balance/76-77-t4-pricing)** ~~Rapid Cannon weaker than before #75~~. User: "Damage 140" (measured sweep). Back at or above its pre-#75 strength on maps 4–9.
 77. `[auto]` ✅ **DONE 2026-11-19 (balance/76-77-t4-pricing)** ~~The sim's purchase heuristic doesn't price tier-4 abilities~~. Prices `shots` and Shatter's self-slowed 2x (upper bound), with splash/chain/cluster unpriced. Inert today: no default run reaches tier 4.
-78. `[auto]` **Stale story-banner dismiss after a mid-sequence send** _(#59 final review, unreachable today)_. `StoryManager.hideBanner()` never clears `_onDismiss`, so after a wave is sent while banner 1 of 2 is up, a later click on the hidden `#story-dismiss` would show banner 2 without holding the countdown, and a later send wouldn't hide it. It's unreachable while each map has at most 2 panels and the button can't be clicked or focused while hidden. Fix: clear the callback when `_startWave` hides a held banner (needs a small `StoryManager` API, e.g. `hideBanner({ clear: true })`).
-79. `[auto]` **Capture harness renders in SwiftShader, so k = 2 slows the phone gates** _(raised 2026-11-21 by 4.1a)_. Headless Chromium uses software GL, so 2x canvases cost 2-3x per frame (iphone p95 50 to 100 ms) and timing-sensitive `--screens` steps miss more often. On Metal (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`) both k hold 60 fps. Options: launch the harness on the GPU on macOS, or pin `?res=1` for timing-only steps. A one-off GPU run was tainted by host network changes, so it is unproven.
+78. `[auto]` ✅ **DONE 2026-12-03 (`fix/78-story-banner-dismiss`)**: `hideBanner` clears the callback and makes the banner `inert`; the hidden ✕ was a Tab stop, so it WAS reachable (see Current Status). _Original:_ **Stale story-banner dismiss after a mid-sequence send** _(#59 final review, unreachable today)_. `StoryManager.hideBanner()` never clears `_onDismiss`, so after a wave is sent while banner 1 of 2 is up, a later click on the hidden `#story-dismiss` would show banner 2 without holding the countdown, and a later send wouldn't hide it. It's unreachable while each map has at most 2 panels and the button can't be clicked or focused while hidden. Fix: clear the callback when `_startWave` hides a held banner (needs a small `StoryManager` API, e.g. `hideBanner({ clear: true })`).
+79. `[auto]` ✅ **DONE 2026-11-30 (`chore/79-gpu-harness`)**: the harness launches on Metal on macOS, prints `GL:`, and `--software-gl` opts out (see Current Status). _Original:_ ~~**Capture harness renders in SwiftShader, so k = 2 slows the phone gates** _(raised 2026-11-21 by 4.1a)_. Headless Chromium uses software GL, so 2x canvases cost 2-3x per frame (iphone p95 50 to 100 ms) and timing-sensitive `--screens` steps miss more often. On Metal (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`) both k hold 60 fps. Options: launch the harness on the GPU on macOS, or pin `?res=1` for timing-only steps. A one-off GPU run was tainted by host network changes, so it is unproven.~~
 80. `[auto]` ✅ **DONE 2026-11-21 (visual/4.1b-2x-sprite-rebake)** ~~**Roadmap 4.1b: 2x sprite re-bake**~~ — shipped as a second `@2x` set loaded only at k = 2 (see Current Status). _(split from 4.1 on 2026-11-21)_. Rebuild every sheet at 2x cells from the 1024px references in `.claude/worktrees/tower-art-42/.art-cache/sprites` (copy them; the primary cache is stale), halve `sprites.js` scales, re-measure `ground`, keep `enemy_drone` (NOT_REPRODUCIBLE) as is. Size it from 4.1a: at k = 2 a typical sprite needs ~62 device px and today's 64px sheets give ~52.
 81. `[auto]` ✅ **Ship third-party notices in the build** — DONE 2026-11-23 (`release/81-third-party-notices`): generated `THIRD_PARTY_NOTICES.txt` in every build; the GPL-3.0 rvfc-polyfill that Phaser bundles is stripped (user decision). _Original entry:_ _(raised 2026-11-21 by 4.6)_. The build bundles Phaser (MIT), eventemitter3 (MIT), vendored Earcut (ISC), Vite's modulepreload polyfill (MIT) and the Orbitron/Rajdhani fonts (OFL-1.1), but ships none of their licence texts. Generate a notices file from the production bundle (e.g. a rollup licence plugin) and include the OFL texts from `node_modules/@fontsource/*/LICENSE`. Needed before any commercial release; see `docs/licenses.md`.
 82. `[review]` **Title / trademark clearance for "Last Light"** _(raised 2026-11-21 by the 4.6 review)_. It overlaps the video-game trademark *Metro: Last Light*. This is the user's call: run a trademark search before a commercial release or store page.
 83. `[auto]` **Speaker portraits at 512 via img2img** _(raised 2026-11-21 by 4.5, deferred by the user)_. The 256 px portraits upsample in the ~240 CSS px dialog frame on 2x screens. Re-prompting did not reproduce them (see art-bible §7 Consistency). Instead upscale each shipped 256 to 1024, img2img at low strength (about 0.3), downscale to 512 and require the sameness diff (mean < 4 per channel against the shipped 256) before shipping. The manifest change is saved as `/private/tmp/claude-501/portraits-512-manifest.patch` (scratch; re-derive if gone: `assetManifest.js` portrait `expected` 256 -> 512 plus its test).
 84. `[review]` **Roster-wide enemy sizes vs art-bible Appendix A** _(raised 2026-11-21 by 4.3)_. 4.3 held each refreshed enemy at its old footprint instead of applying the Appendix A targets, because resizing 3 of 6 enemies would break the size hierarchy. Decide whether to move all six (skitter, drone, phantom, brute, colossus, titan) to Appendix A in one pass, and check the titan reads bigger than the colossus. The user should eyeball the titan at scale 0.99 vs 1.08 (longest side 104 vs 113) during that pass.
-85. `[auto]` **Perf gate: a heavier scenario and tidier reporting** _(raised 2026-11-22 by 6.1)_. The gate samples 12 s after a 3 s warm-up of each map's last wave, which peaks at 3-17 enemies (map 9: 3), so it under-tests crowded late waves; consider `autosend=1` or a longer window. Also: `report.json` should flag a dirty tree, and a build/launch error before the run loop should still write a report. Each `rebake()` adds one entry to Phaser's `Graphics.TargetCamera.renderList`, which is never cleared (tiny; check on a long session).
-86. `[auto]` **Release tooling tidy-ups** _(raised 2026-11-23 by 6.2)_:
-  - the zip carries directory entries (no `zip -D`);
-  - `package-itch.mjs --devices` with no value falls back silently;
-  - `capture.mjs --serve --flow` would read `--flow` as the directory;
-  - a media deadline message reports the best frame's simMs rather than the latest;
-  - the clip's deadline throw skips `context.close()`;
-  - `findAbsoluteUrls` misses unquoted or uppercase `src=`.
-  - the `zip failed` branch exits without deleting a possibly partial zip. This is unlikely, because Info-ZIP writes to a temporary file and renames it only on success.
+85. `[auto]` **Perf gate: a heavier scenario and tidier reporting** — **reporting half DONE 2026-11-28** (`chore/85-perf-report`): the report names uncommitted paths, and is written (exit 2, `gateError`) when setup fails, with `noBuild` and `at`. **Still open:** the heavier scenario (it changes what the gate measures, so it is a call about the budget); the `rebake()` renderList growth; a per-run `r.error` of `''` is falsy, so `perfExitCode` would not return 2 (pre-existing, raised by the #85 re-review); and the report is not written for a `--runs` no-match, SIGINT or a missing git. _(raised 2026-11-22 by 6.1)_. The gate samples 12 s after a 3 s warm-up of each map's last wave, which peaks at 3-17 enemies (map 9: 3), so it under-tests crowded late waves; consider `autosend=1` or a longer window. Also: `report.json` should flag a dirty tree, and a build/launch error before the run loop should still write a report. Each `rebake()` adds one entry to Phaser's `Graphics.TargetCamera.renderList`, which is never cleared (tiny; check on a long session).
+86. `[auto]` ~~**Release tooling tidy-ups**~~ **DONE 2026-11-24.** The PR into `visual/integration` (`chore/86-release-tooling`) fixes all seven. Parked minors: an error from `context.close()` in `recordClip`'s finally can mask the real error; the test fakes count `Date.now` calls and detect `boardRect` by the string `'matchMedia'`.
+87. `[review]` ✅ **DONE 2026-12-11 (`chore/87-no-undef-lint`): ESLint 10.16.0 `no-undef` over `scripts/`, enforced by `scripts/lint.test.js` in `npm test`.** _Original:_ **`no-undef` lint over `scripts/`** _(raised 2026-11-24 by #86's final review)_. A variable declared in one function and assigned in another (#86's `recordClip` ReferenceError) passed per-task review and the whole suite. A lint would catch that class of bug for free. This needs a new dev dependency (ESLint), so it's the user's call.
+88. `[auto]` ~~**Map editor pre-existing rough edges**~~ **DONE 2026-11-25** — (a)–(e) fixed, (f) closed (the scene never shuts down); PR `fix/88-editor-rough-edges`. Also fixed the #39c lost-mouse-up guard, which never fired. _Original:_ _(raised 2026-11-25 by the #39c reviews; dev tool only)_. (a) The HUD slot target `6 + map.id` is stale since the difficulty-calibrated slot counts: map 3 reads "12 / 9 MISMATCH". Derive it from the data, or drop it. (b) A right-click during a waypoint drag splices the dragged index, so the next move writes a stale or out-of-range index (appending a point). (c) A pointermove over a HUD rail uses a stale `worldX` (`pointer.camera` undefined); only pointerdown is guarded. (d) `_onPointerUp` ignores which button was released. (e) `?edit=1` is reachable on production builds. (f) The editor's `road_editor@k` texture is never freed on shutdown (bounded: one per k).
+89. `[auto]` ✅ ~~**Tapping the barracks in move mode does not cancel**~~ **DONE 2026-11-26** (`fix/89-move-mode-tap-cancel`): a tap within `TAP_TOWER_RADIUS` of the moving barracks cancels, and the ghost shows the red cancel ring on it first. _(raised 2026-11-25 by the #63 final review)_. Rally mode exits when the player taps the barracks itself (`_rallyTo`), but move mode snaps the tap to the nearest free pad within `REPOSITION_SNAP_RADIUS` (60 px). On the 26 of 139 pads with a neighbour that close (maps 3 and 5-9; the closest pair is 33 px, map 5), a player tapping the barracks to back out moves it to the neighbour. The #63 ghost now shows a green ring there first. Fix: treat a tap within `TAP_TOWER_RADIUS` of the moving barracks as cancel.
+90. `[auto]` ✅ **DONE 2026-12-03 (`chore/90-perf-gpu-gate`)**: before/after `ioreg` median, >= 50% → unmeasurable, exit 2 (see Current Status). _Original:_ **Perf gate: detect GPU contention, not only CPU load** _(raised 2026-11-30 by the #164 perf run)_. `npm run perf` gates on the CPU load average (`maxLoad` 6) and refuses SwiftShader, but cannot see another process saturating the GPU. Another project's Draw Things image job held the M4 GPU at 100% and turned a clean build into 28-52 fps "failures". Check before and during runs: `ioreg -r -d 1 -c IOAccelerator` `Device Utilization %` (and/or Draw Things clients on TCP 7860), and refuse or mark the run unmeasurable like `unmeasurableReason`. Idle desktop GPU reads 0-4%; a Metal capture of our own pushes it to ~25-36%, so sample before launching.
+91. `[auto]` ✅ **DONE 2026-12-04 (`fix/91-story-banner-shutdown`)**: `shutdown()` hides the banner (see Current Status). _Original:_ **A story banner left up survives leaving the level** _(raised 2026-12-03 by the #78 final review; reproduced live on `bbcde1f`)_. `GameScene.shutdown()` never hides `#story-banner`, which sits outside `#hud-layer`. Abandoning a level while a banner is up (and likely a restart or defeat while held) leaves it `.visible` over the world map; on MapSelect the cloned ✕ has no listener, so it can't be dismissed until a new level starts. Fix: `this.storyMgr?.hideBanner()` in `shutdown()` next to the clone loop (`GameScene.js:711`); live-check abandon, restart and defeat on MapSelect.
+92. `[auto]` ✅ **DONE 2026-12-07 (`fix/92-wave-clear-after-defeat`)**: `_checkWaveComplete` returns once `over || won` (see Current Status). _Original:_ **Wave-clear logic runs after a same-frame defeat** _(raised 2026-12-04 by the #91 final review; verified in code, not live)_. When the last enemy of a wave leaks for the last life, `loseLife()` emits `game:defeat` synchronously inside `_updateEnemies` (`GameScene.js` ~1005), but `update()` checks `over` only at its top, so `_checkWaveComplete()` (~900, no guard) still runs that frame: it pays `WAVE_CLEAR_BONUS`, and on a non-final wave with a beat due it holds the countdown and shows the story banner behind the results screen (z 25 under results z 26). Dismissing it calls `countdown.resume()`/`_updateWaveButton()` after the game is over. Fix: `if (this.over || this.won) return;` at the top of `_checkWaveComplete`, matching `_onVictory`'s guard; test with the live-scene harness.
+93. `[auto]` ✅ **DONE 2026-12-07 (`fix/93-overlays-outlive-level`): shutdown hides the wave banner, the boss line and the boss edge pulse (`WaveBanner.hide()`) and removes toasts.** _Original:_ **Boss-frame pulse and toasts can outlive the level** _(raised 2026-12-04 by the #91 final review; low priority, both end on their own)_. `#boss-frame` (z 7, above `#map-select` z 5) keeps its red edge pulse over MapSelect for up to 2.4 s after an Abandon just after a boss wave starts (`WaveBanner` has no teardown; `shutdown` only nulls `_waveBanner`). `.game-toast` (z 30, removed by a 1.5 s `setTimeout`) can sit over MapSelect for up to 1.5 s. Fix: clear both in `shutdown()`.
+94. `[auto]` ✅ **DONE 2026-12-07 (`fix/94-defeat-frame`): the defeat frame stops simulating after the last leak, and the countdown button goes dead behind the results.** _Original:_ **The rest of the defeat frame still runs** _(raised 2026-12-07 by the #92 final review; the countdown part seen live behind "THE LINE FELL")_. After `_updateEnemies` triggers `_onDefeat`, `update()` still runs `_updateTowers`, `_updateProjectiles`/`_dealDamage`, `_updateHero`, soldiers and area effects that frame: each kill calls `economy.earn`, `kills++`, `_updateHUD` and `_coinFx.spawn`, and `_coinFx.update` keeps running after game over, so coins fly to the HUD behind the results and the HUD gold/kills drift from the results chips; hero XP can rise too. `_updateCountdown`/`_renderWaveButton` also run (a live "Send Wave 4" countdown showed behind the defeat screen in the #92 probe). Fix options: return from `update()` when `over` right after `_updateEnemies` (rejected in #92 only for scope), or guard `_killReward` and the countdown. Check the results numbers stay the source of truth.
+95. `[auto]` ✅ **DONE 2026-12-07 (`fix/95-life-lost-flash-outlives-level`): shutdown removes `life-lost-frame` from `#game`.** _Original:_ **The life-lost red flash can outlive the level** _(raised 2026-12-07 by the #93 final review; very low priority)_. `_pulseLifeLost` runs `pulseClass(#game, 'life-lost-frame')`, which animates `#game::after` at z 7 for 450 ms (`index.html` ~207), above `#map-select` (z 5). Nothing clears it at shutdown, so an Abandon within 450 ms of a leak flashes red over MapSelect, and the class stays on `#game`. Fix: `document.getElementById('game')?.classList.remove('life-lost-frame')` beside `this._waveBanner?.hide()` in `shutdown()`, with a shutdown test.
+96. `[auto]` ✅ **DONE 2026-12-13 (`chore/96-lint-src`): `no-undef` over `src/` with per-runtime globals (see Current Status).** _Original:_ **Extend the `no-undef` lint to `src/`** _(raised 2026-12-11 by #87)_. A trial pass over `src/` with `globals.browser` found hits only in test files and test helpers: vitest globals (`expect` 982, `it` 539, `describe` 129, `vi` 110, `beforeEach`/`afterEach`) because `vite.config.js` sets `test.globals: true`, plus `process`/`__dirname` in tests and `src/assets/candidates.js` / `src/scenes/gameSceneHarness.js`. Shipped game code is clean. Add a second config object for `src/**/*.js` with browser globals, plus `globals.vitest` (or the vitest names) for `*.test.js` and the harness, and extend `scripts/lint.test.js` or add a sibling. Also consider linting `vite.config.js` and `eslint.config.js` as Node code.
+97. `[auto]` **Lint the Node-run `src/` modules as Node code** _(raised 2026-12-13 by the #96 final review)_. #96 lints all of `src/` except `src/assets` and `itchPackage.js` with `globals.browser`. But `src/sim/*` and `src/systems/{releaseMedia,stripVendored,thirdPartyNotices,perfVerdict,deviceFlow}.js` run only in Node, and 51 `src/` modules (much of `src/data`) are imported directly by `scripts/*.mjs`, so they run in both. A `window`/`localStorage` added to `src/sim/simulate.js` passes lint and the jsdom tests, then crashes `npm run balance`: the #86 class in reverse. Preferred: a test that derives the transitive `src/` import set of `scripts/` and lints it with `globals['shared-node-browser']` (Node-only files with `globals.node`), rather than a hand list. Cheap fallback: add `src/sim/**/*.js` to `SRC_NODE`. Today all 51 direct imports lint clean as Node (the reviewer confirmed a planted `window` was flagged).
 
 ## Completed
 <!-- Tags below are retrospective/illustrative — runner skips done items regardless. -->

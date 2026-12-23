@@ -6,9 +6,13 @@
 //   npm run capture -- [--maps 0,3,5,9] [--wave N] [--seconds 6]
 //                      [--build "archer@0:3,mage@4:4b"] [--hero rael]
 //                      [--devices desktop,desktop1440,desktop1080,iphone,pixel,ipad] [--video [secs]]
-//                      [--no-build] [--screens | --flow]
+//                      [--no-build] [--screens | --flow] [--software-gl]
 //
 //   npm run matrix -- [--devices iphone] [--no-build]     (= capture.mjs --flow)
+//
+// Chromium runs on the Metal GPU on macOS (GPU_ARGS), so phones render at their real k without
+// SwiftShader's 2-3x frame cost (#79). --software-gl keeps Chromium's default software GL. The
+// renderer in use prints as the first `GL:` line.
 //
 // --screens shoots the non-gameplay screens instead (title, first-run story, world
 // map, in-game, tower ring, build radial, defeat and victory results, post-win arrival) into
@@ -40,7 +44,7 @@ import { build, preview } from 'vite';
 import { chromium, devices } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
 import { startStaticServer } from './staticServer.mjs';
-import { captureUrl, watchProblems, shootBusiestFrame, contextOptions } from './captureCore.mjs';
+import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem, launchOptions, gpuFallbackWarning, rendererOf } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { TOWER_DEFS } from '../src/data/towers.js';
@@ -62,13 +66,13 @@ import { TITLE } from '../src/data/title.js';
 import { ARRIVAL } from '../src/data/worldMap.js';
 import { RESULTS, RESULTS_COPY, STAR_RULE } from '../src/data/results.js';
 import { CARD_COPY } from '../src/data/campaign.js';
-import { resultsProblems } from '../src/systems/resultsLayout.js';
+import { resultsProblems, tallCompositionProblems } from '../src/systems/resultsLayout.js';
 import { longestResultLine } from '../src/systems/resultsModel.js';
 import { resultsTimeline } from '../src/systems/resultsTimeline.js';
 import { mergeRecord } from '../src/systems/runRecord.js';
 import { formatDuration } from '../src/utils/display.js';
-import { stepsFor, shotName, worldToPagePoint, flowExpectations, summarizeFlow, freePad, padWorldPoint, buildStates, pickPads } from '../src/systems/deviceFlow.js';
-import { expectedTowerLook, footprintClash } from '../src/systems/tierLookMath.js';
+import { stepsFor, shotName, worldToPagePoint, flowExpectations, summarizeFlow, freePad, padWorldPoint, buildStates, pickPads, clearPads } from '../src/systems/deviceFlow.js';
+import { expectedTowerLook, towerFootprints } from '../src/systems/tierLookMath.js';
 import { resolveSpriteKey, tierVariant, variantTextureKey } from '../src/systems/spriteKeys.js';
 import { meanHue, hueDistance, rgbToHue } from '../src/systems/colorMatrix.js';
 import { TIER_SCALE, SOLDIER_4A_HUE } from '../src/data/tierLooks.js';
@@ -127,6 +131,8 @@ const STORY_TARGETS = ['#story-dialog-skip', '#story-dialog-next'];
 const STORY_CAPTION = '#story-dialog .sd-caption';
 // The overlay sets data-phase in its click handler, so a working tap shows within this.
 const FINISH_BOUND_MS = 250;
+// Bounds the wait on rs-fade so a fade that never ends fails the probe instead of hanging it.
+const FADE_HANG_MS = 5_000;
 const LONGEST = longestPanel(STORY_SEQUENCES);
 const VETH_SEQUENCE = 'epilogue_asteroid_belt';
 const VETH_INDEX = STORY_SEQUENCES[VETH_SEQUENCE].panels.findIndex(p => p.speaker === 'veth');
@@ -179,7 +185,7 @@ const REPLAY_RUN = { lives: MAPS[0].startLives, timeMs: 500_000 };
 
 function parseArgs(argv) {
   const opts = { maps: [0, 3, 5, 9], wave: null, seconds: 6, build: null, hero: null,
-    devices: null, video: 0, rebuild: true, screens: false, flow: false, serve: null, basePath: null };
+    devices: null, video: 0, rebuild: true, screens: false, flow: false, serve: null, basePath: null, softwareGl: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -192,9 +198,11 @@ function parseArgs(argv) {
     else if (a === '--no-build') opts.rebuild = false;
     else if (a === '--screens')  opts.screens = true;
     else if (a === '--flow')     opts.flow = true;
+    else if (a === '--software-gl') opts.softwareGl = true;
     else if (a === '--serve' || a === '--base-path') {
       const v = next();
-      if (!v) throw new Error(`${a} needs a value`);
+      // A following flag is not a value: `--serve --no-build` must not take "--no-build" as the directory.
+      if (!v || v.startsWith('--')) throw new Error(`${a} needs a value`);
       opts[a === '--serve' ? 'serve' : 'basePath'] = v;
     }
     else if (a === '--video') {
@@ -557,6 +565,7 @@ async function captureScreens(browser, base, deviceName, opts) {
     await resultsSettled(page);
     files.push(await shoot(page, join(dir, '05-defeat.png')));
     layout.push(await resultsAudit(page, deviceName, 'defeat'));
+    if (TALL_RESULTS_DEVICES.has(deviceName)) layout.push(await tallCompositionAudit(page, deviceName, 'defeat'));
     problems.push(...p2);
   } finally {
     await context.close();
@@ -1028,15 +1037,23 @@ async function reducedMotionResults(page, base, deviceName) {
   if (open.anims.join() !== 'rs-fade') throw new Error(`results opened running [${open.anims.join(', ')}] with motion off, expected only the root rs-fade`);
   const gapMs = clicks[0] - open.t;
   if (!(gapMs < RESULTS.actGuardMs)) throw new Error(`the tap landed ${Math.round(gapMs)} ms after open; the harness was too slow to land it inside the act guard`);
-  await page.waitForTimeout(RESULTS.fadeMs + 100);
-  const left = await page.evaluate(() => document.querySelector('#results').getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name));
-  if (left.length) throw new Error(`results still running [${left.join(', ')}] ${RESULTS.fadeMs + 100} ms after open with motion off`);
+  const leftAfter = await page.evaluate(async hangMs => {
+    const root = document.querySelector('#results');
+    const fade = root.getAnimations().find(a => a.animationName === 'rs-fade');
+    let timer;
+    // A cancelled fade rejects; the visibility check below catches a hidden screen.
+    if (fade) await Promise.race([fade.finished.catch(() => {}), new Promise(r => { timer = setTimeout(r, hangMs); })]);
+    clearTimeout(timer);
+    return root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name);
+  }, FADE_HANG_MS);
+  const fadeProblem = motionOffFadeProblem({ fadeMs: RESULTS.fadeMs, fade: { duration: open.fadeDuration }, leftAfter });
+  if (fadeProblem) throw new Error(fadeProblem);
   if (!(await visible(page, '#results')) || await visible(page, '#map-select')) throw new Error('a tap inside the act guard left the results with motion off');
 }
 
 // Logs #results' open/close and phase changes, and every click, on the page clock, so
 // a run can tell a tap-finish from the natural end without racing the reveal. The
-// open entry also lists what is animating on that first frame.
+// open entry also lists what is animating on that first frame and the root rs-fade's length.
 const watchResults = page => page.evaluate(() => {
   const root = document.querySelector('#results');
   window.__results = [];
@@ -1044,6 +1061,7 @@ const watchResults = page => page.evaluate(() => {
   new MutationObserver(() => window.__results.push({
     t: performance.now(), hidden: root.hidden, phase: root.dataset.phase ?? null,
     anims: root.hidden ? [] : root.getAnimations({ subtree: true }).map(a => a.animationName ?? a.constructor.name),
+    fadeDuration: root.hidden ? null : root.getAnimations().find(a => a.animationName === 'rs-fade')?.effect.getTiming().duration ?? null,
   })).observe(root, { attributes: true, attributeFilter: ['hidden', 'data-phase'] });
   document.addEventListener('click', () => window.__clicks.push(performance.now()), true);
 });
@@ -1081,16 +1099,20 @@ const TALL_RESULTS_DEVICES = new Set(['desktop1440']);
 async function tallCompositionAudit(page, deviceName, label) {
   const m = await page.evaluate(() => {
     const centre = r => r.left + r.width / 2;
-    const stage = document.querySelector('#results .rs-stage').getBoundingClientRect();
+    const q = sel => document.querySelector(sel);
+    const stage = q('#results .rs-stage').getBoundingClientRect();
+    const stars = q('#results-stars');
+    const chips = [...document.querySelectorAll('#results .rs-chip')].filter(el => el.checkVisibility()).map(el => el.getBoundingClientRect());
     return {
-      actionsColumn: getComputedStyle(document.querySelector('#results-actions')).gridColumnStart,
-      starsOffset: Math.round(centre(document.querySelector('#results-stars').getBoundingClientRect()) - centre(stage)),
+      result: q('#results').dataset.result,
+      actionsColumn: getComputedStyle(q('#results-actions')).gridColumnStart,
+      starsOffset: stars?.checkVisibility() ? Math.round(centre(stars.getBoundingClientRect()) - centre(stage)) : null,
+      chipsOffset: chips.length
+        ? Math.round((Math.min(...chips.map(r => r.left)) + Math.max(...chips.map(r => r.right))) / 2 - centre(stage))
+        : null,
     };
   });
-  const problems = [];
-  if (m.actionsColumn === '2') problems.push('results: the actions sit in their own column (short tier), expected the tall stack');
-  if (Math.abs(m.starsOffset) > 2) problems.push(`results: the stars row is ${m.starsOffset} px off the stage centre, expected centred under the banner`);
-  return { device: deviceName, label: `${label}-composition`, problems };
+  return { device: deviceName, label: `${label}-composition`, problems: tallCompositionProblems(m) };
 }
 
 // The finished results screen as painted, judged by resultsProblems (spec 8.4). The
@@ -1494,7 +1516,7 @@ function rallyPlan() {
         && dist(px) > TAP_TOWER_RADIUS && Math.abs(pm.getNearestPathProgress(q.x, q.y) - (p0 + px / total)) * total < RALLY_SNAP_PX;
     });
     if (!usable) continue;
-    return { pad, centre, ghost: at(points.ghost), out: at(points.out), march: at(marchPx), marchArcPx: Math.abs(marchPx) };
+    return { pad, centre, ghost: at(points.ghost), out: at(points.out), march: at(marchPx), marchArcPx: Math.abs(marchPx), totalPx: total };
   }
   throw new Error(`map ${RALLY_MAP}: no pad whose barracks ring covers road on both sides of its rally point`);
 }
@@ -1556,9 +1578,28 @@ function captureRally(browser, base, deviceName, dir) {
 
     // (d) A valid tap at the far end of the ring: the squad walks, it doesn't teleport.
     const [before] = await page.evaluate(() => window.__capture.rally);
+    await page.evaluate(() => {
+      // Both ends of the march, sampled every frame in the page: a Node-side poll would
+      // start late after the tap's and the mid-walk screenshot's round trips.
+      const rec = window.__marchRec = { startSim: null, endSim: null, maxFrameMs: 0 };
+      let last = window.__capture.simMs;
+      const tick = () => {
+        const sim = window.__capture.simMs;
+        const marching = window.__capture.rally[0]?.marching === true;
+        if (rec.startSim === null) { if (marching) rec.startSim = sim; }
+        else {
+          rec.maxFrameMs = Math.max(rec.maxFrameMs, sim - last);
+          if (!marching) { rec.endSim = sim; return; }
+        }
+        last = sim;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await tapGamePoint(page, deviceName, plan.march.x, plan.march.y);
     await untilGameTime(page, () => window.__capture.rally[0]?.marching === true, null,
       { gameMs: 0, label: '(d) the squad never marched after a valid rally tap' });
+    // These budgets only bound a hang; the march's speed is checked in (e).
     const walkMs = (plan.marchArcPx / SOLDIER_MARCH.speed) * 1000;
     // Mid-walk for the shot, so the route, the flag and the moving squad all show.
     await untilGameTime(page, from => {
@@ -1574,6 +1615,10 @@ function captureRally(browser, base, deviceName, dir) {
     }, null, { gameMs: walkMs, label: '(e) the squad never arrived at the flag' });
     const off = done.soldiers.filter(s => s.dead || s.progress !== done.target);
     if (off.length) throw new Error(`(e) ${off.length} soldier(s) off the flag at ${done.target}: ${JSON.stringify(off)}`);
+    const arcPx = Math.abs(done.target - before.target) * plan.totalPx;
+    const rec = await (await page.waitForFunction(() => window.__marchRec.endSim !== null && window.__marchRec, null, { timeout: 5_000 })).jsonValue();
+    const problem = marchTimeProblem({ elapsedMs: rec.endSim - rec.startSim, arcPx, speed: SOLDIER_MARCH.speed, toleranceMs: 2 * rec.maxFrameMs });
+    if (problem) throw new Error(`(e) ${problem}`);
     await expectVisible(page, '#cancel-btn', false, 0);
   });
 }
@@ -1591,18 +1636,13 @@ const TIER_CROP = { halfW: 44, up: 92, down: 64 };
 const hexHue = hex => rgbToHue(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
 
 // Pads are taken most-central first (clear of the rails on every device) and kept
-// only when no tower pairing at the T4 scale stacks contact shadows with a kept pad.
-// Every batch reuses the same 10 pads.
+// only when no pairing of any tower tier's footprint at the T4 scale stacks contact
+// shadows with a kept pad. Every batch reuses the same 10 pads.
 function tierLooksPlan() {
   const map = MAPS[TIER_LOOKS_MAP];
   const kinds = SPRITE_MANIFEST.filter(e => e.category === 'tower');
   const s = TIER_SCALE.tower.t4a;
-  const at = (pad, k) => ({ ...padWorldPoint(map, pad), footY: k.ground.footY, width: k.ground.width });
-  const clash = (p, q) => kinds.some(ka => kinds.some(kb => footprintClash(at(p, ka), at(q, kb), s)));
-  const pads = [];
-  for (const pad of pickPads(map, map.towerSlots.length)) {
-    if (!pads.some(p => clash(p, pad))) pads.push(pad);
-  }
+  const pads = clearPads(map, kinds.flatMap(towerFootprints), s);
   const need = 2 * TIER_LOOKS_TIERS.length;
   if (pads.length < need) throw new Error(`map ${TIER_LOOKS_MAP}: only ${pads.length} pads clear of each other at scale ${s}, need ${need}`);
   return TIER_LOOKS_BATCHES.map(types => {
@@ -1785,6 +1825,7 @@ function captureRetry(browser, base, deviceName) {
     });
     await page.waitForTimeout(RESULTS.actGuardMs + 100);
     await tap(page, deviceName, '#results-retry');
+    const retryAt = Date.now();
     await expectVisible(page, '#results', false);
     await expectText(page, '#wave-btn', '▶ Send Wave 1');
     await expectText(page, '#stat-lives', map.startLives, 1_000);
@@ -1794,6 +1835,11 @@ function captureRetry(browser, base, deviceName) {
     if (await visible(page, '#story-dialog')) throw new Error('the briefing played on the retried level (seeded as seen)');
     const focus = await page.evaluate(() => ({ id: document.activeElement?.id || document.activeElement?.tagName, ring: !!document.activeElement?.matches(':focus-visible') }));
     console.log(`  focus ${deviceName} retry: ${focus.id} :focus-visible=${focus.ring}`);
+    // The RETRY press armed a gesture tail (gestureTail.js) that swallows taps for
+    // RESULTS.actGuardMs, so a double tap can't reach the new level. On the GPU the
+    // level is up well inside it (#79), so wait it out before the first real tap.
+    const tail = RESULTS.actGuardMs + 100 - (Date.now() - retryAt);
+    if (tail > 0) await page.waitForTimeout(tail);
     await tap(page, deviceName, '#wave-btn');
     await expectText(page, '#stat-wave', `1/${map.waveCount}`);
   });
@@ -2481,9 +2527,14 @@ async function main() {
     base = `http://localhost:${PORT}`;
     closeServer = () => new Promise(res => server.httpServer.close(res));
   }
-  const browser = await chromium.launch();
+  const launch = launchOptions({ platform: process.platform, softwareGl: opts.softwareGl });
+  const browser = await chromium.launch(launch);
   const results = [];
   try {
+    const renderer = await rendererOf(browser);
+    console.log(`GL: ${renderer}`);
+    const warn = gpuFallbackWarning(renderer, Boolean(launch.args));
+    if (warn) console.log(warn);
     for (const deviceName of opts.devices) {
       if (opts.flow) {
         results.push(await captureFlow(browser, base, deviceName, exp));

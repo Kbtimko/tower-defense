@@ -19,6 +19,8 @@ import { TOWER_DEFS, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { CANVAS_WIDTH, RAIL_WIDTH, WORLD_WIDTH, WORLD_HEIGHT } from '../data/layout.js';
 import { CONFIRM_WINDOW_MS, PEEK_LINGER_MS } from '../data/input.js';
+import { WaveCountdown } from '../systems/waveCountdown.js';
+import { TARGET_MODES, DEFAULT_TARGET_MODE } from '../data/targeting.js';
 
 const html = readFileSync(join(__dirname, '..', '..', 'index.html'), 'utf8');
 const shipped = new DOMParser().parseFromString(html, 'text/html').getElementById('radial');
@@ -67,7 +69,7 @@ function fakeTower(type, { x, y, def, zoneIndex, modifiers }) {
   const dm = modifiers.towerDamageMult ?? 1;
   const rm = modifiers.towerRangeMult ?? 1;
   const t = {
-    type, x, y, zoneIndex, def, level: 1, branch: null, fireRate: def.fireRate, pierce: def.pierce,
+    type, x, y, zoneIndex, def, level: 1, branch: null, targetMode: DEFAULT_TARGET_MODE, fireRate: def.fireRate, pierce: def.pierce,
     damage: Math.round(def.damage * dm), range: Math.round(def.range * rm), _damageMult: dm, _rangeMult: rm,
     showRange: vi.fn(), hideRange: vi.fn(), destroy: vi.fn(), startPop: vi.fn(),
     spawnSoldiers: vi.fn(), _rebuildSoldiers: vi.fn(),
@@ -98,6 +100,7 @@ const ZONES = () => [
 
 function makeScene({ gold = 500, mapId = TIER2_MAP, mods = {} } = {}) {
   const scene = Object.create(GameScene.prototype);
+  scene._countdown = new WaveCountdown();
   const events = new SceneEmitter();
   const zones = ZONES();
   const economy = new EconomyManager(gold, 20, events);
@@ -108,7 +111,7 @@ function makeScene({ gold = 500, mapId = TIER2_MAP, mods = {} } = {}) {
     _towerRangeMult: mods.towerRangeMult ?? 1, _towerCostMult: mods.towerCostMult ?? 1,
     economy,
     placementManager: new TowerPlacementManager(zones, economy, (type, s, opts) => fakeTower(type, opts), mods),
-    waveMgr: { currentWave: 0 },
+    waveMgr: { currentWave: 0, waves: [] },
     pathMgr: { isOnPath: () => true, getNearestPathProgress: () => 0.5, getPathPoints: () => [] },
     hero: {
       dead: false, level: 5, _timers: { w: 0 }, moveToProgress: vi.fn(),
@@ -543,6 +546,75 @@ describe('GameScene radial wiring', () => {
       s._onTap(t.x, t.y);
       $item('upgrade').focus();
       expect(s._previewGfx.strokeCircle).toHaveBeenLastCalledWith(t.x, t.y, TOWER_DEFS.archer.tier2.range);
+    });
+  });
+
+  describe('target mode (#100)', () => {
+    const tip = () => document.getElementById('tower-tooltip');
+    const caption = () => $item('target').querySelector('.radial-label').textContent;
+    const touchTap = (el) => {
+      el.dispatchEvent(ptr('pointerdown', 'touch'));
+      el.dispatchEvent(ptr('pointerup', 'touch'));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    };
+    const [first, second] = TARGET_MODES;
+    function ringOn(type = 'archer') {
+      const s = makeScene({ gold: 500 });
+      const t = buildAt(s, 0, type);
+      s._onTap(t.x, t.y);
+      return { s, t };
+    }
+
+    it('each click steps the mode, keeps the ring open, spends nothing and wraps to the start', () => {
+      const { s, t } = ringOn();
+      const gold = s.economy.gold;
+      expect(caption()).toBe(first.label);
+      for (let i = 1; i <= TARGET_MODES.length; i++) {
+        const want = TARGET_MODES[i % TARGET_MODES.length];
+        clickItem($item('target'));
+        expect(t.targetMode).toBe(want.id);
+        expect(caption()).toBe(want.label);
+        expect(isOpen()).toBe(true);
+        expect(s.selectedTower).toBe(t);
+      }
+      expect(s.economy.gold).toBe(gold);
+    });
+
+    it('one touch tap steps it, and the peek shows the new mode before it lingers out', () => {
+      const { t } = ringOn();
+      touchTap($item('target'));
+      expect(t.targetMode).toBe(second.id);
+      expect($item('target').classList.contains('confirming')).toBe(false);
+      expect(tip().style.display).toBe('block');
+      expect(tip().textContent).toContain(`Target: ${second.label}`);
+      expect(tip().textContent).toContain(second.hint);
+      expect(tip().textContent).not.toContain(first.hint);
+      vi.advanceTimersByTime(PEEK_LINGER_MS);
+      expect(tip().style.display).toBe('none');
+    });
+
+    it('a hover peek follows the mouse click', () => {
+      ringOn();
+      $item('target').dispatchEvent(ptr('pointerenter', 'mouse'));
+      expect(tip().textContent).toContain(`Target: ${first.label}`);
+      clickItem($item('target'));
+      expect(tip().textContent).toContain(`Target: ${second.label}`);
+      expect(tip().textContent).toContain(second.hint);
+    });
+
+    it('keyboard activation keeps focus on the item, updates its peek and draws no range', () => {
+      const { s } = ringOn();
+      s._previewGfx.strokeCircle.mockClear();
+      $item('target').focus();
+      $item('target').click();
+      expect(document.activeElement).toBe($item('target'));
+      expect(tip().textContent).toContain(`Target: ${second.label}`);
+      expect(s._previewGfx.strokeCircle).not.toHaveBeenCalled();
+    });
+
+    it('a barracks ring has no target item', () => {
+      ringOn('barracks');
+      expect($item('target')).toBeNull();
     });
   });
 

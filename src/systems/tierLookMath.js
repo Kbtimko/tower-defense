@@ -76,6 +76,11 @@ export function ellipseDashes({ cx = 0, cy = 0, rx, ry, dashes, duty, phase, seg
   return out;
 }
 
+// Every tier's art plants a different foot, so a pad must clear each of them.
+export function towerFootprints(entry) {
+  return [entry.ground, ...Object.values(entry.variants ?? {}).map((v) => v.ground)];
+}
+
 // Pad-fit guards (R25): two towers on neighbouring pads must not stack their
 // contact shadows (at the map's cap scale) or their T4 rings (at peak breath).
 export function footprintClash(a, b, s) {

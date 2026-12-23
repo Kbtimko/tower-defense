@@ -7,6 +7,7 @@ import { appendArmourRows } from '../ui/armourRows.js';
 import { TOWER_DEFS } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { unlockMapNumber } from './radialItems.js';
+import { TARGET_MODES } from '../data/targeting.js';
 
 const tower = (over) => ({ level: 1, branch: null, range: 120, fireRate: 1, ...over });
 const armourText = (rows) => {
@@ -83,9 +84,16 @@ describe('describeTowerDetail — header, stats and matchups', () => {
     expect(d.level).toBe('Level: 4/4');
   });
 
-  it('lists damage, range and fire rate for a firing tower', () => {
+  it('lists damage, range, fire rate and target mode for a firing tower', () => {
     const d = describeTowerDetail(tower({ type: 'archer', damage: 25, range: 135, fireRate: 1 }));
-    expect(d.stats).toEqual(['Damage: 25', 'Range: 135', 'Fire rate: 100%']);
+    expect(d.stats).toEqual(['Damage: 25', 'Range: 135', 'Fire rate: 100%', 'Targets: First']);
+  });
+
+  it('names the mode the tower is set to', () => {
+    for (const { id, label } of TARGET_MODES) {
+      expect(describeTowerDetail(tower({ type: 'archer', damage: 25, targetMode: id })).stats)
+        .toContain(`Targets: ${label}`);
+    }
   });
 
   it('lists soldier stats for a barracks', () => {

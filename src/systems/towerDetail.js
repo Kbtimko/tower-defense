@@ -6,6 +6,7 @@ import { describeMatchups, TIER4_OVERRIDES } from '../data/weaknessMatrix.js';
 import { describeTowerArmour } from './armourLegibility.js';
 import { shortEnemyName } from './entityDescriptors.js';
 import { unlockMapNumber } from './radialItems.js';
+import { targetMode } from '../data/targeting.js';
 
 // Reads the live tower (not a type/tier lookup): the placed entity already
 // carries tier upgrades, meta multipliers and tier-4 overrides such as pierce.
@@ -67,6 +68,7 @@ function firingLines(tower) {
     `Damage: ${tower.damage}`,
     `Range: ${tower.range}`,
     `Fire rate: ${(tower.fireRate * 100).toFixed(0)}%`,
+    `Targets: ${targetMode(tower.targetMode).label}`,
   ];
 }
 

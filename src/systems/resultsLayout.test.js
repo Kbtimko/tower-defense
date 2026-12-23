@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resultsProblems, bannerLowerEdge } from './resultsLayout.js';
+import { resultsProblems, bannerLowerEdge, tallCompositionProblems } from './resultsLayout.js';
 
 const R = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
 
@@ -115,5 +115,53 @@ describe('resultsProblems', () => {
   it('flags a font under 11px', () => {
     expect(resultsProblems(fixture({ fonts: [{ name: 'chip', px: 10 }] })).join()).toMatch(/chip font-size 10px < 11px/);
     expect(resultsProblems(fixture({ fonts: [{ name: 'chip', px: 11 }] }))).toEqual([]);
+  });
+});
+
+describe('tallCompositionProblems', () => {
+  const tall = (over = {}) => ({ result: 'victory', actionsColumn: 'actions', starsOffset: 0, chipsOffset: 0, ...over });
+
+  it('passes a centred tall victory, and ±2 px either side (inclusive)', () => {
+    expect(tallCompositionProblems(tall())).toEqual([]);
+    expect(tallCompositionProblems(tall({ starsOffset: 2, chipsOffset: -2 }))).toEqual([]);
+  });
+
+  it('passes a centred tall defeat without stars', () => {
+    expect(tallCompositionProblems(tall({ result: 'defeat', starsOffset: null }))).toEqual([]);
+  });
+
+  it('ignores the stars offset on a defeat, whatever it measures', () => {
+    expect(tallCompositionProblems(tall({ result: 'defeat', starsOffset: 40 }))).toEqual([]);
+  });
+
+  it('flags a chip row 3 px off (just past the tolerance)', () => {
+    const p = tallCompositionProblems(tall({ chipsOffset: 3 }));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/chip row is 3 px off/);
+  });
+
+  it('flags the short tier on either result', () => {
+    for (const result of ['victory', 'defeat']) {
+      const p = tallCompositionProblems(tall({ result, actionsColumn: '2' }));
+      expect(p, result).toHaveLength(1);
+      expect(p[0], result).toMatch(/own column/);
+    }
+  });
+
+  it('flags victory stars that are missing or off-centre', () => {
+    expect(tallCompositionProblems(tall({ starsOffset: null }))).toEqual(['results: the stars row is missing']);
+    const p = tallCompositionProblems(tall({ starsOffset: 3 }));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/stars row is 3 px off/);
+  });
+
+  it('flags a chip row that is missing or off-centre, on either result', () => {
+    for (const result of ['victory', 'defeat']) {
+      const extra = result === 'defeat' ? { starsOffset: null } : {};
+      expect(tallCompositionProblems(tall({ result, ...extra, chipsOffset: null })), result).toEqual(['results: the chip row is missing']);
+      const p = tallCompositionProblems(tall({ result, ...extra, chipsOffset: -7 }));
+      expect(p, result).toHaveLength(1);
+      expect(p[0], result).toMatch(/chip row is -7 px off/);
+    }
   });
 });

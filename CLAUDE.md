@@ -28,6 +28,7 @@ Read `.claude/notes.md` first — it has current state, blockers, and the priori
 | Preview build | `npm run preview` |
 | Run tests | `npm run test` (`vitest run`) |
 | Watch tests | `npm run test:watch` |
+| Lint | `npm run lint` (`no-undef` over `scripts/` and `src/`) |
 
 ## Source layout (`src/`)
 

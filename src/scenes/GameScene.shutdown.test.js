@@ -301,3 +301,98 @@ describe('GameScene.shutdown input model', () => {
     expect(scene._inputCtl).toBeNull();
   });
 });
+
+describe('GameScene.shutdown story banner (#91)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    loadShippedDOM();
+  });
+  const banner = () => document.getElementById('story-banner');
+  const showHeldBanner = (scene) => {
+    scene._countdown.hold();
+    scene._showDueBanners(scene.storyMgr.getDuePanels('outpost_sigma', 10, new Set()));
+  };
+
+  it('leaving the level with a banner up hides it and makes it inert', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showHeldBanner(scene);
+    expect(banner().classList.contains('visible')).toBe(true);
+    scene.events.emit('shutdown');
+    expect(banner().classList.contains('visible')).toBe(false);
+    expect(banner().hasAttribute('inert')).toBe(true);
+  });
+
+  it('a RETRY with a banner up starts the new level with no banner', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showHeldBanner(scene);
+    scene._retry();
+    expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+    expect(banner().classList.contains('visible')).toBe(false);
+  });
+});
+
+describe('GameScene.shutdown wave banner and toasts (#93)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    loadShippedDOM();
+  });
+  const frameUp = () => document.getElementById('boss-frame').classList.contains('show');
+  const toasts = () => document.querySelectorAll('#game .game-toast').length;
+  const showBossAndToast = (scene) => {
+    scene._waveBanner.show({ waveNum: 5, waveCount: 10, bossType: 'titan' });
+    scene._toast('Not enough gold!');
+  };
+
+  it('leaving the level clears the boss pulse, both banner lines and the toast', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showBossAndToast(scene);
+    expect(frameUp()).toBe(true);
+    expect(toasts()).toBe(1);
+    scene.events.emit('shutdown');
+    expect(frameUp()).toBe(false);
+    expect(document.getElementById('wave-banner').classList.contains('show')).toBe(false);
+    expect(document.getElementById('wave-banner-boss').classList.contains('show')).toBe(false);
+    expect(toasts()).toBe(0);
+  });
+
+  it('a RETRY starts the new level with neither', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    showBossAndToast(scene);
+    scene._retry();
+    expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+    expect(frameUp()).toBe(false);
+    expect(toasts()).toBe(0);
+  });
+});
+
+describe('GameScene.shutdown life-lost frame (#95)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    loadShippedDOM();
+  });
+  const flashing = () => document.getElementById('game').classList.contains('life-lost-frame');
+
+  it('leaving the level stops the red frame flash', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    scene._pulseLifeLost();
+    expect(flashing()).toBe(true);
+    scene.events.emit('shutdown');
+    expect(flashing()).toBe(false);
+  });
+
+  it('a RETRY starts without the flash, and the next leak still flashes', () => {
+    const scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    scene._pulseLifeLost();
+    scene._retry();
+    expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+    expect(flashing()).toBe(false);
+    scene._pulseLifeLost();
+    expect(flashing()).toBe(true);
+  });
+});

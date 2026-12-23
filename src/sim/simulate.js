@@ -50,6 +50,7 @@ import { WaveManager } from '../systems/WaveManager.js';
 import { TOWER_DEFS, TOWER_SLOW_DURATION } from '../data/towers.js';
 import { computeDamage } from '../systems/damage.js';
 import { T4_EFFECT_KEYS, shotTargets, resolveHit, isBossType } from '../systems/towerShot.js';
+import { compareTargets, pickTarget } from '../systems/targeting.js';
 import { pointAtProgress } from '../systems/pathGeometry.js';
 import { HEROES } from '../data/heroes.js';
 import { heroSource, soldierSource } from '../data/sourceBuilders.js';
@@ -395,21 +396,19 @@ export function simulateMap({
     }
     enemies = enemies.filter(e => !e.dead);
 
-    // Towers fire at the furthest-along enemy in range (GameScene._updateTowers)
+    // Towers fire by their targeting mode, furthest along unless one is set
+    // (GameScene._updateTowers)
     for (const t of towers) {
       if (!t.fireRate) continue;
       t.cooldown = Math.max(0, t.cooldown - dt);
       if (t.cooldown > 0) continue;
-      let best = null, bestProg = -1;
       const inRange = [];
       for (const e of enemies) {
-        if (Math.hypot(e.x - t.x, e.y - t.y) <= t.range) {
-          inRange.push(e);
-          if (e.waypointIndex > bestProg) { best = e; bestProg = e.waypointIndex; }
-        }
+        if (Math.hypot(e.x - t.x, e.y - t.y) <= t.range) inRange.push(e);
       }
+      const best = pickTarget(t.targetMode, t, inRange);
       if (best) {
-        for (const target of shotTargets(t.shots, best, inRange)) {
+        for (const target of shotTargets(t.shots, best, inRange, compareTargets(t.targetMode, t))) {
           projectiles.push({
             x: t.x, y: t.y, target, targetX: target.x, targetY: target.y,
             damage: t.damage, splashRadius: t.splashRadius, pierce: t.pierce,

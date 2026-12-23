@@ -6,6 +6,7 @@ import { MAPS } from '../data/maps.js';
 import { sellRefund } from '../data/towers.js';
 import { unlockMapNumber } from './radialItems.js';
 import { radialMetrics, layoutRadial } from './radialLayout.js';
+import { footprintClash } from './tierLookMath.js';
 
 // Pure logic for the Playwright device-matrix harness (scripts/capture.mjs).
 // Kept free of Playwright/Phaser so expectations derive from the data tables
@@ -61,6 +62,20 @@ function padsByCentrality(map) {
 
 export function pickPads(map, n) {
   return padsByCentrality(map).slice(0, n);
+}
+
+// Greedy, most central first: a pad is kept only when no footprint placed on it
+// clashes with a footprint on any kept pad. Every footprint must be checked, or a
+// wider tier's foot could stack on a neighbour the base footprint clears.
+export function clearPads(map, footprints, s) {
+  if (footprints.length === 0) throw new Error('clearPads: no footprints');
+  const at = (pad, fp) => ({ ...padWorldPoint(map, pad), footY: fp.footY, width: fp.width });
+  const clash = (p, q) => footprints.some((fa) => footprints.some((fb) => footprintClash(at(p, fa), at(q, fb), s)));
+  const kept = [];
+  for (const pad of pickPads(map, map.towerSlots.length)) {
+    if (!kept.some((p) => clash(p, pad))) kept.push(pad);
+  }
+  return kept;
 }
 
 export function pickPad(map) {

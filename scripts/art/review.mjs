@@ -1,7 +1,7 @@
 // `npm run art:review -- <batch> [--cache dir]`: writes the candidate review page
 // to <cache>/review/<batch>/index.html and prints its file:// URL.
 // buildReview is importable (Task 11's end-to-end test) and never exits.
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
@@ -11,6 +11,7 @@ import { requiredAssets } from '../../src/assets/assetManifest.js';
 import { getSpriteConfig } from '../../src/data/sprites.js';
 import { renderReviewPage } from '../../src/assets/reviewPage.js';
 import { loadFacing, loadPromptSources, readMetas } from './runJob.mjs';
+import { readJson } from './readJson.mjs';
 
 const PAD_SIZE = { width: 240, height: 160 };
 const BACKDROP = 'public/assets/backgrounds/map_0_outpost_sigma.webp';
@@ -59,7 +60,7 @@ export function pageUrl(fromDir, abs) {
 export async function buildReview({ repoRoot, batch, cache }) {
   const jobPath = join(repoRoot, 'scripts/art/jobs', `${batch}.json`);
   if (!existsSync(jobPath)) throw new Error(`No job file at ${jobPath}`);
-  const { job, errors } = resolveJob(JSON.parse(readFileSync(jobPath, 'utf8')),
+  const { job, errors } = resolveJob(readJson(jobPath),
     loadPromptSources(repoRoot), { facing: loadFacing(repoRoot), batchName: batch });
   if (errors.length) throw new Error(`Job "${batch}" is invalid: ${errors.join('; ')}`);
 

@@ -203,6 +203,40 @@ describe('runJob --fake / --dry-run / resume / reroll', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  it('names a corrupt job file and writes nothing', async () => {
+    const root = makeRepo({});
+    const jobPath = join(root, 'scripts/art/jobs/t.json');
+    writeFileSync(jobPath, '{ "batch": "t", "assets": [ }');
+    const logs = [];
+    expect(await run(root, { fake: true, log: m => logs.push(m) })).toBe(1);
+    expect(logs.join('\n')).toContain(`${jobPath} is not valid JSON: `);
+    expect(existsSync(join(root, 'cache'))).toBe(false);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('names a corrupt facing.json and writes nothing', async () => {
+    const root = makeRepo({});
+    const facingPath = join(root, 'scripts/art/facing.json');
+    writeFileSync(facingPath, '{"tower_cannon": ');
+    const logs = [];
+    expect(await run(root, { fake: true, log: m => logs.push(m) })).toBe(1);
+    expect(logs.join('\n')).toContain(`${facingPath} is not valid JSON: `);
+    expect(existsSync(join(root, 'cache'))).toBe(false);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('names a corrupt reroll file and adds no candidates', async () => {
+    const root = makeRepo({});
+    await run(root, { fake: true });
+    const picks = join(root, 'picks.json');
+    writeFileSync(picks, '{"reroll": [');
+    const logs = [];
+    expect(await run(root, { fake: true, reroll: picks, log: m => logs.push(m) })).toBe(1);
+    expect(logs.join('\n')).toContain(`${picks} is not valid JSON: `);
+    expect(ls(root, 'tower_cannon')).toEqual(['0.json', '0.png', '1.json', '1.png', '2.json', '2.png']);
+    rmSync(root, { recursive: true, force: true });
+  });
+
   it('dry-run writes nothing', async () => {
     const root = makeRepo({});
     expect(await run(root, { fake: true, dryRun: true })).toBe(0);

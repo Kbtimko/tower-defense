@@ -12,6 +12,7 @@ import { requiredAssets } from '../../src/assets/assetManifest.js';
 import { getSpriteConfig } from '../../src/data/sprites.js';
 import { candidatePorts, discoverPort, noServerHelp, post } from './drawThings.mjs';
 import { makeFakeCandidate } from './fakeCandidate.mjs';
+import { readJson } from './readJson.mjs';
 
 const read = (repoRoot, rel) => readFileSync(join(repoRoot, rel), 'utf8');
 
@@ -26,7 +27,7 @@ export function loadPromptSources(repoRoot) {
 
 export function loadFacing(repoRoot) {
   const p = join(repoRoot, 'scripts/art/facing.json');
-  return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {};
+  return existsSync(p) ? readJson(p) : {};
 }
 
 export function readMetas(dir, log) {
@@ -104,10 +105,11 @@ export async function runJob({
 }) {
   const jobPath = join(repoRoot, 'scripts/art/jobs', `${batch}.json`);
   if (!existsSync(jobPath)) { log(`No job file at ${jobPath}`); return 1; }
-  const raw = JSON.parse(readFileSync(jobPath, 'utf8'));
+  let raw, facing;
+  try { raw = readJson(jobPath); facing = loadFacing(repoRoot); } catch (err) { log(err.message); return 1; }
   if (candidates !== undefined && candidates !== null) raw.candidates = candidates;
 
-  const { job, errors } = resolveJob(raw, loadPromptSources(repoRoot), { facing: loadFacing(repoRoot), batchName: batch });
+  const { job, errors } = resolveJob(raw, loadPromptSources(repoRoot), { facing, batchName: batch });
   if (errors.length) {
     log(`Job "${batch}" has ${errors.length} error(s):`);
     for (const e of errors) log(`  - ${e}`);
@@ -116,7 +118,9 @@ export async function runJob({
 
   const cacheDir = cacheRoot(repoRoot, { cache, env: process.env });
   let rerollSet = null;
-  if (reroll) rerollSet = new Set(JSON.parse(readFileSync(reroll, 'utf8')).reroll ?? []);
+  if (reroll) {
+    try { rerollSet = new Set(readJson(reroll).reroll ?? []); } catch (err) { log(err.message); return 1; }
+  }
 
   const plans = [];
   for (const asset of job.assets) {

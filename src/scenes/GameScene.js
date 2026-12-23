@@ -24,6 +24,8 @@ import { ShakeController }    from '../systems/ShakeController.js';
 import { ParticleSpawner }    from '../systems/ParticleSpawner.js';
 import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT } from '../data/fx.js';
 import { shotTargets, resolveHit, clusterPoints, isBossType } from '../systems/towerShot.js';
+import { compareTargets, pickTarget } from '../systems/targeting.js';
+import { targetMode, nextTargetMode } from '../data/targeting.js';
 import { BUILD_POP, UPGRADE_POP, SELL_FX, SELECTION_RING, PAD_GLOW, RETICLE } from '../data/juice.js';
 import { deathClass, isHeavyHit, canHitStop } from '../systems/hitFx.js';
 import { applyFireRateMod, clearFireRateMod } from '../systems/fireRateMods.js';
@@ -59,7 +61,7 @@ import { SentryTurret } from '../entities/SentryTurret.js';
 import { renderPath } from '../systems/PathRenderer.js';
 import { bakeRoad, evictOtherRoads } from '../systems/RoadRenderer.js';
 import { PathEndpoints } from '../systems/PathEndpoints.js';
-import { ROAD_DEPTH, ROAD_STYLES, roadRendererFor } from '../data/roads.js';
+import { ROAD_DEPTH, GROUND_FX_DEPTH, ROAD_STYLES, roadRendererFor } from '../data/roads.js';
 import { renderPlatforms } from '../systems/PlatformRenderer.js';
 import { AmbientBackgroundLayer } from '../systems/AmbientBackgroundLayer.js';
 import { computeBlockerPlacements } from '../systems/BlockerPlacement.js';
@@ -95,6 +97,7 @@ import { WAVE_COUNTDOWN }     from '../data/waveCountdown.js';
 import { RALLY_FLAG }         from '../data/soldiers.js';
 import { resolveRallyTarget } from '../systems/rallyTarget.js';
 import { isMarching, routeDots, stepFlagFade } from '../systems/soldierMarch.js';
+import { pennantCorners, growTriangle } from '../systems/pennantGeometry.js';
 import { pointAtProgress }    from '../systems/pathGeometry.js';
 import { hexToInt }           from '../ui/theme.js';
 import { TIER_RING, towerAccent } from '../data/tierLooks.js';
@@ -110,27 +113,6 @@ const BUILD_HUB          = 'Build';
 const RALLY_OK           = hexToInt(RALLY_FLAG.ok);
 const RALLY_BAD          = hexToInt(RALLY_FLAG.bad);
 const RALLY_HALO         = hexToInt(RALLY_FLAG.halo);
-
-// The rally pennant: pole top, tip, and down the pole.
-function pennantCorners(x, top) {
-  const { w, h } = RALLY_FLAG.pennant;
-  return [{ x, y: top }, { x: x + w, y: top + h / 2 }, { x, y: top + h }];
-}
-
-// Push every edge of a triangle `d` px outward. Scaling about the incentre by
-// (r + d) / r moves each edge's tangent line from r to r + d, so the outline is
-// even all round; nudging the corners by d would leave the sharp tip bare.
-function growTriangle([A, B, C], d) {
-  const a = Math.hypot(B.x - C.x, B.y - C.y);
-  const b = Math.hypot(A.x - C.x, A.y - C.y);
-  const c = Math.hypot(A.x - B.x, A.y - B.y);
-  const per = a + b + c;
-  const ix = (a * A.x + b * B.x + c * C.x) / per;
-  const iy = (a * A.y + b * B.y + c * C.y) / per;
-  const r = Math.abs((B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y)) / per;
-  const k = (r + d) / r;
-  return [A, B, C].map(p => ({ x: ix + (p.x - ix) * k, y: iy + (p.y - iy) * k }));
-}
 
 // Every pool reduced to one line, so the audit can force the longest caption.
 function onlyLine(line) {
@@ -395,6 +377,7 @@ export default class GameScene extends Phaser.Scene {
     // node but cloneNode preserves classes — without this, a second play in
     // the same tab opens with Exit + Pause permanently dead).
     document.getElementById('exit-btn').classList.remove('disabled');
+    this._resetHudPulses();
     this._resetPauseButton();
 
     // Wire DOM buttons (use once-registered named functions; shutdown() cleans up via clone)
@@ -726,6 +709,15 @@ export default class GameScene extends Phaser.Scene {
     this.game.events.off('ui:ability', this._onAbility, this);
     this.game.events.off('ui:pause-toggle', this._onPauseToggle, this);
     this.game.events.off('ui:cancel', this._onUiCancel, this);
+    // #story-banner sits outside #hud-layer, so hiding the HUD leaves a held banner
+    // up over the world map (or the retried level); hiding it also clears its dismiss.
+    this.storyMgr?.hideBanner();
+    // Also outside #hud-layer: a boss pulse or the life-loss frame (both z 7) or a
+    // toast (z 30) would play on over MapSelect or the retried level. A toast's
+    // pending timer then removes a detached node, which is harmless.
+    this._waveBanner?.hide();
+    document.getElementById('game')?.classList.remove('life-lost-frame');
+    document.querySelectorAll('#game .game-toast').forEach(el => el.remove());
     // Remove all DOM listeners without tracking refs: clone replaces the node
     ['wave-btn','speed-btn','pause-btn','msg-btn','msg-cancel-btn','exit-btn','story-dismiss','open-codex','cancel-btn'].forEach(id => {
       const el = document.getElementById(id);
@@ -808,6 +800,10 @@ export default class GameScene extends Phaser.Scene {
 
     this.waveMgr.update(dtMs);
     this._updateEnemies(dt);
+    // A last leak ends the game inside _updateEnemies, and the check above ran
+    // before it: nothing below may pay, level the hero or tick the countdown behind
+    // the results. Still draw, so the modes _onDefeat cancelled are drawn cleared.
+    if (this.over) { this._drawFrame(dtMs); return; }
     this._updateTowers(dt);
     this._updateProjectiles(dt);
     this._updateSoldiers(dt);
@@ -823,6 +819,10 @@ export default class GameScene extends Phaser.Scene {
     this._updateCountdown(dtMs);
     this.inspector?.refresh();
 
+    this._drawFrame(dtMs);
+  }
+
+  _drawFrame(dtMs) {
     this.gfx.clear();
     this._drawPath();
     this._drawZones();
@@ -899,7 +899,7 @@ export default class GameScene extends Phaser.Scene {
     } else {
       cd.tick(dtMs);
     }
-    // A leak earlier this frame can end the game; update does not re-check.
+    // Defence in depth: update() returns after a defeat in _updateEnemies.
     if (cd.shouldAutoSend(this._autoSendOn()) && !this.over && !this.won) this._startWave({ auto: true });
     this._renderWaveButton();
   }
@@ -914,6 +914,9 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _checkWaveComplete() {
+    // A lost or won level pays no clear bonus and shows no story beat (defence in
+    // depth for defeat: update() returns after a defeat in _updateEnemies).
+    if (this.over || this.won) return;
     if (!this.waveMgr.active) return;
     if (this.waveMgr.hasQueuedEnemies || this.enemies.length > 0) return;
     this.waveMgr.active = false;
@@ -1020,6 +1023,9 @@ export default class GameScene extends Phaser.Scene {
         if (am) am.playSfx('life-lost');
         this.economy.loseLife();
         this._pulseLifeLost();
+        // The base fell: no later enemy in this pass may be melee-killed for gold
+        // behind the results, which have already read the kills and gold.
+        if (this.over) break;
       }
     }
     const dying = this.enemies.filter(e => e.dead);
@@ -1261,7 +1267,7 @@ export default class GameScene extends Phaser.Scene {
 
   _handleVolley(result) {
     let hits = 0;
-    const g = this.add.graphics().setDepth(5);
+    const g = this.add.graphics().setDepth(GROUND_FX_DEPTH);
     g.lineStyle(2, 0x3fb950, 1);
     for (const e of this.enemies) {
       if (e.dead) continue;
@@ -1301,7 +1307,7 @@ export default class GameScene extends Phaser.Scene {
         e.applyStatus({ type:'burn', duration: result.burn.duration, dps: result.burn.dps });
       }
     }
-    const g = this.add.graphics().setDepth(5);
+    const g = this.add.graphics().setDepth(GROUND_FX_DEPTH);
     g.fillStyle(0xff6600, 0.4);
     g.beginPath();
     g.moveTo(result.x, result.y);
@@ -1376,21 +1382,18 @@ export default class GameScene extends Phaser.Scene {
       if (!tower.fireRate) continue;
       tower.cooldown = Math.max(0, tower.cooldown - dt);
       if (tower.cooldown > 0) continue;
-      let best = null, bestProg = -1;
       const inRange = [];
       for (const enemy of this.enemies) {
-        if (Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range) {
-          inRange.push(enemy);
-          if (enemy.waypointIndex > bestProg) { best = enemy; bestProg = enemy.waypointIndex; }
-        }
+        if (Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range) inRange.push(enemy);
       }
+      const best = pickTarget(tower.targetMode, tower, inRange);
       if (best) {
         const am = this.game.registry.get('audio');
         if (am) am.playSfx(towerFireSfxKey(tower.type, tower.branch, SFX_KEYS));
         // Shots leave the drawn art, which a tier scale lifts off the pad (S6).
         const m = tower.muzzlePoint();
         if (this.particleSpawner) this.particleSpawner.spawnMuzzleFlash(m.x, m.y, tower.type, tower.level, tower.branch);
-        for (const target of shotTargets(tower.shots ?? 1, best, inRange)) {
+        for (const target of shotTargets(tower.shots ?? 1, best, inRange, compareTargets(tower.targetMode, tower))) {
           this.projectiles.push(this._projectilePool.acquire({
             x: m.x, y: m.y, target,
             damage: tower.damage, splashRadius: tower.splashRadius,
@@ -1577,11 +1580,16 @@ export default class GameScene extends Phaser.Scene {
 
   _repositionTo(mx, my) {
     const barracks = this.repositioningBarracks;
+    // Tapping the barracks itself backs out, as in rally mode. Without this, on pads whose
+    // neighbour is inside the snap radius the tap would relocate it.
+    if (Math.hypot(barracks.x - mx, barracks.y - my) < TAP_TOWER_RADIUS) { this._cancelMode(); return; }
     // requireFree=true with a 60px reposition snap range (looser than the 22px
     // placement radius because the player is dragging, not single-clicking).
     const slot = this.placementManager.getNearestSlot(mx, my, REPOSITION_SNAP_RADIUS, true);
     this.repositionMode = false;
     this.repositioningBarracks = null;
+    // Clears the ring now: under a user pause update() does not run.
+    this._drawRallyOverlay();
     // No valid target — cancel reposition silently.
     if (!slot) return;
     // Free the old slot, occupy the new one, move barracks.
@@ -1654,12 +1662,12 @@ export default class GameScene extends Phaser.Scene {
   // rally or Move, or the next tap would still go to it and the build would be
   // silently ignored. Callers sync Cancel afterwards.
   _leaveBarracksModes() {
+    const had = this.repositionMode || this.rallyMode;
     this.repositionMode = false;
     this.repositioningBarracks = null;
-    if (!this.rallyMode) return;
     this.rallyMode = false;
     this.rallyBarracks = null;
-    this._drawRallyOverlay();
+    if (had) this._drawRallyOverlay();
   }
 
   // Escape arrives here for every press; with no mode it must not swallow it,
@@ -1851,7 +1859,13 @@ export default class GameScene extends Phaser.Scene {
       case 'sell':       this._sellSelectedTower(); break;
       case 'reposition': this._startReposition(); break;
       case 'rally':      this._startRally(); break;
+      case 'target':     this._cycleTargetMode(); break;
     }
+  }
+
+  _cycleTargetMode() {
+    this.selectedTower.targetMode = nextTargetMode(this.selectedTower.targetMode);
+    this._refreshRadial();
   }
 
   _explainUnready(item) {
@@ -1962,6 +1976,12 @@ export default class GameScene extends Phaser.Scene {
         this._tooltipHeader(tt, 'Move');
         this._tooltipLine(tt, 'Then tap a free pad to move this barracks there.');
         break;
+      case 'target': {
+        const mode = targetMode(tower.targetMode);
+        this._tooltipHeader(tt, `Target: ${mode.label}`);
+        this._tooltipLine(tt, mode.hint);
+        break;
+      }
       case 'rally':
         this._tooltipHeader(tt, 'Rally');
         this._tooltipLine(tt, 'Then tap the road inside the ring to send the squad there.');
@@ -2025,8 +2045,13 @@ export default class GameScene extends Phaser.Scene {
     this._closeRadial();
     this.repositionMode = true;
     this.repositioningBarracks = barracks;
+    // The cursor starts on the barracks, and a tap there cancels, so the first frame is always the cancel ring on its own pad.
+    this._buildCursorX = barracks.x;
+    this._buildCursorY = barracks.y;
     this._syncCancelButton();
     this._redrawZones();
+    // Drawn now as well as per frame: under a user pause update() does not run.
+    this._drawRallyOverlay();
     // _repositionTo snaps the tap to the nearest free pad and moves the barracks there.
     this._toast('Tap a free pad to move the barracks there');
   }
@@ -2059,10 +2084,20 @@ export default class GameScene extends Phaser.Scene {
 
   // ─── HUD ───────────────────────────────────────────────────────────────────
 
+  // display none -> block restarts a CSS animation, so a pulse class left on
+  // when the last level ended would replay as the next one opens.
+  _resetHudPulses() {
+    const layer = document.getElementById('hud-layer');
+    if (!layer) return;
+    layer.querySelectorAll('.life-lost-pulse, .gold-gain-pulse, .cd-tick').forEach((el) => {
+      el.classList.remove('life-lost-pulse', 'gold-gain-pulse', 'cd-tick');
+    });
+  }
+
   _updateHUD() {
     document.getElementById('stat-lives').textContent = this.economy.lives;
     document.getElementById('stat-gold').textContent  = this.economy.gold;
-    document.getElementById('stat-wave').textContent  = `${this.waveMgr.currentWave}/${MAPS[this.mapId].waveCount}`;
+    document.getElementById('stat-wave').textContent  = `${this.waveMgr.currentWave}/${this.waveMgr.waves.length}`;
     document.getElementById('stat-kills').textContent = this.kills;
     // Runs on every economy:update, so the dimming tracks gold as it moves.
     const gold = this.economy.gold;
@@ -2182,6 +2217,12 @@ export default class GameScene extends Phaser.Scene {
     const am = this.game.registry.get('audio');
     if (am) am.playSfx('defeat');
     this.over = true;
+    // No frame renders the button after this, so a running countdown would stay
+    // frozen behind the results, still offering "Send Wave N (+Xg)".
+    this._countdown.cancel();
+    this._renderWaveButton();
+    const waveBtn = document.getElementById('wave-btn');
+    if (waveBtn) waveBtn.disabled = true;
     this._closeRadial();
     this._onUiCancel();
     this._syncCancelButton();
@@ -2390,18 +2431,6 @@ export default class GameScene extends Phaser.Scene {
         this.gfx.strokeCircle(cx, cy, radius);
       }
     }
-
-    if (this.repositionMode && this.repositioningBarracks) {
-      const b = this.repositioningBarracks;
-      this.gfx.lineStyle(2, 0x4fc3f7, 0.7);
-      this.gfx.strokeCircle(b.x, b.y, b.range);
-      for (const pt of this.pathMgr.getPathPoints()) {
-        if (Math.hypot(pt.x - b.x, pt.y - b.y) <= b.range) {
-          this.gfx.fillStyle(0x4fc3f7, 0.45);
-          this.gfx.fillCircle(pt.x, pt.y, 6);
-        }
-      }
-    }
   }
 
   _drawSelectionRing() {
@@ -2444,24 +2473,47 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  // Range ring plus a ghost flag at the snapped road point: OK colour when valid,
-  // bad when out of range, and un-snapped at the cursor when off the road (S2).
-  // The ring turns bad too when the ghost is on the road but past it, so the
-  // ring itself says what is wrong (ruling 15).
+  // Draws both modes' ghosts. Rally: range ring plus a ghost flag at the snapped
+  // road point, OK colour when valid, bad when out of range, and un-snapped at the
+  // cursor when off the road (S2). The ring turns bad too when the ghost is on the
+  // road but past it, so the ring itself says what is wrong (ruling 15).
+  // Move: the barracks' range ring at the free pad a tap would land on, bad at the
+  // cursor when none is in reach, and bad on the barracks itself when the cursor is
+  // within TAP_TOWER_RADIUS of it (that tap cancels). Rally wins if both flags are somehow set.
+  // Bad marks (halo included) draw at badAlpha, full: at ghostAlpha the red blends into warm maps.
   _drawRallyOverlay() {
     const g = this._rallyOverlayGfx;
     if (!g) return;
     g.clear();
-    const b = this.rallyBarracks;
-    if (!this.rallyMode || !b) return;
     const x = this._buildCursorX;
     const y = this._buildCursorY;
-    const t = this._rallyTarget(x, y);
-    g.lineStyle(RALLY_FLAG.lineWidth + 2 * RALLY_FLAG.haloPx, RALLY_HALO, RALLY_FLAG.ghostAlpha);
-    g.strokeCircle(b.x, b.y, b.range);
-    g.lineStyle(RALLY_FLAG.lineWidth, t.onRoad && !t.inRange ? RALLY_BAD : RALLY_OK, RALLY_FLAG.ghostAlpha);
-    g.strokeCircle(b.x, b.y, b.range);
-    this._drawFlag(g, t.onRoad ? t.point : { x, y }, t.valid ? RALLY_OK : RALLY_BAD, RALLY_FLAG.ghostAlpha);
+    const b = this.rallyBarracks;
+    if (this.rallyMode && b) {
+      const t = this._rallyTarget(x, y);
+      const ringBad = t.onRoad && !t.inRange;
+      const ringAlpha = ringBad ? RALLY_FLAG.badAlpha : RALLY_FLAG.ghostAlpha;
+      g.lineStyle(RALLY_FLAG.lineWidth + 2 * RALLY_FLAG.haloPx, RALLY_HALO, ringAlpha);
+      g.strokeCircle(b.x, b.y, b.range);
+      g.lineStyle(RALLY_FLAG.lineWidth, ringBad ? RALLY_BAD : RALLY_OK, ringAlpha);
+      g.strokeCircle(b.x, b.y, b.range);
+      this._drawFlag(g, t.onRoad ? t.point : { x, y }, t.valid ? RALLY_OK : RALLY_BAD,
+        t.valid ? RALLY_FLAG.ghostAlpha : RALLY_FLAG.badAlpha);
+      return;
+    }
+    const mover = this.repositioningBarracks;
+    if (this.repositionMode && mover) {
+      // The same two checks _repositionTo makes, in the same order, so the ring never lies about
+      // where a tap lands: near the barracks it cancels (ring stays on it), else the snapped pad.
+      const cancels = Math.hypot(mover.x - x, mover.y - y) < TAP_TOWER_RADIUS;
+      const slot = cancels ? null : this.placementManager.getNearestSlot(x, y, REPOSITION_SNAP_RADIUS, true);
+      const cx = cancels ? mover.x : slot ? slot.x : x;
+      const cy = cancels ? mover.y : slot ? slot.y : y;
+      const ringAlpha = slot ? RALLY_FLAG.ghostAlpha : RALLY_FLAG.badAlpha;
+      g.lineStyle(RALLY_FLAG.lineWidth + 2 * RALLY_FLAG.haloPx, RALLY_HALO, ringAlpha);
+      g.strokeCircle(cx, cy, mover.range);
+      g.lineStyle(RALLY_FLAG.lineWidth, slot ? RALLY_OK : RALLY_BAD, ringAlpha);
+      g.strokeCircle(cx, cy, mover.range);
+    }
   }
 
   // Derived from barracks state every frame (S10), so a sold barracks leaves
@@ -2512,14 +2564,14 @@ export default class GameScene extends Phaser.Scene {
     const top = y - RALLY_FLAG.poleHeight;
     g.lineStyle(RALLY_FLAG.lineWidth + 2 * d, RALLY_HALO, alpha);
     g.lineBetween(x, y + d, x, top - d);
-    const [a, b, c] = growTriangle(pennantCorners(x, top), d);
+    const [a, b, c] = growTriangle(pennantCorners(x, top, RALLY_FLAG.pennant), d);
     g.fillStyle(RALLY_HALO, alpha);
     g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
   }
 
   _drawFlagMarks(g, { x, y }, colour, alpha) {
     const top = y - RALLY_FLAG.poleHeight;
-    const [a, b, c] = pennantCorners(x, top);
+    const [a, b, c] = pennantCorners(x, top, RALLY_FLAG.pennant);
     g.lineStyle(RALLY_FLAG.lineWidth, colour, alpha);
     g.lineBetween(x, y, x, top);
     g.fillStyle(colour, alpha);

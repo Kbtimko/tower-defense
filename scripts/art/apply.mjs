@@ -12,6 +12,7 @@ import { planApply, describeStep } from '../../src/assets/applyPlan.js';
 import { SPRITE_MANIFEST } from '../../src/data/sprites.js';
 import { loadFacing, loadPromptSources, readMetas } from './runJob.mjs';
 import { executeSteps } from './applyExec.mjs';
+import { readJson } from './readJson.mjs';
 
 const dataPaths = repoRoot => ({
   spritesPath: join(repoRoot, 'src/data/sprites.js'),
@@ -116,8 +117,9 @@ export function prepareApply({ repoRoot, picks, cache, allowFake = false, timest
   const jobPath = join(repoRoot, 'scripts/art/jobs', `${picks.batch}.json`);
   if (!existsSync(jobPath)) return fail([`no job file for batch "${picks.batch}" at ${jobPath}`]);
 
-  const facing = loadFacing(repoRoot);
-  const { job, errors: jobErrors } = resolveJob(JSON.parse(readFileSync(jobPath, 'utf8')),
+  let rawJob, facing;
+  try { rawJob = readJson(jobPath); facing = loadFacing(repoRoot); } catch (err) { return fail([err.message]); }
+  const { job, errors: jobErrors } = resolveJob(rawJob,
     loadPromptSources(repoRoot), { facing, batchName: picks.batch });
   if (jobErrors.length) return fail(jobErrors.map(e => `job "${picks.batch}": ${e}`));
 
