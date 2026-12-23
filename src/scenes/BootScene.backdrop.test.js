@@ -21,7 +21,7 @@ function run(existingTextures) {
   const set = new Map();
   const loaded = [];
   scene.game = { registry: { set: (k, v) => set.set(k, v) }, events: { on() {} } };
-  scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {} };
+  scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {}, once() {} };
   scene.textures = { exists: key => existingTextures.includes(key) };
   scene.scene = { start() {}, launch() {} };
   scene.preload();
