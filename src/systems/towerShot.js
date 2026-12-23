@@ -4,6 +4,7 @@
 // never mutates an enemy; slowed/boss state is read only via the accessors the
 // caller passes in.
 import { DEATH_CLASS } from '../data/fx.js';
+import { compareTargets } from './targeting.js';
 
 // Tower-def keys that Tower.upgrade must carry through from a tier-4 def.
 export const T4_EFFECT_KEYS = ['shots', 'chain', 'cluster', 'slowedMult', 'bossStun'];
@@ -12,16 +13,13 @@ export function isBossType(type) {
   return DEATH_CLASS[type] === 'boss';
 }
 
-// Extra volleys prefer the enemies furthest along the path, since those are the
-// ones about to leak; padding with the primary keeps the shot count honest when
-// there is nothing else in range.
-export function shotTargets(shots, primary, inRange) {
+// Extra volleys follow the tower's targeting order (furthest along by default,
+// since those are the ones about to leak); padding with the primary keeps the
+// shot count honest when there is nothing else in range.
+export function shotTargets(shots, primary, inRange, compare = compareTargets('first')) {
   const count = Math.max(1, shots);
-  const others = inRange
-    .filter((e) => e !== primary)
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => b.e.waypointIndex - a.e.waypointIndex || a.i - b.i)
-    .map(({ e }) => e);
+  // Array sort is stable, so ties keep the order the enemies were found in.
+  const others = inRange.filter((e) => e !== primary).sort(compare);
   const out = [primary];
   for (let i = 1; i < count; i++) out.push(others[i - 1] ?? primary);
   return out;

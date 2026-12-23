@@ -6,6 +6,7 @@ import {
   clusterPoints,
   resolveHit,
 } from './towerShot.js';
+import { compareTargets } from './targeting.js';
 
 const en = (x, y, wp = 0, type = 'drone', extra = {}) => ({
   x, y, waypointIndex: wp, dead: false, def: { type }, ...extra,
@@ -52,6 +53,11 @@ describe('shotTargets', () => {
   it('ties keep array order', () => {
     const a = en(0, 0, 5), b = en(0, 0, 5);
     expect(shotTargets(3, p, [a, b])).toEqual([p, a, b]);
+  });
+  it('orders extra shots by the comparator given', () => {
+    const weakAhead = en(0, 0, 7, 'drone', { hp: 10 }), strongBehind = en(0, 0, 3, 'drone', { hp: 900 });
+    const r = shotTargets(2, p, [weakAhead, p, strongBehind], compareTargets('strong'));
+    expect(r).toEqual([p, strongBehind]);
   });
 });
 

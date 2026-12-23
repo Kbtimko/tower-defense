@@ -215,6 +215,12 @@ export class RadialMenu {
     if (item === HUB_ITEM || item.state !== 'ready' || !CONFIRMABLE.has(item.id) || !touchLike) {
       this._disarm();
       this._cb.onActivate(item);
+      // A tap's peek ended at pointerup, so one that changed its own item in
+      // place (the target mode) peeks again, or the old text would linger.
+      if (touchLike && item.state === 'ready' && this.isOpen && !sameItem(this._itemFor(btn), item)) {
+        this._showPeek(btn);
+        this._hidePeek();
+      }
       return;
     }
     if (this._armed && this._armed !== item.id) this._disarm();
