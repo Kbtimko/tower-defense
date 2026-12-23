@@ -9,6 +9,7 @@ import { STORY_SPEAKERS } from '../data/story.js';
 import { portraitPath, registerPortraits } from '../systems/portraitFallback.js';
 import { backgroundUrl, pickBackgroundVariant, mapCssWidth } from '../systems/backgroundAsset.js';
 import { attachLoadingBar } from '../ui/loadingBar.js';
+import { rescueSlowLoad } from '../systems/slowLoadRescue.js';
 import { resolveGraphics } from '../systems/graphicsQuality.js';
 import { parseDebugParams } from '../systems/debugCapture.js';
 import { MAP_WAVES } from '../data/waves.js';
@@ -32,6 +33,7 @@ export default class BootScene extends Phaser.Scene {
 
   preload() {
     attachLoadingBar(this);
+    rescueSlowLoad(this.load);
     const sm = new SaveManager();
     this.game.registry.set('save', sm);
     const prefersReduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'

@@ -22,6 +22,8 @@ vi.mock('../systems/SaveManager.js', () => ({
 }));
 vi.mock('../systems/fxTextures.js', () => ({ generateFxTextures() {} }));
 vi.mock('../ui/loadingBar.js', () => ({ attachLoadingBar() {} }));
+const rescued = vi.hoisted(() => []);
+vi.mock('../systems/slowLoadRescue.js', () => ({ rescueSlowLoad: loader => rescued.push(loader) }));
 vi.mock('../systems/AudioManager.js', () => ({ getOrCreateAudioManager: () => ({ loadAssets(scene) { scene.load.audio?.('ui-click', []); } }) }));
 vi.mock('../systems/AmbientBackgroundLayer.js', () => ({ resolveAmbientMotion: (saved, _) => saved ?? true }));
 
@@ -59,6 +61,15 @@ describe('BootScene', () => {
     window.devicePixelRatio = dpr;
     const m = MAPS[0];
     expect(loaded.find(l => l.key === `bg_map_${m.id}`).path).toBe(backgroundUrl(m.backgroundImage, BACKGROUND_VARIANTS[1]));
+  });
+
+  it('puts its loader under the slow-connection rescue', () => {
+    const scene = new BootScene();
+    scene.game = { registry: { set() {} }, events: { on() {} } };
+    scene.load = { image() {}, spritesheet() {} };
+    rescued.length = 0;
+    scene.preload();
+    expect(rescued).toEqual([scene.load]);
   });
 
   it('still preloads the spark particle texture', () => {
