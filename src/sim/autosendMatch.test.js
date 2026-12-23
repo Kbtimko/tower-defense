@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { matchesBefore } from './autosendMatch.js';
+import { matchesBefore, afterSame } from './autosendMatch.js';
+import { bestStrategy } from './strategy.js';
+import { MAPS } from '../data/maps.js';
+import { MAP_WAVES } from '../data/waves.js';
 
 const run = (lives, won = true) => ({ won, livesRemaining: lives, wavesSurvived: 10, totalWaves: 10 });
 const r = (multiplier, lives) => ({ multiplier, run: run(lives, multiplier !== null) });
@@ -20,5 +23,19 @@ describe('matchesBefore', () => {
   });
   it('an easier map matches', () => {
     expect(matchesBefore(r(1, 10), r(1, 19), 20)).toBe(true);
+  });
+});
+
+// The calibration invariant (scripts/balance.mjs), held on the one map whose
+// menders broke it: with them, auto-send at the old 29 s was far harder than
+// send-on-clear. Its wave table and countdown have to move together.
+describe('map 3 countdown calibration (#101)', () => {
+  it('leaves auto-send no harder than send-on-clear, for both strategies', () => {
+    const map = MAPS[3], waves = MAP_WAVES[3];
+    const before = bestStrategy(map, waves, { waveTiming: 'onClear' }).best;
+    const after = bestStrategy(map, waves, { waveTiming: 'countdown' }).best;
+    expect(matchesBefore(before, after, map.startLives), 'best strategy').toBe(true);
+    const same = afterSame(map, waves, before.strategy);
+    expect(matchesBefore(before, same, map.startLives), 'same strategy').toBe(true);
   });
 });

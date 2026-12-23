@@ -258,6 +258,16 @@ describe('Veth Mender placement', () => {
     }
   });
 
+  // A swap keeps the brutes' spacing, so the wave spawns on the same schedule.
+  // The sim tests' withoutMenders() relies on it.
+  it('spawns menders at the interval of the brutes they follow', () => {
+    for (const mi of mapIds) {
+      MAP_WAVES[mi].forEach((wave, wi) => wave.forEach((g, gi) => {
+        if (g.type === 'mender') expect(g.interval, `map ${mi} wave ${wi}`).toBe(wave[gi - 1].interval);
+      }));
+    }
+  });
+
   it('never sends more than four in one wave', () => {
     for (const mi of mapIds) {
       MAP_WAVES[mi].forEach((wave, wi) => {
