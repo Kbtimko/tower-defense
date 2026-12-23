@@ -874,7 +874,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 
 **A. More to decide each wave**
 - 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
-- 101. `[review]` **Enemy abilities.** All six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy.
+- 101. `[review]` **Enemy abilities.** All six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy. **Healer first, chosen by the user 2026-12-22: spec and plan `2026-12-22-healer-enemy`, in progress.** Still to choose: shield, splitter, disabler.
 - 102. `[review]` **A real final boss.** Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
 
 **B. Teach it, and give a reason to return**
