@@ -23,7 +23,7 @@ function run(existingTextures) {
   scene.game = { registry: { set: (k, v) => set.set(k, v) }, events: { on() {} } };
   scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {} };
   scene.textures = { exists: key => existingTextures.includes(key) };
-  scene.scene = { start() {} };
+  scene.scene = { start() {}, launch() {} };
   scene.preload();
   scene.create();
   return { set, loaded };

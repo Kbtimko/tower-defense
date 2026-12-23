@@ -35,6 +35,9 @@ export class AudioManager {
     this._save        = saveManager;
     this._sfxCache    = new Map(); // key -> Phaser.Sound.BaseSound
     this._music = { ambient: null, combat: null, boss: null, combatActive: false };
+    // Layer -> key asked for. A track still loading starts from here when it arrives.
+    this._wanted = {};
+    this._loading = false;
     this._fadeTimers = new Set();
     this._settings    = saveManager.getSettings();
     this._pendingSave = null;
@@ -58,11 +61,17 @@ export class AudioManager {
   setMusicVolume(v)  { this._setField('musicVol',  clamp(v, 0, 1)); }
   setMuted(v)        { this._setField('muted',     Boolean(v)); }
 
+  // Runs in AudioScene, behind the menu: until it completes, any key may be missing.
   loadAssets(scene) {
+    this._loading = true;
+    scene.load.once('complete', () => { this._loading = false; });
+    this._game.cache.audio.events.on('add', this._onAudioAdded, this);
+    scene.load.audio('menu', ['audio/music/menu.ogg', 'audio/music/menu.mp3']); // heard first
     for (const key of SFX_KEYS) {
       scene.load.audio(key, [`audio/sfx/${key}.ogg`, `audio/sfx/${key}.mp3`]);
     }
     for (const key of MUSIC_KEYS) {
+      if (key === 'menu') continue;
       scene.load.audio(key, [`audio/music/${key}.ogg`, `audio/music/${key}.mp3`]);
     }
   }
@@ -70,6 +79,8 @@ export class AudioManager {
   playSfx(key, opts = {}) {
     let sound = this._sfxCache.get(key);
     if (!sound) {
+      // Phaser throws on a missing key; one that is still loading is just silent.
+      if (!this._game.cache.audio.has(key)) return;
       sound = this._game.sound.add(key);
       this._sfxCache.set(key, sound);
     }
@@ -117,8 +128,7 @@ export class AudioManager {
   playMusic(id) {
     if (id === 'boss-mid' || id === 'boss-final') {
       this._stopLayers();
-      this._music.boss = this._addMusic(id);
-      if (this._music.boss) this._music.boss.play({ volume: this.getEffectiveVolume('music'), loop: true });
+      this._startLayer('boss', id);
       return;
     }
     if (id === 'menu') {
@@ -127,26 +137,39 @@ export class AudioManager {
       if (cur?.key === 'menu' && cur.isPlaying) return;
       this._stopLayers();
       this._music.combatActive = false;
-      this._music.ambient = this._addMusic('menu');
-      if (this._music.ambient) this._music.ambient.play({ volume: this.getEffectiveVolume('music'), loop: true });
+      this._startLayer('ambient', 'menu');
       return;
     }
     this._stopLayers();
     this._music.combatActive = false;
-    this._music.ambient = this._addMusic(`map-${id}-ambient`);
-    if (this._music.ambient) this._music.ambient.play({ volume: this.getEffectiveVolume('music'), loop: true });
-    this._music.combat = this._addMusic(`map-${id}-combat`);
-    if (this._music.combat) this._music.combat.play({ volume: 0, loop: true });
+    this._startLayer('ambient', `map-${id}-ambient`);
+    this._startLayer('combat', `map-${id}-combat`);
+  }
+
+  _startLayer(layer, key) {
+    this._wanted[layer] = key;
+    const sound = this._addMusic(key);
+    this._music[layer] = sound;
+    const silent = layer === 'combat' && !this._music.combatActive;
+    if (sound) sound.play({ volume: silent ? 0 : this.getEffectiveVolume('music'), loop: true });
+  }
+
+  _onAudioAdded(_cache, key) {
+    for (const [layer, wanted] of Object.entries(this._wanted)) {
+      if (wanted === key && !this._music[layer]) this._startLayer(layer, key);
+    }
   }
 
   setCombatActive(active) {
-    if (this._music.boss || !this._music.combat) return;
-    this._music.combatActive = Boolean(active);
+    if (this._music.boss) return;
+    this._music.combatActive = Boolean(active); // kept for a combat track still loading
+    if (!this._music.combat) return;
     const target = active ? this.getEffectiveVolume('music') : 0;
     this._fadeTo(this._music.combat, target, 1500);
   }
 
   stopMusic(fadeMs = 500) {
+    this._wanted = {};
     for (const k of ['ambient', 'combat', 'boss']) {
       const s = this._music[k];
       if (!s) continue;
@@ -156,6 +179,7 @@ export class AudioManager {
   }
 
   _stopLayers() {
+    this._wanted = {};
     for (const k of ['ambient', 'combat', 'boss']) {
       const s = this._music[k];
       if (s) {
@@ -172,6 +196,7 @@ export class AudioManager {
 
   _addMusic(key) {
     if (!this._game.cache.audio.has(key)) {
+      if (this._loading) return null; // expected; _onAudioAdded starts it
       if (!this._missingMusicWarned) this._missingMusicWarned = new Set();
       if (!this._missingMusicWarned.has(key)) {
         console.warn(`[AudioManager] music key "${key}" not found in cache — skipping`);
