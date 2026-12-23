@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TRAIL_FX, MUZZLE_FX, IMPACT_FX, STATUS_FX, STATUS_EMIT_FX, DEATH_FX } from '../data/fx.js';
+import { TRAIL_FX, MUZZLE_FX, IMPACT_FX, STATUS_FX, STATUS_EMIT_FX, DEATH_FX, HEAL_RING } from '../data/fx.js';
 import { projectileFx } from './fxResolve.js';
 import { scaleBurst } from './graphicsQuality.js';
 
@@ -163,16 +163,26 @@ export class ParticleSpawner {
   }
 
   spawnEMPRing(x, y, radius) {
+    return this._expandingRing(x, y, { color: 0x66ccff, width: 3, duration: 600, drawn: 1, scaleTo: radius });
+  }
+
+  // Drawn at full size and grown to 1: scaling a Graphics scales its stroke too,
+  // and this has to stay a ring so the player can read the heal's reach.
+  spawnHealRing(x, y, radius) {
+    return this._expandingRing(x, y, { ...HEAL_RING, drawn: radius, scaleTo: 1 });
+  }
+
+  _expandingRing(x, y, { color, width, duration, drawn, scaleTo }) {
     const ring = this._scene.add.graphics();
-    ring.lineStyle(3, 0x66ccff, 1);
-    ring.strokeCircle(0, 0, 1);
+    ring.lineStyle(width, color, 1);
+    ring.strokeCircle(0, 0, drawn);
     ring.setPosition(x, y);
     ring.setDepth(15);
     this._scene.tweens.add({
       targets: ring,
-      scale: { from: 0, to: radius },
+      scale: { from: 0, to: scaleTo },
       alpha: { from: 1, to: 0 },
-      duration: 600,
+      duration,
       ease: 'Cubic.easeOut',
       onComplete: () => ring.destroy && ring.destroy(),
     });

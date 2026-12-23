@@ -812,7 +812,12 @@ export default class GameScene extends Phaser.Scene {
     if (this.over) { this._drawFrame(dtMs); return; }
     // After the dead are swept, so nothing is revived; before the towers, so
     // they aim at the HP the player sees.
-    tickHealers(this.enemies, dt, HEAL_HOOKS);
+    // The ring needs this scene; built once so the frame allocates nothing.
+    this._healHooks ??= {
+      ...HEAL_HOOKS,
+      onPulse: h => this.particleSpawner?.spawnHealRing(h.x, h.y, h.def.heal.radius),
+    };
+    tickHealers(this.enemies, dt, this._healHooks);
     this._updateTowers(dt);
     this._updateProjectiles(dt);
     this._updateSoldiers(dt);

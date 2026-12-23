@@ -312,3 +312,26 @@ describe('WavePreviewPopover vertical placement', () => {
     expect(dom.pop.style.top).toBe(`${PANEL_EDGE_MARGIN}px`);
   });
 });
+
+describe('WavePreviewPopover enemy ability (#101)', () => {
+  const render = (type) => {
+    const dom = setupDom();
+    const popover = new WavePreviewPopover();
+    popover.setWave(summarizeWave(0, 0, { waves: [[{ type, count: 1, interval: 500 }]] }));
+    const rows = [...dom.pop.children].map(el => el.textContent);
+    popover.destroy();
+    return { dom, rows };
+  };
+
+  it('shows the heal line under the stats line', () => {
+    const { rows } = render('mender');
+    const at = rows.indexOf(describeEnemy('mender').ability);
+    expect(rows[at - 1]).toContain(`${ENEMY_DEFS.mender.hp} HP`);
+  });
+
+  it('adds no line for an enemy without an ability', () => {
+    const { dom } = render('brute');
+    expect(dom.pop.querySelector('.wp-ability')).toBeNull();
+    expect(dom.pop.querySelectorAll('.wp-stats')).toHaveLength(1);
+  });
+});

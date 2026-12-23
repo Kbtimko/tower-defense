@@ -68,6 +68,7 @@ export class EntitySprite {
     this.sprite = scene.add.sprite(0, 0, this._keys[states[0]]);
     this.sprite.setOrigin(anchor.x, anchor.y);
     if (this._config.scale != null) this.sprite.setScale(this._config.scale);
+    if (this._config.tint != null) this._applyBaseTint();
     container.addAt(this.sprite, 0); // below the entity's overlay/HP-bar graphics
 
     // Shadow is not flipped or animated with the sprite: the light is fixed.
@@ -249,9 +250,11 @@ export class EntitySprite {
     if (!this._flashed) this._applyBaseTint();
   }
 
+  // With no status up, art borrowed from another entity keeps its own tint.
   _applyBaseTint() {
-    if (this._baseTint == null) this.sprite.clearTint();
-    else this.sprite.setTint(this._baseTint);
+    const tint = this._baseTint ?? this._config.tint;
+    if (tint == null) this.sprite.clearTint();
+    else this.sprite.setTint(tint);
   }
 
   // Multiplies the manifest and tier scale so the squash never loses the art's

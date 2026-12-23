@@ -21,9 +21,9 @@ const graphics = () => {
   const g = new Proxy({}, { get: () => () => g });
   return g;
 };
-const spawn = (type, x) => new Enemy(
+const spawn = (type, x, def = ENEMY_DEFS[type]) => new Enemy(
   { add: { graphics, existing() {} } },
-  { def: ENEMY_DEFS[type], startX: x, startY: 0 },
+  { def, startX: x, startY: 0 },
 );
 
 // One frame of GameScene.update with everything but the heal stubbed out.
@@ -42,7 +42,11 @@ const frame = (enemies, { onEnemies = () => {} } = {}) => {
     '_updateProjectiles', '_updateSoldiers', '_updateHero', '_updateSentries', '_updateParticles',
     '_checkWaveComplete', '_updateCountdown', '_drawFrame',
   ]) ctx[name] = () => {};
-  return { run: seconds => ctx.update(0, seconds * 1000), seenByTowers };
+  ctx.particleSpawner = { spawnHealRing: vi.fn() };
+  return {
+    run: seconds => ctx.update(0, seconds * 1000), seenByTowers,
+    ring: ctx.particleSpawner.spawnHealRing, ctx,
+  };
 };
 
 const wounded = () => {
@@ -59,6 +63,35 @@ describe('GameScene healing (#101)', () => {
     run(2.5);
     expect(brute.hp).toBe(68);
     expect(seenByTowers).toEqual([[120, 68]]);
+  });
+
+  it('rings the pulse at the mender with its real radius', () => {
+    // A radius no table holds, so only reading the def can pass.
+    const def = { ...ENEMY_DEFS.mender, heal: { ...ENEMY_DEFS.mender.heal, radius: 73 } };
+    const mender = spawn('mender', 12, def);
+    const brute = spawn('brute', 40);
+    brute.hp = 50;
+    const { run, ring } = frame([mender, brute]);
+    run(2.5);
+    expect(ring.mock.calls).toEqual([[12, 0, 73]]);
+  });
+
+  it('shows no ring when nobody needed healing', () => {
+    const { mender, brute } = wounded();
+    brute.hp = brute.maxHp;
+    const { run, ring } = frame([mender, brute]);
+    run(2.5);
+    expect(ring).not.toHaveBeenCalled();
+  });
+
+  it('builds the heal hooks once, not every frame', () => {
+    const { mender, brute } = wounded();
+    const { run, ctx } = frame([mender, brute]);
+    run(0.1);
+    const hooks = ctx._healHooks;
+    run(0.1);
+    expect(hooks).toBeDefined();
+    expect(ctx._healHooks).toBe(hooks);
   });
 
   it('does not heal while the mender is stunned', () => {

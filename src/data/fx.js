@@ -232,4 +232,10 @@ export const STATUS_EMIT_FX = {
 export const STATUS_DRAW = {
   crystal: { inner: 2, length: 5, halfWidth: 2, alpha: 0.9, phase: Math.PI / 4 },  // frost shard: base offset from ring, tip length, base half-width
   star: { size: 5, outline: { width: 1, color: 0x2a1a10 }, orbitRatio: 1.0, lift: 6, squash: 0.4, tail: 0.7 }, // orbit ellipse centred `lift` px above the HP bar; tail = lower/upper tip ratio
+  // Healer's cross: `arm` = half length, `thickness` of each stroke. Centred `lift`
+  // px above the HP bar like the star orbit, so the stars circle round it.
+  healBadge: { lift: 6, arm: 4, thickness: 3, outline: 1, color: 0x1faa4a, outlineColor: 0xffffff },
 };
+
+// Ring shown when a healer's pulse healed someone; its radius is the heal's own.
+export const HEAL_RING = { color: 0x6effaa, width: 3, duration: 600 };

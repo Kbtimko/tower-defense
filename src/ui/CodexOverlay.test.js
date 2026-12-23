@@ -264,3 +264,28 @@ describe('CodexOverlay', () => {
     expect(() => bare.close()).not.toThrow();
   });
 });
+
+describe('CodexOverlay enemy ability (#101)', () => {
+  const detailOf = (name) => {
+    const dom = setupDom();
+    const codex = new CodexOverlay();
+    codex.open(buildCatalog(ALL), { initialTab: 'enemies' });
+    [...dom.list.querySelectorAll('.codex-entry')].find(e => e.textContent.includes(name))
+      .dispatchEvent(new Event('click', { bubbles: true }));
+    const lines = [...dom.detail.children].map(el => el.textContent);
+    codex.close();
+    return lines;
+  };
+
+  it('shows the heal line after the stats and before the matchups', () => {
+    const lines = detailOf('Mender');
+    const at = lines.indexOf(describeEnemy('mender').ability);
+    expect(at).toBe(lines.indexOf('Matchups') - 1);
+    expect(lines[at - 1]).toContain('Bounty');
+  });
+
+  it('adds no line for an enemy without an ability', () => {
+    const lines = detailOf('Brute');
+    expect(lines[lines.indexOf('Matchups') - 1]).toContain('Bounty');
+  });
+});

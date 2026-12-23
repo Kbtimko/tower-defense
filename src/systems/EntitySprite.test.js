@@ -12,6 +12,11 @@ vi.mock('../data/sprites.js', () => ({
             attack: { path: 'y.png', frameWidth: 16, frameHeight: 16, frames: 3, frameRate: 8 },
           },
         }
+      : category === 'enemy' && type === 'mender'
+      ? {
+          category: 'enemy', type: 'mender', scale: 1, tint: 0x6effaa,
+          states: { move: { path: 'n.png', frameWidth: 16, frameHeight: 16, frames: 4, frameRate: 8 } },
+        }
       : category === 'enemy' && type === 'phantom'
       ? {
           category: 'enemy', type: 'phantom', scale: 1, anchor: { x: 0.5, y: 0.5 },
@@ -520,5 +525,42 @@ describe('EntitySprite tier variants', () => {
     // Base idle is a single image: shown via setTexture, no animation built for it.
     expect(scene.anims.create).not.toHaveBeenCalled();
     expect(scene.sprite.setTexture).toHaveBeenLastCalledWith(MAGE);
+  });
+});
+
+describe('EntitySprite manifest tint (#101)', () => {
+  const make = (type) => {
+    const scene = makeScene([`sprite-enemy-${type}-move`]);
+    const es = new EntitySprite({ addAt: vi.fn() }, scene, { category: 'enemy', type, initialState: 'move' });
+    return { es, sprite: scene.sprite };
+  };
+
+  it('tints from the first frame', () => {
+    expect(make('mender').sprite.tint).toBe(0x6effaa);
+  });
+
+  it('lets a status colour win, then returns to the manifest tint', () => {
+    const { es, sprite } = make('mender');
+    es.setBaseTint(0x88ccff);
+    expect(sprite.tint).toBe(0x88ccff);
+    es.setBaseTint(null);
+    expect(sprite.tint).toBe(0x6effaa);
+  });
+
+  it('flashes white and lands back on the manifest tint', () => {
+    const { es, sprite } = make('mender');
+    es.setFlash(true);
+    expect(sprite.tint).toBe(0xffffff);
+    es.setFlash(false);
+    expect(sprite.tint).toBe(0x6effaa);
+  });
+
+  it('leaves art without a tint untouched', () => {
+    const { es, sprite } = make('drone');
+    expect(sprite.setTint).not.toHaveBeenCalled();
+    expect(sprite.clearTint).not.toHaveBeenCalled();
+    es.setBaseTint(0x88ccff);
+    es.setBaseTint(null);
+    expect(sprite.tint).toBeNull();
   });
 });
