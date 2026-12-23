@@ -7,6 +7,8 @@
 // The 8:* and 9:* entries were re-baselined on 2026-11-19 (#37) after the map
 // economy changed, so for those maps the golden pins the current simulator's
 // onClear mode, not the pre-#51 one.
+// The same goes for maps re-baselined when a mender joined their waves (#101):
+//   2:* on 2026-12-22.
 import { writeFileSync } from 'node:fs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';

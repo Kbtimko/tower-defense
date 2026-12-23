@@ -23,6 +23,8 @@ function legacyView(run, want) {
 // The 8:* and 9:* entries were re-baselined on 2026-11-19 (#37) after the map
 // economy changed, so for those maps the golden pins the current simulator's
 // onClear mode, not the pre-#51 one.
+// The same goes for maps re-baselined when a mender joined their waves (#101):
+//   2:* on 2026-12-22.
 describe("waveTiming 'onClear' reproduces the pre-#51 simulator", () => {
   for (const map of MAPS) {
     const waves = MAP_WAVES[map.id];
