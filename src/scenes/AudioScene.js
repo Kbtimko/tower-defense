@@ -8,7 +8,8 @@ export default class AudioScene extends Phaser.Scene {
   constructor() { super('AudioScene'); }
 
   preload() {
-    // Few at a time: iOS Safari is unreliable when dozens of decodes start at once.
+    // Few downloads at a time, so decodes trickle in rather than start in one burst
+    // (hard on iOS Safari). Not a cap on decodes: Phaser frees the slot before decoding.
     this.load.maxParallelDownloads = 4;
     this.game.registry.get('audio')?.loadAssets(this);
   }

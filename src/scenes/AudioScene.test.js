@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import AudioScene from './AudioScene.js';
 
 vi.mock('phaser', () => ({ default: { Scene: class { constructor(key) { this.key = key; } } } }));
@@ -13,5 +14,10 @@ describe('AudioScene', () => {
     expect(scene.key).toBe('AudioScene');
     expect(am.loadAssets).toHaveBeenCalledWith(scene);
     expect(scene.load.maxParallelDownloads).toBe(4);
+  });
+
+  it('is registered with the game: launching an unknown scene is silent, and so would the game be', () => {
+    const main = readFileSync('src/main.js', 'utf8');
+    expect(main.match(/scene: \[([^\]]*)\]/)[1].split(',').map(s => s.trim())).toContain('AudioScene');
   });
 });
