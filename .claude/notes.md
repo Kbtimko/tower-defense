@@ -5,7 +5,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 
 ## Current Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
 
-**2026-12-23: the user's phone sat at "Loading 100%" on the live site. Fix PR open into `main` from `fix/boot-waits-for-audio`; port it to `visual/integration` after merge.**
+**2026-12-23: the user's phone sat at "Loading 100%" on the live site. Fixed by #178, merged to `main` and live (bundle bytes checked; with one decode blocked the live site reaches the menu). Waiting on the user to confirm on their phone. This branch ports it to `visual/integration`.**
 - **Cause:** Phaser's bar counts downloads, but BootScene's `create()` also waited for all 46 sounds to be decoded. One decode the browser never answers holds the boot forever. Reproduced on the live build by holding back one decode; the phone's own trace was not available, so its trigger is inferred.
 - **Fix:** `AudioScene` loads every sound behind the menu, four at a time. `AudioManager` skips effects and starts music late when a key is not there yet.
 - **Harness gap:** every "iphone" run is Chromium. Real WebKit was checked by hand in the iOS simulator. See #117, #118.
@@ -909,6 +909,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **G. From the 2026-12-23 phone hang**
 - 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
+- 119. `[auto]` **A stalled download holds the boot, with no timeout or retry.** From this Mac, 3 of 14 live loads sat over 15 s with the first 32 files pending; a plain `curl` burst stalled once in 8 too, and the same build served locally loaded 14 of 14, so the connection is at fault, not the code. Phaser's loader waits forever by default: add a timeout, a retry and a visible message.
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.
