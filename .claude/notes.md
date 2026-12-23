@@ -3,7 +3,14 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-22, professional-grade review)
+## Current Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
+
+**2026-12-23: the user's phone sat at "Loading 100%" on the live site. Fix PR open into `main` from `fix/boot-waits-for-audio`; port it to `visual/integration` after merge.**
+- **Cause:** Phaser's bar counts downloads, but BootScene's `create()` also waited for all 46 sounds to be decoded. One decode the browser never answers holds the boot forever. Reproduced on the live build by holding back one decode; the phone's own trace was not available, so its trigger is inferred.
+- **Fix:** `AudioScene` loads every sound behind the menu, four at a time. `AudioManager` skips effects and starts music late when a key is not there yet.
+- **Harness gap:** every "iphone" run is Chromium. Real WebKit was checked by hand in the iOS simulator. See #117, #118.
+
+## Earlier Status (2026-12-22, professional-grade review)
 
 **2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are done, PR open from `feat/100-targeting-priorities`. **Next: #101 enemy abilities, which needs the user's direction;** the ready `[auto]` items are #107, #108, #109.
 - **Waiting on the user:** #99 release to main, #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
@@ -898,6 +905,10 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 
 **E. Real players**
 - 114. `[human]` **Five outside players**, watched on their first 20 minutes. Do it as soon as #99 is live; let it reorder this list. Extends #30.
+
+**G. From the 2026-12-23 phone hang**
+- 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
+- 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.
