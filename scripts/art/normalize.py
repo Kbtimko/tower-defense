@@ -406,9 +406,16 @@ def main(argv=None):
     manifest = load_manifest()
     REVIEW.mkdir(parents=True, exist_ok=True)
     tiles, clipped, records = [], [], []
+    owners = {}  # sheet path -> the first entry that declares it
 
     for entry in manifest:
         key = f"{entry['category']}/{entry['type']}"
+        # An entry may borrow another's sheets (tinted or rescaled in game). Writing
+        # them again would bake the borrower's outline width into the owner's art.
+        paths = [d['path'] for d in entry['states'].values()]
+        lender = next((owners[p] for p in paths if p in owners), None)
+        for p in paths:
+            owners.setdefault(p, key)
         kw = {}
         if args.only:
             wanted = set(args.only)
@@ -416,6 +423,9 @@ def main(argv=None):
             if key not in wanted and not vs:
                 continue
             kw = dict(only_variants=vs, include_base=key in wanted)
+        if lender:
+            print(f'  {key}: skipped, borrows the art of {lender}')
+            continue
         records += normalize_entry(entry, src_root=args.src_root, out_root=args.out_root,
                                    tiles=tiles, clipped=clipped, px=args.scale, **kw)
 

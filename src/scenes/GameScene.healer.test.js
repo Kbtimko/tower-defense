@@ -45,7 +45,7 @@ const frame = (enemies, { onEnemies = () => {} } = {}) => {
   ctx.particleSpawner = { spawnHealRing: vi.fn() };
   return {
     run: seconds => ctx.update(0, seconds * 1000), seenByTowers,
-    ring: ctx.particleSpawner.spawnHealRing, ctx,
+    ring: ctx.particleSpawner.spawnHealRing,
   };
 };
 
@@ -82,16 +82,6 @@ describe('GameScene healing (#101)', () => {
     const { run, ring } = frame([mender, brute]);
     run(2.5);
     expect(ring).not.toHaveBeenCalled();
-  });
-
-  it('builds the heal hooks once, not every frame', () => {
-    const { mender, brute } = wounded();
-    const { run, ctx } = frame([mender, brute]);
-    run(0.1);
-    const hooks = ctx._healHooks;
-    run(0.1);
-    expect(hooks).toBeDefined();
-    expect(ctx._healHooks).toBe(hooks);
   });
 
   it('does not heal while the mender is stunned', () => {

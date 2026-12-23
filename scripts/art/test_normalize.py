@@ -335,6 +335,38 @@ class Scale2(unittest.TestCase):
         self.run_main([one_state_entry('blob')])
         self.assertFalse((self.t / 'sprite2x.js').exists())
 
+    def lend_run(self, borrower, *argv):
+        write_sheet(self.t / 'src/sprites/towers/blob_idle.png', 120)
+        lender = one_state_entry('blob')
+        other = dict(one_state_entry('other'), states=borrower, scale=0.5)
+        gj = self.t / 'ground.json'
+        rc, out = self.run_main([lender, other], '--ground-json', str(gj), *argv)
+        self.assertEqual(rc, 0)
+        return [r['key'] for r in json.loads(gj.read_text())], out
+
+    def test_borrowed_sheets_are_left_to_their_owner(self):
+        alone = self.t / 'alone'
+        write_sheet(self.t / 'src/sprites/towers/blob_idle.png', 120)
+        nz.normalize_entry(one_state_entry('blob'), src_root=self.t / 'src', out_root=alone)
+        keys, out = self.lend_run(one_state_entry('blob')['states'])
+        self.assertEqual(keys, ['tower/blob'])
+        self.assertIn('tower/other: skipped, borrows the art of tower/blob', out)
+        rel = 'assets/sprites/towers/blob_idle.png'
+        np.testing.assert_array_equal(np.asarray(Image.open(self.t / 'out' / rel)),
+                                      np.asarray(Image.open(alone / rel)))
+
+    def test_only_naming_a_borrower_writes_nothing(self):
+        keys, out = self.lend_run(one_state_entry('blob')['states'], '--only', 'tower/other')
+        self.assertEqual(keys, [])
+        self.assertIn('borrows the art of tower/blob', out)
+        self.assertFalse((self.t / 'out/assets/sprites/towers/blob_idle.png').exists())
+
+    def test_entry_with_its_own_sheets_is_processed(self):
+        write_sheet(self.t / 'src/sprites/towers/other_idle.png', 120)
+        keys, out = self.lend_run(one_state_entry('other')['states'])
+        self.assertEqual(keys, ['tower/blob', 'tower/other'])
+        self.assertNotIn('borrows', out)
+
 
 if __name__ == '__main__':
     unittest.main()

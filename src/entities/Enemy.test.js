@@ -646,9 +646,12 @@ describe('healer badge (#101)', () => {
 
   it('belongs to the container, so it is destroyed with the enemy', () => {
     const add = vi.spyOn(Object.getPrototypeOf(Enemy.prototype), 'add');
-    const e = spawn('mender');
-    expect(add.mock.calls.flat(2)).toContain(e._badge);
-    add.mockRestore();
+    try {
+      const e = spawn('mender');
+      expect(add.mock.calls.flat(2)).toContain(e._badge);
+    } finally {
+      add.mockRestore();
+    }
   });
 
   it('is not given to an enemy that does not heal', () => {
