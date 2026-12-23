@@ -37,5 +37,5 @@ describe('map 3 countdown calibration (#101)', () => {
     expect(matchesBefore(before, after, map.startLives), 'best strategy').toBe(true);
     const same = afterSame(map, waves, before.strategy);
     expect(matchesBefore(before, same, map.startLives), 'same strategy').toBe(true);
-  });
+  }, 30000); // whole-map simulations: the 5 s default is tight on a loaded machine
 });

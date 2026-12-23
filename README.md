@@ -7,7 +7,7 @@ through a spec-driven, reviewed, test-first pipeline that leaves its paper trail
 ![Map 9 at wave 18 of 18: twenty towers firing along a lava road at purple flyers and a large Veth enemy, with the HUD rails on both sides](docs/readme/hero.jpg)
 
 Last Light is a browser tower-defense game with 10 maps, 6 tower types that each branch at
-tier 4 into one of two forms (12 tier-4 forms), 6 enemy types, 4 heroes and a storyline.
+tier 4 into one of two forms (12 tier-4 forms), 7 enemy types, 4 heroes and a storyline.
 That is the whole pitch; the rest of this page is for engineers, and is mostly about how it
 was built.
 

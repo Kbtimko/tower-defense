@@ -12,9 +12,10 @@
 //   * computeDamage     — the same armour/weakness/vulnerable arithmetic
 //   * soldierCombat     — the same block test, melee trade and respawn timers
 //   * heroLeveling      — the same XP thresholds and per-level stat scaling
+//   * healPulse         — the same healer pulse, radius and stun rule
 // The update order below mirrors GameScene.update: enemies move (or, if a
-// soldier blocks them, trade melee and stay put), then towers fire, then
-// projectiles travel, then soldiers tick.
+// soldier blocks them, trade melee and stay put), then healers pulse, then
+// towers fire, then projectiles travel, then soldiers tick.
 //
 // Stated simplifications (all make the model PESSIMISTIC, so a map the
 // simulator wins is winnable in practice):

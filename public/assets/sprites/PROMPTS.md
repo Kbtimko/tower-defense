@@ -215,6 +215,9 @@ shatter) optional. Author facing right, moving right.
   hunched alien support creature, pale green chitin, swollen translucent sacs
   along its back glowing mint-green, slender feeding tendrils, calm low gait
   ```
+  It borrows the brute's sheets for now. Before `art:apply`, point every state in
+  its `manifest.js` entry at its own `mender_*` files and drop the `tint`;
+  until then `normalize.py` skips it and `art:apply` stops with "no ground".
 
 ### (c) Towers — `assets/sprites/towers/`
 
