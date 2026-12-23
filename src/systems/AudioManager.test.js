@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AudioManager, getOrCreateAudioManager } from './AudioManager.js';
 import { SaveManager } from './SaveManager.js';
 
 function makeGame() {
   return {
     sound: { sounds: [], add: () => ({ play() {}, stop() {}, setVolume() {} }) },
+    cache: { audio: { has: () => true, events: { on() {} } } },
     registry: new Map(),
   };
 }
@@ -67,7 +68,7 @@ describe('AudioManager SFX', () => {
     const fakeSound = { play: playSpy, setVolume: setVolSpy, stop: vi.fn(), isPlaying: true };
     const addSpy = vi.fn(() => fakeSound);
     return {
-      game: { sound: { sounds: [fakeSound], add: addSpy }, registry: new Map() },
+      game: { sound: { sounds: [fakeSound], add: addSpy }, cache: { audio: { has: () => true } }, registry: new Map() },
       playSpy, setVolSpy, addSpy, fakeSound,
     };
   }
@@ -307,7 +308,7 @@ describe('AudioManager music — missing keys', () => {
 describe('AudioManager.loadAssets', () => {
   it('loads music keys as [ogg, mp3] fallback list', () => {
     const loadAudioSpy = vi.fn();
-    const scene = { load: { audio: loadAudioSpy } };
+    const scene = { load: { audio: loadAudioSpy, once() {} } };
     const am = new AudioManager(makeGame(), new SaveManager());
     am.loadAssets(scene);
     expect(loadAudioSpy).toHaveBeenCalledWith(
@@ -322,7 +323,7 @@ describe('AudioManager.loadAssets', () => {
 
   it('loads sfx keys as [ogg, mp3] fallback list', () => {
     const loadAudioSpy = vi.fn();
-    const scene = { load: { audio: loadAudioSpy } };
+    const scene = { load: { audio: loadAudioSpy, once() {} } };
     const am = new AudioManager(makeGame(), new SaveManager());
     am.loadAssets(scene);
     expect(loadAudioSpy).toHaveBeenCalledWith(
@@ -333,5 +334,96 @@ describe('AudioManager.loadAssets', () => {
       'ui-click',
       ['audio/sfx/ui-click.ogg', 'audio/sfx/ui-click.mp3'],
     );
+  });
+});
+
+// Sounds load behind the menu, so any of them can be asked for before it exists.
+describe('AudioManager while sounds are still loading', () => {
+  function makeLoadingGame() {
+    const keys = new Set(), added = [], onAdd = [];
+    return {
+      added,
+      sound: {
+        sounds: [],
+        add(key) {
+          if (!keys.has(key)) throw new Error(`Audio key "${key}" not found in cache`); // as Phaser does
+          const s = { key, plays: [], isPlaying: false, volume: 1,
+            play(o) { this.plays.push(o); this.isPlaying = true; this.volume = o.volume; },
+            stop() { this.isPlaying = false; }, setVolume(v) { this.volume = v; } };
+          added.push(s);
+          return s;
+        },
+      },
+      cache: { audio: { has: k => keys.has(k), events: { on: (e, fn, ctx) => { if (e === 'add') onAdd.push(fn.bind(ctx)); } } } },
+      registry: new Map(),
+      arrive(key) { keys.add(key); onAdd.forEach(fn => fn({}, key, {})); },
+    };
+  }
+  let game, am, finishLoading, warn;
+  const playing = () => game.added.filter(s => s.isPlaying).map(s => s.key);
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    game = makeLoadingGame();
+    am = new AudioManager(game, new SaveManager());
+    am.loadAssets({ load: { audio() {}, once(e, fn) { if (e === 'complete') finishLoading = fn; } } });
+  });
+  afterEach(() => warn.mockRestore());
+
+  it('a sound effect that has not arrived is skipped, then plays once it has', () => {
+    expect(() => am.playSfx('ui-click')).not.toThrow();
+    expect(game.added).toEqual([]);
+    game.arrive('ui-click');
+    expect(game.added).toEqual([]); // a late click sound is worse than none
+    am.playSfx('ui-click');
+    expect(playing()).toEqual(['ui-click']);
+  });
+
+  it('menu music starts when its track arrives, once', () => {
+    am.playMusic('menu');
+    expect(playing()).toEqual([]);
+    game.arrive('map-0-ambient');
+    expect(playing()).toEqual([]);
+    game.arrive('menu');
+    expect(playing()).toEqual(['menu']);
+    expect(game.added[0].plays).toEqual([{ volume: am.getEffectiveVolume('music'), loop: true }]);
+    am.playMusic('menu');
+    expect(game.added.length).toBe(1);
+  });
+
+  it('a track the player has already left does not start', () => {
+    am.playMusic('menu');
+    am.playMusic(0);
+    game.arrive('menu');
+    expect(playing()).toEqual([]);
+    am.stopMusic();
+    game.arrive('map-0-ambient');
+    expect(playing()).toEqual([]);
+  });
+
+  it('a late combat layer is silent before combat and audible during it', () => {
+    am.playMusic(0);
+    game.arrive('map-0-combat');
+    expect(game.added[0].volume).toBe(0);
+    am.playMusic(1);
+    am.setCombatActive(true);
+    game.arrive('map-1-combat');
+    expect(game.added[1].volume).toBeCloseTo(am.getEffectiveVolume('music'));
+    expect(am.getEffectiveVolume('music')).toBeGreaterThan(0);
+  });
+
+  it('late boss music starts on its own', () => {
+    am.playMusic(4);
+    am.playMusic('boss-mid');
+    game.arrive('map-4-ambient');
+    game.arrive('boss-mid');
+    expect(playing()).toEqual(['boss-mid']);
+  });
+
+  it('warns about missing music only once loading is over', () => {
+    am.playMusic('menu');
+    expect(warn).not.toHaveBeenCalled();
+    finishLoading();
+    am.playMusic('menu');
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

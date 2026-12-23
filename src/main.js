@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import BootScene from './scenes/BootScene.js';
+import AudioScene from './scenes/AudioScene.js';
 import TitleScene from './scenes/TitleScene.js';
 import MapSelectScene from './scenes/MapSelectScene.js';
 import GameScene from './scenes/GameScene.js';
@@ -48,7 +49,7 @@ const config = {
   },
   backgroundColor: '#1a1a2e',
   pipeline: pipelineConfig({ canvasWidth: CANVAS_WIDTH * renderScale, canvasHeight: WORLD_HEIGHT * renderScale }),
-  scene: [BootScene, TitleScene, MapSelectScene, GameScene, UIScene, MapEditorScene],
+  scene: [BootScene, AudioScene, TitleScene, MapSelectScene, GameScene, UIScene, MapEditorScene],
 };
 
 // Not behind import.meta.env: the perf gate measures the production bundle.
