@@ -222,3 +222,47 @@ describe('map 0 introduces the brute before it tests it', () => {
     expect(waveHp(bruteWaves[0].w)).toBeLessThan(waveHp(bruteWaves[1].w));
   });
 });
+
+// The mender only matters if it walks in behind something worth healing, and it
+// is always a one-for-one brute swap, so each map's HP, gold and hero levelling
+// stay where they were (the budgets above pin that half).
+describe('Veth Mender placement', () => {
+  const menders = (wave) => wave.reduce((n, g) => n + (g.type === 'mender' ? g.count : 0), 0);
+  const mapIds = Object.keys(MAP_WAVES).map(Number).sort((a, b) => a - b);
+  const mapsWithMenders = mapIds.filter(mi => MAP_WAVES[mi].some(w => menders(w) > 0));
+
+  it('debuts on map 2', () => {
+    expect(mapsWithMenders[0]).toBe(2);
+  });
+
+  it('introduces itself alone: the debut wave holds exactly one', () => {
+    expect(menders(MAP_WAVES[2].find(w => menders(w) > 0))).toBe(1);
+  });
+
+  // 7 is frozen (backlog #12); 0 and 1 have their own introduction beats.
+  it('is absent from maps 0, 1 and 7', () => {
+    expect(mapsWithMenders.filter(mi => [0, 1, 7].includes(mi))).toEqual([]);
+  });
+
+  it('recurs on maps 2-6, 8 and 9', () => {
+    expect(mapsWithMenders).toEqual(expect.arrayContaining([2, 3, 4, 5, 6, 8, 9]));
+  });
+
+  // Groups spawn one after another in listed order, so this is what puts the
+  // mender behind the brutes on the path.
+  it('lists every mender group directly after a brute group', () => {
+    for (const mi of mapIds) {
+      MAP_WAVES[mi].forEach((wave, wi) => wave.forEach((g, gi) => {
+        if (g.type === 'mender') expect(wave[gi - 1]?.type, `map ${mi} wave ${wi}`).toBe('brute');
+      }));
+    }
+  });
+
+  it('never sends more than four in one wave', () => {
+    for (const mi of mapIds) {
+      MAP_WAVES[mi].forEach((wave, wi) => {
+        expect(menders(wave), `map ${mi} wave ${wi}`).toBeLessThanOrEqual(4);
+      });
+    }
+  });
+});

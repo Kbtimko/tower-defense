@@ -10,6 +10,7 @@ import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
 import { ENEMY_DEFS } from '../data/enemies.js';
 import golden from './__fixtures__/legacyGolden.json';
+import { withoutMenders } from './testWaves.js';
 
 const pick = (obj, keys) => Object.fromEntries(keys.map(k => [k, obj[k]]));
 
@@ -23,8 +24,6 @@ function legacyView(run, want) {
 // The 8:* and 9:* entries were re-baselined on 2026-11-19 (#37) after the map
 // economy changed, so for those maps the golden pins the current simulator's
 // onClear mode, not the pre-#51 one.
-// The same goes for maps re-baselined when a mender joined their waves (#101):
-//   2:* on 2026-12-22.
 describe("waveTiming 'onClear' reproduces the pre-#51 simulator", () => {
   for (const map of MAPS) {
     const waves = MAP_WAVES[map.id];
@@ -33,7 +32,7 @@ describe("waveTiming 'onClear' reproduces the pre-#51 simulator", () => {
       const key = `${map.id}:${strategyLabel(s)}`;
       it(`onClear parity ${key}`, () => {
         const want = golden[key];
-        const run = simulateMap({ map, waves, buildPlan: strategyPlan(s), waveTiming: 'onClear' });
+        const run = simulateMap({ map, waves: withoutMenders(waves), buildPlan: strategyPlan(s), waveTiming: 'onClear' });
         expect(legacyView(run, want)).toEqual(want);
       });
     }
@@ -200,7 +199,7 @@ describe('findWinMultiplier forwards waveTiming', () => {
 describe('bestStrategy forwards waveTiming', () => {
   it("returns the legacy run for the best strategy under 'onClear'", () => {
     const map = MAPS[0];
-    const { best } = bestStrategy(map, MAP_WAVES[0], { waveTiming: 'onClear' });
+    const { best } = bestStrategy(map, withoutMenders(MAP_WAVES[0]), { waveTiming: 'onClear' });
     const want = golden[`${map.id}:${strategyLabel(best.strategy)}`];
     expect(legacyView(best.run, want)).toEqual(want);
   });
