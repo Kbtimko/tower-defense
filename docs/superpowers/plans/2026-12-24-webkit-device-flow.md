@@ -38,4 +38,4 @@
 - [x] **Step 2:** Make the game show the fullscreen button where it is unsupported: iphone must fail. Restore.
 - [x] **Step 3:** `--screens` on iphone gives the same result as before the change.
 
-Landed: 288bc2b, review clean (3 Minor). The full matrix passed 1 of 3 runs, both failures on pixel; the base fails the same way (backlog #123).
+Landed: 288bc2b, review clean (3 Minor). The full matrix passed 1 of 3 runs; both failures were pixel runs that the Mac slept through (backlog #123).
