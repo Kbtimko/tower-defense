@@ -22,7 +22,9 @@ vi.mock('../systems/SaveManager.js', () => ({
 }));
 vi.mock('../systems/fxTextures.js', () => ({ generateFxTextures() {} }));
 vi.mock('../ui/loadingBar.js', () => ({ attachLoadingBar() {} }));
-vi.mock('../systems/AudioManager.js', () => ({ getOrCreateAudioManager: () => ({ loadAssets() {} }) }));
+const rescued = vi.hoisted(() => []);
+vi.mock('../systems/slowLoadRescue.js', () => ({ rescueSlowLoad: loader => rescued.push(loader) }));
+vi.mock('../systems/AudioManager.js', () => ({ getOrCreateAudioManager: () => ({ loadAssets(scene) { scene.load.audio?.('ui-click', []); } }) }));
 vi.mock('../systems/AmbientBackgroundLayer.js', () => ({ resolveAmbientMotion: (saved, _) => saved ?? true }));
 
 describe('BootScene', () => {
@@ -59,6 +61,15 @@ describe('BootScene', () => {
     window.devicePixelRatio = dpr;
     const m = MAPS[0];
     expect(loaded.find(l => l.key === `bg_map_${m.id}`).path).toBe(backgroundUrl(m.backgroundImage, BACKGROUND_VARIANTS[1]));
+  });
+
+  it('puts its loader under the slow-connection rescue', () => {
+    const scene = new BootScene();
+    scene.game = { registry: { set() {} }, events: { on() {} } };
+    scene.load = { image() {}, spritesheet() {} };
+    rescued.length = 0;
+    scene.preload();
+    expect(rescued).toEqual([scene.load]);
   });
 
   it('still preloads the spark particle texture', () => {
@@ -156,7 +167,7 @@ describe('BootScene portrait registration', () => {
     scene.game = { registry: { set() {} }, events: { on() {} } };
     scene.load = { image() {}, spritesheet() {} };
     scene.textures = { exists: key => existingTextures.includes(key) };
-    scene.scene = { start() {} };
+    scene.scene = { start() {}, launch() {} };
     return scene;
   }
 
@@ -175,7 +186,7 @@ describe('BootScene portrait registration', () => {
   it("hands off to TitleScene with an object (never bare: Phaser would keep stale data)", () => {
     const scene = makeScene([]);
     const start = vi.fn();
-    scene.scene = { start };
+    scene.scene = { start, launch() {} };
     scene.create();
     expect(start).toHaveBeenCalledWith('TitleScene', {});
   });
@@ -186,7 +197,7 @@ describe('BootScene portrait registration', () => {
     function boot(url) {
       const scene = makeScene([]);
       const start = vi.fn();
-      scene.scene = { start };
+      scene.scene = { start, launch() {} };
       window.history.replaceState(null, '', url);
       try { scene.create(); } finally { window.history.replaceState(null, '', '/'); }
       return start;
@@ -226,7 +237,7 @@ describe('BootScene world-map backdrop probe (deferred asset, spec 4.4)', () => 
     scene.game = { registry: { set: (k, v) => set.set(k, v) }, events: { on() {} } };
     scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {} };
     scene.textures = { exists: key => existingTextures.includes(key) };
-    scene.scene = { start() {} };
+    scene.scene = { start() {}, launch() {} };
     scene.preload();
     scene.create();
     return { set, loaded };
@@ -290,7 +301,7 @@ describe('BootScene soldier tier textures (#49 R2, R15)', () => {
       addSpriteSheet() {},
       remove: key => keys.delete(key),
     };
-    scene.scene = { start() {} };
+    scene.scene = { start() {}, launch() {} };
     if (variants) SOLDIER.variants = variants;
     try {
       scene.preload();
@@ -361,5 +372,23 @@ describe('BootScene graphics registry seed (roadmap 6.1)', () => {
     expect(set.get('ambientFx')).toBe(false);
     expect(set.get('particleScale')).toBe(0.5);
     expect(set.get('graphicsEnv')).toEqual({ webgl: expect.any(Boolean), touch: expect.any(Boolean) });
+  });
+});
+
+describe('BootScene and audio', () => {
+  // A phone whose browser never finished decoding one sound sat at "Loading 100%"
+  // for good: Phaser's bar counts downloads, but create() waits for decoding too.
+  it('never puts a sound in the loader the menu waits for; AudioScene loads them', () => {
+    const scene = new BootScene();
+    const calls = [];
+    const audio = vi.fn();
+    scene.game = { registry: { set() {} }, events: { on() {} } };
+    scene.load = { image() {}, spritesheet() {}, audio };
+    scene.textures = { exists: () => false };
+    scene.scene = { start: key => calls.push(`start ${key}`), launch: key => calls.push(`launch ${key}`) };
+    scene.preload();
+    scene.create();
+    expect(audio).not.toHaveBeenCalled();
+    expect(calls).toEqual(['launch AudioScene', 'start TitleScene']);
   });
 });

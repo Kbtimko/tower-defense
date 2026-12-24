@@ -9,6 +9,7 @@ import { STORY_SPEAKERS } from '../data/story.js';
 import { portraitPath, registerPortraits } from '../systems/portraitFallback.js';
 import { backgroundUrl, pickBackgroundVariant, mapCssWidth } from '../systems/backgroundAsset.js';
 import { attachLoadingBar } from '../ui/loadingBar.js';
+import { rescueSlowLoad } from '../systems/slowLoadRescue.js';
 import { resolveGraphics } from '../systems/graphicsQuality.js';
 import { parseDebugParams } from '../systems/debugCapture.js';
 import { MAP_WAVES } from '../data/waves.js';
@@ -32,6 +33,7 @@ export default class BootScene extends Phaser.Scene {
 
   preload() {
     attachLoadingBar(this);
+    rescueSlowLoad(this.load);
     const sm = new SaveManager();
     this.game.registry.set('save', sm);
     const prefersReduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -51,8 +53,7 @@ export default class BootScene extends Phaser.Scene {
     this.game.registry.set('particleScale', gfx.particleScale);
     // Only an explicit false opts out, so a missing key keeps the default on.
     this.game.registry.set('autoSend', sm.getSettings().autoSend !== false);
-    const am = getOrCreateAudioManager(this.game, sm);
-    am.loadAssets(this);
+    getOrCreateAudioManager(this.game, sm); // its sounds load in AudioScene, not here
     this.load.image('spark', 'particles/spark.png');
 
     // Preload all 10 map backdrops (WebP derived by `npm run optimize-assets`).
@@ -101,6 +102,7 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
+    this.scene.launch('AudioScene');
     // Before any scene.start so every later scene (incl. debug/capture entry) has the textures.
     generateFxTextures(this);
 
