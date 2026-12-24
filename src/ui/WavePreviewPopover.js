@@ -97,6 +97,13 @@ export class WavePreviewPopover {
       stats.textContent = bits.join(' · ');
       this._el.appendChild(stats);
 
+      if (g.ability) {
+        const ability = document.createElement('div');
+        ability.className   = 'wp-stats wp-ability';
+        ability.textContent = g.ability;
+        this._el.appendChild(ability);
+      }
+
       if (g.vulnerableTo.length) {
         const weak = document.createElement('div');
         weak.className   = 'wp-match';

@@ -47,6 +47,7 @@ export function describeEnemy(type) {
     armor:  def.armor,
     reward: def.reward,
     flying: def.flying,
+    ability: def.heal ? `Heals nearby enemies every ${def.heal.interval}s` : null,
     vulnerableTo: vulnerableTo.map(describeMatchupEntry),
     resists:      resists.map(describeMatchupEntry),
   };

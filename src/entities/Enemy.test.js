@@ -4,6 +4,7 @@ vi.mock('phaser', () => ({
       Container: class {
         constructor(scene, x, y) { this.scene = scene; this.x = x; this.y = y; }
         add() {}
+        addAt() {}
         setDepth() { return this; }
       }
     }
@@ -12,6 +13,8 @@ vi.mock('phaser', () => ({
 
 import { Enemy } from './Enemy.js';
 import { STATUS_DRAW } from '../data/fx.js';
+import { ENEMY_DEFS } from '../data/enemies.js';
+import { hpBarGeometry } from '../systems/hpBar.js';
 
 const makeGraphics = () => ({
   clear() {}, fillStyle() {}, fillCircle() {}, fillRect() {},
@@ -574,5 +577,115 @@ describe('Enemy hitMult (#75)', () => {
     const s2 = e2.hp;
     e2.takeDamage(25, { hitMult: 2 });
     expect(s2 - e2.hp).toBe(60);
+  });
+});
+
+describe('Enemy.heal', () => {
+  // Last fillRect of a _redrawHpBar pass is the coloured fill.
+  const spyBar = (e) => {
+    const rects = [];
+    e._hpBar.fillRect = (x, y, w) => rects.push(w);
+    return rects;
+  };
+
+  it('restores HP and redraws the bar', () => {
+    const e = makeEnemy();
+    e.hp = 40;
+    const rects = spyBar(e);
+    e.heal(25);
+    expect(e.hp).toBe(65);
+    const [, track, fill] = rects;
+    expect(fill).toBeCloseTo(track * 0.65, 0);
+  });
+
+  it('caps at max HP', () => {
+    const e = makeEnemy();
+    e.hp = 90;
+    e.heal(25);
+    expect(e.hp).toBe(100);
+  });
+
+  it('does nothing to a dead enemy', () => {
+    const e = makeEnemy();
+    e.hp = 0;
+    e.dead = true;
+    e.heal(25);
+    expect(e.hp).toBe(0);
+  });
+});
+
+describe('healer badge (#101)', () => {
+  // Records what each Graphics was asked to draw and where it was put.
+  const recorder = () => {
+    const g = { calls: [], x: 0, y: 0, visible: true };
+    const proxy = new Proxy(g, {
+      get: (t, prop) => prop in t ? t[prop] : (...args) => {
+        t.calls.push([prop, ...args]);
+        if (prop === 'setPosition') [t.x, t.y] = args;
+        if (prop === 'setVisible') t.visible = args[0];
+        return proxy;
+      },
+    });
+    return proxy;
+  };
+  const spawn = (type, add = {}, game, rest = {}) => new Enemy(
+    { add: { graphics: recorder, existing() {}, ...add }, game, events: { emit() {} }, ...rest },
+    { def: ENEMY_DEFS[type], startX: 0, startY: 0 },
+  );
+  const rects = g => g.calls.filter(c => c[0] === 'fillRect');
+  const badgeY = (def, w, h) => hpBarGeometry(def.radius, w, h).top - STATUS_DRAW.healBadge.lift;
+
+  it('draws a white-outlined green cross above the HP bar', () => {
+    const e = spawn('mender');
+    const { color, outlineColor } = STATUS_DRAW.healBadge;
+    expect(e._badge.calls.filter(c => c[0] === 'fillStyle').map(c => c[1])).toEqual([outlineColor, color]);
+    expect(outlineColor).toBe(0xffffff);
+    expect(rects(e._badge)).toHaveLength(4);
+    expect(e._badge.y).toBe(badgeY(ENEMY_DEFS.mender));
+  });
+
+  it('belongs to the container, so it is destroyed with the enemy', () => {
+    const add = vi.spyOn(Object.getPrototypeOf(Enemy.prototype), 'add');
+    try {
+      const e = spawn('mender');
+      expect(add.mock.calls.flat(2)).toContain(e._badge);
+    } finally {
+      add.mockRestore();
+    }
+  });
+
+  it('is not given to an enemy that does not heal', () => {
+    expect(spawn('brute')._badge).toBeUndefined();
+  });
+
+  it('is not redrawn per frame or per hit', () => {
+    const e = spawn('mender');
+    e.applyStatus({ type: 'stun', duration: 1 });
+    e.update(0.1);
+    e.takeDamage(10);
+    e.heal(5);
+    expect(rects(e._badge)).toHaveLength(4);
+  });
+
+  it('sits above the bar laid out from the art as soon as it spawns', () => {
+    const sprite = new Proxy({ displayWidth: 48, displayHeight: 48 }, {
+      get: (t, prop) => prop in t ? t[prop] : () => sprite,
+    });
+    const image = new Proxy({}, { get: () => () => image });
+    const e = spawn('mender',
+      { sprite: () => sprite, image: () => image },
+      { registry: { get: k => k === 'spriteKeys' ? ['sprite-enemy-mender-move'] : null } },
+      { textures: { exists: () => true }, anims: { exists: () => true } });
+    expect(e._sprite.active).toBe(true);
+    expect(e._badge.y).toBe(badgeY(ENEMY_DEFS.mender, 48, 48));
+    expect(rects(e._hpBar).at(-1)[2]).toBe(hpBarGeometry(ENEMY_DEFS.mender.radius, 48, 48).top);
+  });
+
+  it('goes when the mender dies', () => {
+    const e = spawn('mender');
+    e._sprite = { setBaseTint() {}, playOnce() {}, active: false };
+    expect(e._badge.visible).toBe(true);
+    e.playDeathAnimation();
+    expect(e._badge.visible).toBe(false);
   });
 });

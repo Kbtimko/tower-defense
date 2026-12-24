@@ -25,6 +25,7 @@ import { ParticleSpawner }    from '../systems/ParticleSpawner.js';
 import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT } from '../data/fx.js';
 import { shotTargets, resolveHit, clusterPoints, isBossType } from '../systems/towerShot.js';
 import { compareTargets, pickTarget } from '../systems/targeting.js';
+import { tickHealers } from '../systems/healPulse.js';
 import { targetMode, nextTargetMode } from '../data/targeting.js';
 import { BUILD_POP, UPGRADE_POP, SELL_FX, SELECTION_RING, PAD_GLOW, RETICLE } from '../data/juice.js';
 import { deathClass, isHeavyHit, canHitStop } from '../systems/hitFx.js';
@@ -104,6 +105,11 @@ import { TIER_RING, towerAccent } from '../data/tierLooks.js';
 import { ringBreath, ellipseDashes } from '../systems/tierLookMath.js';
 import { tierVariant } from '../systems/spriteKeys.js';
 
+// Module level so the per-frame heal pass allocates nothing.
+const HEAL_HOOKS = {
+  isStunned: e => e.statusEffects.stun.active,
+  heal: (e, amount) => e.heal(amount),
+};
 const PROJ_COLORS        = { archer: 0xcd853f, mage: 0xdd00ff, cannon: 0x888888, ice: 0x00eeff };
 const WAVE_CLEAR_BONUS   = 38;
 // Radial range preview: the same gold / invalid red as the armed-build ring.
@@ -804,6 +810,14 @@ export default class GameScene extends Phaser.Scene {
     // before it: nothing below may pay, level the hero or tick the countdown behind
     // the results. Still draw, so the modes _onDefeat cancelled are drawn cleared.
     if (this.over) { this._drawFrame(dtMs); return; }
+    // After the dead are swept, so nothing is revived; before the towers, so
+    // they aim at the HP the player sees.
+    // The ring needs this scene; built once so the frame allocates nothing.
+    this._healHooks ??= {
+      ...HEAL_HOOKS,
+      onPulse: h => this.particleSpawner?.spawnHealRing(h.x, h.y, h.def.heal.radius),
+    };
+    tickHealers(this.enemies, dt, this._healHooks);
     this._updateTowers(dt);
     this._updateProjectiles(dt);
     this._updateSoldiers(dt);

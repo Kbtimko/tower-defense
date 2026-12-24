@@ -3,6 +3,7 @@ import { simulateMap } from './simulate.js';
 import { greedyBuildPlan } from './buildPolicy.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
+import { withoutMenders } from './testWaves.js';
 import { TOWER_DEFS } from '../data/towers.js';
 
 const pick = r => ({
@@ -15,7 +16,7 @@ describe('below tier 4 is unchanged', () => {
     const out = {};
     for (const i of [0, 4, 8]) {
       out[`map${i}`] = pick(simulateMap({
-        map: { ...MAPS[i], maxTierAllowed: 3 }, waves: MAP_WAVES[i], buildPlan: greedyBuildPlan,
+        map: { ...MAPS[i], maxTierAllowed: 3 }, waves: withoutMenders(MAP_WAVES[i]), buildPlan: greedyBuildPlan,
       }));
     }
     expect(out).toMatchInlineSnapshot(`

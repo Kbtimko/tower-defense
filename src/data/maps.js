@@ -122,7 +122,7 @@ export const MAPS = [
     overworldArt: 'overworld_3_orbital_station.png',
     rewardMult: 0.40,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 29,
+    waveCountdownSec: 30,
     unlockCost: 0,
     waveCount: 12,
     maxTierAllowed: 3,

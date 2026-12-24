@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('phaser', () => ({ default: { Geom: { Circle: class { constructor(x, y, r) { this.x = x; this.y = y; this.r = r; } } } } }));
 
 import { ParticleSpawner, TINT_AT_SPAWN } from './ParticleSpawner.js';
-import { TRAIL_FX, MUZZLE_FX, IMPACT_FX, SOLDIER_MUZZLE, STATUS_FX, STATUS_EMIT_FX, DEATH_FX, PROJECTILE_FX } from '../data/fx.js';
+import { TRAIL_FX, MUZZLE_FX, IMPACT_FX, SOLDIER_MUZZLE, STATUS_FX, STATUS_EMIT_FX, DEATH_FX, PROJECTILE_FX, HEAL_RING } from '../data/fx.js';
 import { projectileFx } from './fxResolve.js';
 
 function makeScene(registry = {}) {
@@ -338,5 +338,30 @@ describe('ParticleSpawner', () => {
       new ParticleSpawner(scene).spawnDeath('nope', 1, 2, 0);
       expect(scene._emitter.explode).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('spawnHealRing (#101)', () => {
+  it('grows a thin green ring out to the given radius, then destroys it', () => {
+    const scene = makeScene();
+    new ParticleSpawner(scene).spawnHealRing(30, 40, 90);
+    const [width, color] = scene._graphic.lineStyle.mock.calls[0];
+    const drawn = scene._graphic.strokeCircle.mock.calls[0][2];
+    const tween = scene.tweens.add.mock.calls[0][0];
+    expect(scene._graphic.setPosition).toHaveBeenCalledWith(30, 40);
+    expect(color).toBe(HEAL_RING.color);
+    expect(drawn * tween.scale.to).toBe(90);
+    // Scaling a Graphics scales its stroke too: a ring, not a disc, at full size.
+    expect(width * tween.scale.to).toBeLessThanOrEqual(4);
+    tween.onComplete();
+    expect(scene._graphic.destroy).toHaveBeenCalled();
+  });
+
+  it('leaves the EMP ring as it was', () => {
+    const scene = makeScene();
+    new ParticleSpawner(scene).spawnEMPRing(1, 2, 120);
+    expect(scene._graphic.lineStyle).toHaveBeenCalledWith(3, 0x66ccff, 1);
+    expect(scene._graphic.strokeCircle).toHaveBeenCalledWith(0, 0, 1);
+    expect(scene.tweens.add.mock.calls[0][0]).toMatchObject({ scale: { from: 0, to: 120 }, duration: 600 });
   });
 });

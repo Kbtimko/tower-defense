@@ -150,6 +150,7 @@ export class CodexOverlay {
       line('codex-stat', `Armour: ${e.armor}`),
       line('codex-stat', `Speed: ${e.speed}`),
       line('codex-stat', `Bounty: ${e.reward} gold`),
+      ...(e.ability ? [line('codex-stat', e.ability)] : []),
       line('codex-section', 'Matchups'),
       line('codex-stat', e.vulnerableTo.length ? `Weak to: ${formatCounters(e.vulnerableTo)}` : 'No particular weakness'),
       line('codex-stat', e.resists.length ? `Resists: ${formatCounters(e.resists)}` : 'Resists nothing'),

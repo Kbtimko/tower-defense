@@ -110,6 +110,7 @@ describe('GameScene hit-stop', () => {
   it('update advances the cooldown clock by real delta when running', () => {
     const s = makeScene({ since: 0 });
     s.speed = 2;
+    s.enemies = [];
     s.waveMgr = { update: vi.fn() };
     s._updateEnemies = s._updateTowers = s._updateProjectiles = s._updateSoldiers = vi.fn();
     s._updateHero = s._updateSentries = s._updateParticles = s._checkWaveComplete = vi.fn();

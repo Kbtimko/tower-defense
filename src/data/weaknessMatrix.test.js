@@ -117,7 +117,7 @@ describe('describeMatchups', () => {
 
   it('archer base row → effective skitter/phantom, weak brute/colossus/titan', () => {
     const result = describeMatchups({ kind: 'tower', type: 'archer', tier: 1, branch: null });
-    expect(result.effective.sort()).toEqual(['phantom', 'skitter']);
+    expect(result.effective.sort()).toEqual(['mender', 'phantom', 'skitter']);
     expect(result.weak.sort()).toEqual(['brute', 'colossus', 'titan']);
   });
 
@@ -189,6 +189,14 @@ describe('describeEnemyMatchups', () => {
     const r = describeEnemyMatchups('titan');
     expect(r.vulnerableTo.sort()).toEqual(['cannon', 'hero:engineer', 'mage', 'sniper']);
     expect(r.resists.sort()).toEqual(['archer', 'barracks', 'hero:pyro', 'hero:scout', 'ice']);
+  });
+
+  it('mender → vulnerableTo [archer, sniper], resists nothing', () => {
+    const r = describeEnemyMatchups('mender');
+    expect(r.vulnerableTo.sort()).toEqual(['archer', 'sniper']);
+    expect(r.resists).toEqual([]);
+    expect(getWeaknessMultiplier({ kind: 'tower', type: 'sniper', tier: 1, branch: null }, 'mender')).toBe(1.5);
+    expect(getWeaknessMultiplier({ kind: 'tower', type: 'archer', tier: 1, branch: null }, 'mender')).toBe(1.25);
   });
 
   it('unknown enemy → empty arrays', () => {

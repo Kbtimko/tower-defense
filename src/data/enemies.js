@@ -11,4 +11,7 @@ export const ENEMY_DEFS = {
   colossus: { type: 'colossus', name: 'Veth Colossus', icon: '🦖', hp: 400, speed: 28,  reward: 55, armor: 15, color: 0x880044, radius: 16, flying: false },
   phantom:  { type: 'phantom',  name: 'Veth Phantom',  icon: '👻', hp: 60,  speed: 140, reward: 12, armor: 0,  color: 0x9b59b6, radius: 9,  flying: true  },
   titan:    { type: 'titan',    name: 'Veth Titan',    icon: '👹', hp: 800, speed: 28,  reward: 80, armor: 20, color: 0xe74c3c, radius: 22, flying: false },
+  // HP and reward match the brute on purpose: waves swap them one for one.
+  mender:   { type: 'mender',   name: 'Veth Mender',   icon: '💚', hp: 120, speed: 45,  reward: 22, armor: 0,  color: 0x6effaa, radius: 10, flying: false,
+              heal: { radius: 90, interval: 2.5, fraction: 0.15 } },
 };
