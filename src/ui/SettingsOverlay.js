@@ -22,7 +22,11 @@ export class SettingsOverlay {
       reload:    () => location.reload(),
     });
     this._onClose   = () => this.close();
-    this._onBackdrop = (e) => { if (e.target === this._overlay) this.close(); };
+    // Selecting text and releasing outside the panel clicks the overlay, so the
+    // press has to have started there too.
+    this._pressedInside = false;
+    this._onPress = (e) => { this._pressedInside = e.target !== this._overlay; };
+    this._onBackdrop = (e) => { if (e.target === this._overlay && !this._pressedInside) this.close(); };
     this._onEsc     = (e) => { if (e.key === 'Escape') this.close(); };
   }
 
@@ -90,6 +94,8 @@ export class SettingsOverlay {
     }
     this._saveTools.open();
     this._closeBtn.addEventListener('click', this._onClose);
+    this._pressedInside = false;
+    this._overlay.addEventListener('pointerdown', this._onPress);
     this._overlay.addEventListener('click', this._onBackdrop);
     document.addEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'flex';
@@ -100,6 +106,7 @@ export class SettingsOverlay {
     for (const l of this._listeners) l.el.removeEventListener(l.evt, l.fn);
     this._listeners = [];
     this._closeBtn.removeEventListener('click', this._onClose);
+    this._overlay.removeEventListener('pointerdown', this._onPress);
     this._overlay.removeEventListener('click', this._onBackdrop);
     document.removeEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'none';

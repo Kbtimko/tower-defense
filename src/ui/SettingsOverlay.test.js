@@ -302,4 +302,42 @@ describe('SettingsOverlay', () => {
     expect(game.registry.get('autoSend')).toBe(false);
     expect(game._store.save.setSettings).toHaveBeenCalledWith({ autoSend: false });
   });
+
+  it('a drag that starts inside the panel and ends on the backdrop does not close it', () => {
+    new SettingsOverlay(makeAm()).open();
+    const overlay = document.getElementById('settings-overlay');
+    // The browser sends that click to the common ancestor: the overlay.
+    document.getElementById('vol-master').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(overlay.style.display).toBe('flex');
+  });
+
+  it('a press and click on the backdrop closes it, also after a drag from inside', () => {
+    new SettingsOverlay(makeAm()).open();
+    const overlay = document.getElementById('settings-overlay');
+    document.getElementById('vol-master').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(overlay.style.display).toBe('none');
+  });
+
+  it('a press from before the last close does not block the next backdrop click', () => {
+    const ov = new SettingsOverlay(makeAm());
+    ov.open();
+    document.getElementById('vol-master').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    ov.close();
+    ov.open();
+    const overlay = document.getElementById('settings-overlay');
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(overlay.style.display).toBe('none');
+  });
+
+  it('the map screen button that opens this panel is labelled Settings', () => {
+    loadShippedDOM();
+    const button = document.getElementById('open-settings');
+    expect(button.getAttribute('aria-label')).toBe('Settings');
+    expect(button.querySelector('.mb-label').textContent).toBe('Settings');
+    expect(button.querySelector('.mb-ico').textContent).toBe('🔧');
+  });
 });

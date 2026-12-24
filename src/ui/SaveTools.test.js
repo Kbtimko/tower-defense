@@ -13,6 +13,7 @@ import { SaveTools } from './SaveTools.js';
 import { SettingsOverlay } from './SettingsOverlay.js';
 import { SaveManager } from '../systems/SaveManager.js';
 import { encodeProgress } from '../systems/saveCode.js';
+import { CONFIRM_GUARD_MS } from '../data/input.js';
 import { loadShippedDOM } from '../scenes/gameSceneHarness.js';
 
 const STORAGE_KEY = 'lastlight_save';
@@ -21,6 +22,12 @@ const el = (id) => document.getElementById(id);
 const status = () => el('save-status').textContent;
 const box = () => el('save-code');
 const press = (name) => el(`save-${name}`).click();
+// A deliberate second press: any confirming press has to wait out the guard, and so
+// does a press meant to prove that nothing is armed.
+function later(name, ms = CONFIRM_GUARD_MS) {
+  now += ms;
+  press(name);
+}
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY));
 
 function type(text) {
@@ -37,6 +44,7 @@ let save;
 let clipboard;
 let reload;
 let tools;
+let now;
 
 function build(overrides = {}) {
   tools = new SaveTools({ save, root: el('save-tools'), clipboard, reload, ...overrides });
@@ -45,6 +53,8 @@ function build(overrides = {}) {
 }
 
 beforeEach(() => {
+  now = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
   localStorage.clear();
   loadShippedDOM();
   save = new SaveManager();
@@ -80,6 +90,8 @@ describe('Copy save code', () => {
     expect(box().hidden).toBe(false);
     expect(box().value).toBe(code);
     expect([box().selectionStart, box().selectionEnd]).toEqual([0, code.length]);
+    // Readonly keeps a phone from raising its keyboard over the panel.
+    expect(box().readOnly).toBe(true);
     expect(clipboard.writeText).toHaveBeenCalledWith(code);
     await vi.waitFor(() => expect(status()).toBe('Copied. Paste it on your other device.'));
   });
@@ -150,12 +162,14 @@ describe('Load save code', () => {
     press('copy');
     press('load');
     expect(box().value).toBe('');
+    expect(box().readOnly).toBe(false);
     expect(el('save-load').textContent).toBe('Load save code');
   });
 
-  it('after Copy, a code pasted over the own one is read', () => {
+  it('after Copy then Load, a pasted code is read', () => {
     build();
     press('copy');
+    press('load');
     type(codeFor(tenMaps(3)));
     press('load');
     expect(status()).toBe('This has 3 stars on 1 map and replaces your progress.');
@@ -200,9 +214,9 @@ describe('Load save code', () => {
     type(codeFor(tenMaps(3, 1)));
     press('load');
     const settings = stored().settings;
-    press('load');
-    press('load');
-    press('load');
+    later('load');
+    later('load');
+    later('load');
     expect(stored().maps).toEqual(tenMaps(3, 1));
     expect(stored().settings).toEqual(settings);
     expect(reload).toHaveBeenCalledTimes(1);
@@ -214,7 +228,7 @@ describe('Load save code', () => {
     type(codeFor(tenMaps(3)));
     press('load');
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
-    press('load');
+    later('load');
     expect(status()).toBe('Could not save on this device.');
     expect(el('save-load').textContent).toBe('Load save code');
     expect(el('save-load').classList.contains('ui-btn--danger')).toBe(false);
@@ -239,9 +253,9 @@ describe('Reset progress', () => {
     build();
     const settings = stored().settings;
     press('reset');
-    press('reset');
-    press('reset');
-    press('reset');
+    later('reset');
+    later('reset');
+    later('reset');
     expect(stored().maps).toEqual(tenMaps());
     expect(stored().settings).toEqual(settings);
     expect(reload).toHaveBeenCalledTimes(1);
@@ -251,10 +265,73 @@ describe('Reset progress', () => {
     build();
     press('reset');
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
-    press('reset');
+    later('reset');
     expect(status()).toBe('Could not save on this device.');
     expect(el('save-reset').textContent).toBe('Reset progress');
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('one gesture cannot arm and confirm', () => {
+  const arm = {
+    reset: () => press('reset'),
+    load: () => {
+      press('load');
+      type(codeFor(tenMaps(3)));
+      press('load');
+    },
+  };
+  const armedLabel = { reset: 'Erase everything', load: 'Replace progress' };
+  const after = { reset: tenMaps(), load: tenMaps(3) };
+
+  function expectStillArmed(name) {
+    expect(el(`save-${name}`).textContent).toBe(armedLabel[name]);
+    expect(stored().maps).toEqual(tenMaps(2));
+    expect(reload).not.toHaveBeenCalled();
+  }
+
+  function expectDone(name) {
+    expect(stored().maps).toEqual(after[name]);
+    expect(reload).toHaveBeenCalledTimes(1);
+  }
+
+  it.each(['reset', 'load'])('a double click leaves %s armed', (name) => {
+    build();
+    arm[name]();
+    press(name);
+    expectStillArmed(name);
+  });
+
+  it.each(['reset', 'load'])('%s ignores a press just inside the guard and takes one at it', (name) => {
+    build();
+    arm[name]();
+    later(name, CONFIRM_GUARD_MS - 1);
+    expectStillArmed(name);
+    later(name, 1);
+    expectDone(name);
+  });
+
+  // The guard runs from arming: an ignored press must not restart it.
+  it.each(['reset', 'load'])('%s takes a press just after the guard despite earlier ignored ones', (name) => {
+    build();
+    arm[name]();
+    later(name, 300);
+    later(name, 201);
+    expectDone(name);
+  });
+
+  // jsdom makes no click from a key, so this pins the preventDefault that stops one.
+  it.each(['copy', 'load', 'reset'])('a repeated Enter on %s is cancelled, the first is not', (name) => {
+    build();
+    const enter = (repeat) => {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true });
+      el(`save-${name}`).dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(enter(false)).toBe(false);
+    expect(enter(true)).toBe(true);
+    tools.close();
+    expect(enter(true)).toBe(false);
   });
 });
 
@@ -278,7 +355,7 @@ describe('disarming', () => {
     type(codeFor(tenMaps(1)));
     expectDisarmed();
     expect(status()).toBe('');
-    press('load');
+    later('load');
     expect(status()).toBe('This has 1 star on 1 map and replaces your progress.');
     expect(reload).not.toHaveBeenCalled();
   });
@@ -296,21 +373,23 @@ describe('disarming', () => {
     press('reset');
     press(other);
     expect(el('save-reset').textContent).toBe('Reset progress');
-    press('reset');
+    later('reset');
     expect(reload).not.toHaveBeenCalled();
     expect(stored().maps).toEqual(tenMaps(2));
   });
 
   it('close disarms and empties the box', () => {
     build();
+    press('copy');
     press('reset');
     tools.close();
     expectDisarmed();
     expect(status()).toBe('');
     expect(box().hidden).toBe(true);
     expect(box().value).toBe('');
+    expect(box().readOnly).toBe(false);
     tools.open();
-    press('reset');
+    later('reset');
     expect(reload).not.toHaveBeenCalled();
   });
 
