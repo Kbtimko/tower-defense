@@ -46,7 +46,7 @@ Static assets live in `public/` (served as-is) and `assets/` (source art/audio).
 
 ## Conventions
 
-- Default branch is `main` — open PRs against `main`.
+- Default branch is `main`, but feature PRs target `visual/integration`. `main` only gets `release:` PRs that merge `visual/integration` into it.
 - Keep game balance and tunable numbers in `src/data/` — never hardcode stats inside entity logic.
 - Game logic should be unit-testable without a running canvas: keep pure logic (targeting math, economy, wave timing) out of Phaser lifecycle methods so Vitest + jsdom can exercise it.
 - One concern per module; prefer pure functions for anything that isn't directly touching the Phaser scene graph.
