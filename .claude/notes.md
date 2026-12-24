@@ -25,6 +25,17 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **Second fault, same symptom (#119):** one bad connection makes the boot crawl. Fixed by #181, live: in the first 30 loads after the deploy, 6 went slow and all 6 reached the title, in 6-13 s. Still exposed: the 1.8 MB script, which loads before any game code can help (one download of it took 21 s).
 - **Harness gap:** every "iphone" run is Chromium. Real WebKit was checked by hand in the iOS simulator. See #117, #118.
 
+## Current Status (2026-12-24, #117 music per map)
+
+**2026-12-24: #117 is done, PR open from `feat/117-music-per-map`.** Only the effects and the menu track load at boot. A map's tracks load when it opens and are freed after the player leaves.
+- **Measured (production code, desktop Chromium, decoded audio held by the cache and the sounds):** menu 235 MB to 16 MB; maps 0, 1, 4 and 9 now 31, 37, 47 and 53 MB. Music downloaded by the time the menu settles: 5.7 MB to 0.3 MB.
+- **Why loading less was not enough:** stopped music was never destroyed, so each map entry left two sounds holding their tracks. They are now removed when they stop or finish fading.
+- **Proof:** 4,599 tests; device flow desktop 17/17, iphone 18/18.
+- **Faults tried live:** with one decode held back and one download refused, each cost only its own track and later maps had all their music.
+- **Known limit:** after a decode that never answers (#178), Phaser's loader never finishes and keeps the decoded tracks it has loaded, so that session saves less memory. Read in Phaser's source, not measured.
+- **Trade-off:** a map's music starts when its download arrives, so on a slow network a level opens in silence first.
+- **Found, not fixed:** #122.
+
 ## Earlier Status (2026-12-22, professional-grade review)
 
 **2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are done (#176, merged). **#99 is done: #177 released `visual/integration` to `main` on 2026-12-23 and it is live.** **#101's healer (Veth Mender) is done, PR open from `feat/101-healer`; it is not in that release.** Next: #101's other enemies need the user's pick. Ready `[auto]`: #107, #108, #109.
@@ -929,11 +940,12 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 116. `[auto]` **EMP and airstrike rings probably draw as discs**: their 3 px stroke is scaled with the ring. Read in code, not confirmed live.
 
 **G. From the 2026-12-23 phone hang**
-- 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
+- ~~117. `[auto]` **Load music per map.**~~ Done 2026-12-24, PR from `feat/117-music-per-map`.
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
+- 122. `[auto]` **Mute and volume changes are lost while music fades.** `_fadeTo` in `AudioManager.js` works out its target volume when the fade starts, so its next tick overwrites the change; muting in the first 1.5 s of a wave can leave the combat track playing. The test "volume and mute reach every playing track" misses it because it checks before a fade tick.
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.

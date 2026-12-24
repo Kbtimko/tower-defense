@@ -33,12 +33,14 @@
 - Produces: `BOSS_MUSIC` (`{ 4: 'boss-mid', 9: 'boss-final' }`) and `musicKeysFor(id): string[]` in `src/data/music.js`. For `'menu'` it returns `['menu']`; for a map, ambient, combat, then the boss track if it has one.
 - `AudioManager`'s public methods keep their names and arguments.
 
-- [ ] **Step 1:** Failing tests for `musicKeysFor`: every map id in `maps.js`, both boss maps, `'menu'`; every key it returns has an `.ogg` and an `.mp3` under `public/audio/music`, and every shipped track is returned for some id.
-- [ ] **Step 2:** Failing `AudioManager` tests, one per edge case in the spec, against a fake whose loader, cache and sounds follow Phaser's rules (a key already cached, listed or in flight is not added again; `start` does nothing while loading; `cache.remove` drops the key; `destroy` takes the sound out of `game.sound.sounds`). Rewrite the existing test that expects every track at boot.
-- [ ] **Step 3:** Implement. Check in Phaser's source, not from memory: adding a file while the loader is running, starting an idle loader, the state after a decode that never answers, and destroying a sound inside its own fade callback.
-- [ ] **Step 4:** Run the audio, AudioScene, BootScene, GameScene and MapSelectScene tests, lint and build. Check that each edge-case test fails when its rule is removed. Commit (`feat: load a map's music when it opens and free it on leaving (#117)`).
+- [x] **Step 1:** Failing tests for `musicKeysFor`: every map id in `maps.js`, both boss maps, `'menu'`; every key it returns has an `.ogg` and an `.mp3` under `public/audio/music`, and every shipped track is returned for some id.
+- [x] **Step 2:** Failing `AudioManager` tests, one per edge case in the spec, against a fake whose loader, cache and sounds follow Phaser's rules (a key already cached, listed or in flight is not added again; `start` does nothing while loading; `cache.remove` drops the key; `destroy` takes the sound out of `game.sound.sounds`). Rewrite the existing test that expects every track at boot.
+- [x] **Step 3:** Implement. Check in Phaser's source, not from memory: adding a file while the loader is running, starting an idle loader, the state after a decode that never answers, and destroying a sound inside its own fade callback.
+- [x] **Step 4:** Run the audio, AudioScene, BootScene, GameScene and MapSelectScene tests, lint and build. Check that each edge-case test fails when its rule is removed. Commit (`feat: load a map's music when it opens and free it on leaving (#117)`).
 
 ### Task 2: Live proof (controller)
-- [ ] **Step 1:** Production build, base against branch: cached keys, sound count, decoded bytes and music download at the menu, in a map, and after visiting several maps.
-- [ ] **Step 2:** Hold back one decode and fail one download; later maps still have music.
-- [ ] **Step 3:** Full suite, then the desktop and iphone device flows.
+- [x] **Step 1:** Production build, base against branch: cached keys, sound count, decoded bytes and music download at the menu, in a map, and after visiting several maps.
+- [x] **Step 2:** Hold back one decode and fail one download; later maps still have music.
+- [x] **Step 3:** Full suite, then the desktop and iphone device flows.
+
+Landed: fec72b8, review clean. 4,599 tests; device flow desktop 17/17, iphone 18/18; memory figures are in `.claude/notes.md`.
