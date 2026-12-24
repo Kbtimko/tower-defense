@@ -11,8 +11,8 @@
 //   npm run matrix -- [--devices iphone] [--no-build]     (= capture.mjs --flow)
 //
 // Chromium runs on the Metal GPU on macOS (GPU_ARGS), so phones render at their real k without
-// SwiftShader's 2-3x frame cost (#79). --software-gl keeps Chromium's default software GL. The
-// renderer in use prints as the first `GL:` line.
+// SwiftShader's 2-3x frame cost (#79). --software-gl keeps Chromium's default software GL; WebKit
+// ignores it. Each engine's renderer prints on a `GL:` line when it launches.
 //
 // --screens shoots the non-gameplay screens instead (title, first-run story, world
 // map, in-game, tower ring, build radial, defeat and victory results, post-win arrival) into
@@ -32,6 +32,9 @@
 // the game state after every step and shooting <device>/flow/NN-id.png. It
 // always uses map 0 and ignores --maps/--wave/--build/--hero/--video; without
 // --devices it runs desktop,iphone,pixel,ipad. Exits 1 if any device fails.
+// Each device runs in the engine its Playwright descriptor names: iphone, ipad and the phone
+// presets in WebKit (needs `npx playwright install webkit`), pixel and the desktops in
+// Chromium. --screens and plain captures use Chromium for every device.
 //
 // --flow --serve <dir> [--base-path /html/12345] skips the capture build and Vite
 // preview and instead serves <dir> (e.g. an unpacked itch zip) with scripts/staticServer.mjs
@@ -41,10 +44,10 @@ import { mkdirSync, writeFileSync, renameSync, rmSync, existsSync } from 'node:f
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { build, preview } from 'vite';
-import { chromium, devices } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
 import { startStaticServer } from './staticServer.mjs';
-import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem, launchOptions, gpuFallbackWarning, rendererOf } from './captureCore.mjs';
+import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem, launchOptions, gpuFallbackWarning, rendererOf, engineFor, fullscreenButtonProblems } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { TOWER_DEFS } from '../src/data/towers.js';
@@ -81,6 +84,7 @@ import { SPRITE_MANIFEST } from '../src/data/sprites.js';
 const OUT_DIR   = '.art-cache/captures';
 const DIST_DIR  = '.art-cache/capture-dist';
 const PORT      = 4188;
+const ENGINES   = { chromium, webkit };
 // The roadmap's three touch devices plus a fine-pointer desktop (104-px rails).
 const FLOW_DEVICES = ['desktop', 'iphone', 'pixel', 'ipad'];
 const FLOW_TOWER = 'archer';
@@ -309,7 +313,7 @@ async function audit(page, deviceName, label, selectors, railOnly = []) {
         const visible = el.checkVisibility
           ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
           : getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0;
-        targets.push({ name: /^#[\w-]+$/.test(sel) ? sel : `${sel}[${i}]`, rect: plain(el.getBoundingClientRect()), visibleRect: clipRect(el), visible });
+        targets.push({ name: /^#[\w-]+$/.test(sel) ? sel : `${sel}[${i}]`, id: el.id, rect: plain(el.getBoundingClientRect()), visibleRect: clipRect(el), visible });
       });
     }
     const rect = sel => { const el = document.querySelector(sel); return el ? plain(el.getBoundingClientRect()) : null; };
@@ -319,10 +323,14 @@ async function audit(page, deviceName, label, selectors, railOnly = []) {
       rails: { left: rect('#rail-left'), right: rect('#rail-right') },
       canvas: rect(gameCanvas),
       pointerFine: matchMedia(pointerFineQuery).matches,
+      // The browser's own flags, not the game's helper, so a broken helper is caught.
+      fullscreenSupported: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
     };
   }, { sels: [...selectors, ...railOnly], pointerFineQuery: POINTER_FINE_QUERY, gameCanvas: GAME_CANVAS });
   const viewport = page.viewportSize();
-  const problems = layoutProblems({ ...metrics, device: viewport, targets: metrics.targets.filter(t => !railOnly.includes(t.name)) });
+  // Where the browser has no fullscreen, the hidden button is correct, not a missing target.
+  const targets = metrics.fullscreenSupported ? metrics.targets : metrics.targets.filter(t => t.id !== 'fullscreen-btn');
+  const problems = layoutProblems({ ...metrics, device: viewport, targets: targets.filter(t => !railOnly.includes(t.name)) });
   // Rails only exist in-game; the map-select audits list no HUD controls.
   if (selectors === IN_GAME_TARGETS) {
     const device = DEVICES[deviceName];
@@ -339,9 +347,13 @@ async function audit(page, deviceName, label, selectors, railOnly = []) {
     }));
   }
   if (OVERLAY_AUDITS.has(selectors) || selectors === MAP_SELECT_TARGETS) {
-    problems.push(...overlayProblems({ device: { hasTouch: !!DEVICES[deviceName].hasTouch }, targets: metrics.targets }));
+    problems.push(...overlayProblems({ device: { hasTouch: !!DEVICES[deviceName].hasTouch }, targets }));
   }
-  if (selectors === MAP_SELECT_TARGETS) problems.push(...await worldMapAudit(page, metrics.pointerFine));
+  if (selectors === MAP_SELECT_TARGETS) {
+    const visible = metrics.targets.some(t => t.id === 'fullscreen-btn' && t.visible);
+    problems.push(...fullscreenButtonProblems({ supported: metrics.fullscreenSupported, visible }));
+    problems.push(...await worldMapAudit(page, metrics.pointerFine));
+  }
   // Spec 7: Skip and Next are >= 44x44 on touch, and in compact for any pointer (a
   // zoomed laptop is compact with a mouse).
   if (selectors === STORY_TARGETS) {
@@ -2527,17 +2539,24 @@ async function main() {
     base = `http://localhost:${PORT}`;
     closeServer = () => new Promise(res => server.httpServer.close(res));
   }
-  const launch = launchOptions({ platform: process.platform, softwareGl: opts.softwareGl });
-  const browser = await chromium.launch(launch);
+  const browsers = new Map();
   const results = [];
   try {
-    const renderer = await rendererOf(browser);
-    console.log(`GL: ${renderer}`);
-    const warn = gpuFallbackWarning(renderer, Boolean(launch.args));
-    if (warn) console.log(warn);
     for (const deviceName of opts.devices) {
+      const engine = engineFor(DEVICES[deviceName], opts);
+      let browser = browsers.get(engine);
+      if (!browser) {
+        const launch = launchOptions({ platform: process.platform, softwareGl: opts.softwareGl, engine });
+        browser = await ENGINES[engine].launch(launch);
+        // Registered before the probe, so a probe that throws still gets this browser closed.
+        browsers.set(engine, browser);
+        const renderer = await rendererOf(browser);
+        console.log(opts.flow ? `GL: ${renderer} (${engine})` : `GL: ${renderer}`);
+        const warn = gpuFallbackWarning(renderer, Boolean(launch.args));
+        if (warn) console.log(warn);
+      }
       if (opts.flow) {
-        results.push(await captureFlow(browser, base, deviceName, exp));
+        results.push({ ...await captureFlow(browser, base, deviceName, exp), engine });
         continue;
       }
       if (opts.screens) {
@@ -2555,7 +2574,7 @@ async function main() {
       }
     }
   } finally {
-    await browser.close();
+    await Promise.all([...browsers.values()].map(b => b.close()));
     await closeServer();
   }
   writeFileSync(join(OUT_DIR, 'report.json'), JSON.stringify(results, null, 2));
@@ -2567,7 +2586,7 @@ async function main() {
     process.exitCode = 1;
   }
   if (opts.flow) {
-    const { lines, failedDevices } = summarizeFlow(results);
+    const { lines, failedDevices } = summarizeFlow(results.map(r => ({ ...r, device: `${r.device} (${r.engine})` })));
     console.log(`\n${lines.join('\n')}`);
     if (failedDevices > 0) process.exitCode = 1;
   }

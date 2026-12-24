@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { shootBestFrame, marchTimeProblem, motionOffFadeProblem, GPU_ARGS, launchOptions, gpuFallbackWarning, rendererOf } from './captureCore.mjs';
+import { shootBestFrame, marchTimeProblem, motionOffFadeProblem, GPU_ARGS, launchOptions, gpuFallbackWarning, rendererOf, engineFor, fullscreenButtonProblems } from './captureCore.mjs';
+import { DEVICES } from './captureDevices.mjs';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -92,6 +93,47 @@ describe('launchOptions', () => {
     expect(launchOptions({ platform: 'darwin', softwareGl: true })).toEqual({});
     expect(launchOptions({ platform: 'linux' })).toEqual({});
     expect(launchOptions({ platform: 'win32' })).toEqual({});
+  });
+});
+
+describe('launchOptions for WebKit', () => {
+  // Playwright's WebKit rejects Chromium's switches, with or without --software-gl.
+  it.each([false, true])('passes no arguments on macOS (softwareGl %s)', (softwareGl) => {
+    expect(launchOptions({ platform: 'darwin', softwareGl, engine: 'webkit' })).toEqual({});
+  });
+});
+
+describe('engineFor', () => {
+  const flowEngines = {
+    desktop: 'chromium', desktop1440: 'chromium', desktop1440x2: 'chromium', desktop1080: 'chromium',
+    phone844: 'webkit', phone932: 'webkit', iphone: 'webkit', pixel: 'chromium', ipad: 'webkit',
+  };
+  it('has an expectation for every device', () => {
+    expect(Object.keys(flowEngines).sort()).toEqual(Object.keys(DEVICES).sort());
+  });
+  it.each(Object.entries(flowEngines))('runs the %s flow in %s', (name, engine) => {
+    expect(engineFor(DEVICES[name], { flow: true })).toBe(engine);
+  });
+  // --screens drives held presses over Chromium's debugging protocol.
+  it.each(Object.keys(DEVICES))('keeps %s on Chromium outside the flow', (name) => {
+    expect(engineFor(DEVICES[name], { flow: false })).toBe('chromium');
+  });
+});
+
+describe('fullscreenButtonProblems', () => {
+  it('passes a button shown where fullscreen is available', () => {
+    expect(fullscreenButtonProblems({ supported: true, visible: true })).toEqual([]);
+  });
+  it('passes a button hidden where it is not', () => {
+    expect(fullscreenButtonProblems({ supported: false, visible: false })).toEqual([]);
+  });
+  it('flags a button missing where fullscreen is available', () => {
+    expect(fullscreenButtonProblems({ supported: true, visible: false }))
+      .toEqual(['#fullscreen-btn hidden, but the browser says fullscreen is available']);
+  });
+  it('flags a button shown where fullscreen is not available', () => {
+    expect(fullscreenButtonProblems({ supported: false, visible: true }))
+      .toEqual(['#fullscreen-btn visible, but the browser says fullscreen is unavailable']);
   });
 });
 
