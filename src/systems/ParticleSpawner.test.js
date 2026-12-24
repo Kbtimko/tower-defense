@@ -43,6 +43,17 @@ function makeScene(registry = {}) {
   };
 }
 
+// What the player sees at full size: the tween scales a Graphics' stroke along with its radius.
+function ringOnScreen(scene) {
+  const [width, color] = scene._graphic.lineStyle.mock.calls[0];
+  const drawn = scene._graphic.strokeCircle.mock.calls[0][2];
+  const tween = scene.tweens.add.mock.calls[0][0];
+  return {
+    color, duration: tween.duration, from: tween.scale.from, to: tween.scale.to,
+    radius: drawn * tween.scale.to, stroke: width * tween.scale.to,
+  };
+}
+
 describe('ParticleSpawner particleScale', () => {
   // A def that scales to a different count (7 -> 4) so the assertion is not vacuous.
   function withMuzzle7(run) {
@@ -241,26 +252,20 @@ describe('ParticleSpawner', () => {
     expect(scene.add.particles).toHaveBeenCalledTimes(3);
   });
 
-  it('airstrike VFX also spawns an expanding 60px orange ring', () => {
+  it('airstrike VFX also spawns an open orange ring growing to 60px', () => {
     const scene = makeScene();
     const sp = new ParticleSpawner(scene);
     sp.spawnHeroAbilityVFX('airstrike', 50, 50, 60);
     expect(scene.add.graphics).toHaveBeenCalledTimes(1);
-    expect(scene._graphic.lineStyle).toHaveBeenCalledWith(3, 0xff6633, 1);
-    const tween = scene.tweens.add.mock.calls[0][0];
-    expect(tween.scale).toEqual({ from: 0, to: 60 });
-    expect(tween.duration).toBe(400);
+    expect(ringOnScreen(scene)).toEqual({ color: 0xff6633, duration: 400, from: 0, to: 1, radius: 60, stroke: 3 });
   });
 
-  it('emp VFX also spawns an expanding blue ring sized to the passed radius', () => {
+  it('emp VFX also spawns an open blue ring growing to the passed radius', () => {
     const scene = makeScene();
     const sp = new ParticleSpawner(scene);
     sp.spawnHeroAbilityVFX('emp', 30, 30, 100);
     expect(scene.add.graphics).toHaveBeenCalledTimes(1);
-    expect(scene._graphic.lineStyle).toHaveBeenCalledWith(3, 0x66ccff, 1);
-    const tween = scene.tweens.add.mock.calls[0][0];
-    expect(tween.scale).toEqual({ from: 0, to: 100 });
-    expect(tween.duration).toBe(600);
+    expect(ringOnScreen(scene)).toEqual({ color: 0x66ccff, duration: 600, from: 0, to: 1, radius: 100, stroke: 3 });
   });
 
   it('overcharge VFX does NOT spawn a ring graphic', () => {
@@ -357,11 +362,4 @@ describe('spawnHealRing (#101)', () => {
     expect(scene._graphic.destroy).toHaveBeenCalled();
   });
 
-  it('leaves the EMP ring as it was', () => {
-    const scene = makeScene();
-    new ParticleSpawner(scene).spawnEMPRing(1, 2, 120);
-    expect(scene._graphic.lineStyle).toHaveBeenCalledWith(3, 0x66ccff, 1);
-    expect(scene._graphic.strokeCircle).toHaveBeenCalledWith(0, 0, 1);
-    expect(scene.tweens.add.mock.calls[0][0]).toMatchObject({ scale: { from: 0, to: 120 }, duration: 600 });
-  });
 });

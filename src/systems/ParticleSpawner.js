@@ -146,41 +146,28 @@ export class ParticleSpawner {
   }
 
   spawnAirstrikeRing(x, y) {
-    const ring = this._scene.add.graphics();
-    ring.lineStyle(3, 0xff6633, 1);
-    ring.strokeCircle(0, 0, 1);
-    ring.setPosition(x, y);
-    ring.setDepth(15);
-    this._scene.tweens.add({
-      targets: ring,
-      scale: { from: 0, to: 60 },
-      alpha: { from: 1, to: 0 },
-      duration: 400,
-      ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy && ring.destroy(),
-    });
-    return ring;
+    return this._expandingRing(x, y, { color: 0xff6633, width: 3, duration: 400, radius: 60 });
   }
 
   spawnEMPRing(x, y, radius) {
-    return this._expandingRing(x, y, { color: 0x66ccff, width: 3, duration: 600, drawn: 1, scaleTo: radius });
+    return this._expandingRing(x, y, { color: 0x66ccff, width: 3, duration: 600, radius });
+  }
+
+  spawnHealRing(x, y, radius) {
+    return this._expandingRing(x, y, { ...HEAL_RING, radius });
   }
 
   // Drawn at full size and grown to 1: scaling a Graphics scales its stroke too,
-  // and this has to stay a ring so the player can read the heal's reach.
-  spawnHealRing(x, y, radius) {
-    return this._expandingRing(x, y, { ...HEAL_RING, drawn: radius, scaleTo: 1 });
-  }
-
-  _expandingRing(x, y, { color, width, duration, drawn, scaleTo }) {
+  // and these have to stay rings so the player can see the map inside the reach.
+  _expandingRing(x, y, { color, width, duration, radius }) {
     const ring = this._scene.add.graphics();
     ring.lineStyle(width, color, 1);
-    ring.strokeCircle(0, 0, drawn);
+    ring.strokeCircle(0, 0, radius);
     ring.setPosition(x, y);
     ring.setDepth(15);
     this._scene.tweens.add({
       targets: ring,
-      scale: { from: 0, to: scaleTo },
+      scale: { from: 0, to: 1 },
       alpha: { from: 1, to: 0 },
       duration,
       ease: 'Cubic.easeOut',
