@@ -1,6 +1,7 @@
 // src/scenes/MapEditorScene.js
 import Phaser from 'phaser';
 import { MAPS } from '../data/maps.js';
+import { backdropKey, preloadBackdrop } from '../systems/mapBackdrop.js';
 import { bakeRoad } from '../systems/RoadRenderer.js';
 import { roadRendererFor, ROAD_DEPTH } from '../data/roads.js';
 import { renderPath } from '../systems/PathRenderer.js';
@@ -30,6 +31,10 @@ export default class MapEditorScene extends Phaser.Scene {
     this._roadImage = null;
   }
 
+  preload() {
+    preloadBackdrop(this, MAPS[this.mapId]);
+  }
+
   create() {
     // Same world viewport as GameScene, so pointer.worldX/Y and the
     // normalized coords the editor exports are world coordinates.
@@ -38,7 +43,7 @@ export default class MapEditorScene extends Phaser.Scene {
 
     applyWorldCamera(this.cameras.main, { x: RAIL_WIDTH, y: 0, width: WORLD_WIDTH, height: WORLD_HEIGHT }, getRenderScale());
     this.cameras.main.setBackgroundColor(map.background);
-    const bgKey = `bg_map_${map.id}`;
+    const bgKey = backdropKey(map);
     if (this.textures.exists(bgKey)) {
       this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, bgKey).setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT).setDepth(0);
     }

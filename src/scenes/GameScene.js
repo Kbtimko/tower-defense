@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TOWER_DEFS, PROJECTILE_HIT_RADIUS, TOWER_SLOW_DURATION, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
+import { backdropKey, loadBackdrop, preloadBackdrop } from '../systems/mapBackdrop.js';
 import { PathManager } from '../systems/PathManager.js';
 import { facingDirX } from '../systems/facing.js';
 import { unitDepth } from '../systems/grounding.js';
@@ -209,6 +210,10 @@ export default class GameScene extends Phaser.Scene {
     this._resultLines = undefined;
   }
 
+  preload() {
+    preloadBackdrop(this, MAPS[this.mapId]);
+  }
+
   create() {
     // `once`, not `on`: the scene's event emitter is owned by Systems and
     // OUTLIVES a shutdown, so create() running again on the next level entry
@@ -325,12 +330,7 @@ export default class GameScene extends Phaser.Scene {
     applyWorldCamera(this.cameras.main, { x: RAIL_WIDTH, y: 0, width: WORLD_WIDTH, height: WORLD_HEIGHT }, getRenderScale());
     this.cameras.main.setBackgroundColor(map.background);
 
-    // Bitmap backdrop (depth 0) — Phaser logs 404 if PNG missing; game still runs.
-    const bgKey = `bg_map_${map.id}`;
-    const backdrop = this.textures.exists(bgKey)
-      ? this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, bgKey).setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT).setDepth(0)
-      : null;
-    this._applyGrade(map, backdrop);
+    this._openBackdrop(map);
 
     // Static layers (depth 10) — blockers → platforms → path. Painted once, into
     // an off-display-list surface that is baked to a texture (see staticLayerBake).
@@ -419,6 +419,25 @@ export default class GameScene extends Phaser.Scene {
 
     if (import.meta.env.DEV || import.meta.env.MODE === 'capture') window.__game = this;
     if ((import.meta.env.DEV || import.meta.env.MODE === 'capture') && this._debug) applyDebugCapture(this);
+  }
+
+  // Normally loaded in preload(). When that gave up or failed, the level is already
+  // playable on the solid colour and the picture joins it if it arrives.
+  _openBackdrop(map) {
+    const key = backdropKey(map);
+    if (this.textures.exists(key)) { this._showBackdrop(map); return; }
+    this._applyGrade(map, null);
+    this.load.once(`filecomplete-image-${key}`, () => this._showBackdrop(map));
+    loadBackdrop(this, map);
+    this.load.start();
+  }
+
+  _showBackdrop(map) {
+    // Below 0: a picture that lands late is added last, and must not cover what
+    // is already on screen at the default depth.
+    const backdrop = this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, backdropKey(map))
+      .setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT).setDepth(-1);
+    this._applyGrade(map, backdrop);
   }
 
   // Per-map mood (roadmap 1.4). The colour grade goes on the backdrop only, so

@@ -6,10 +6,14 @@ vi.mock('../systems/RoadRenderer.js', () => ({ bakeRoad: vi.fn((scene, o) => o.k
 vi.mock('../systems/PathRenderer.js', () => ({ renderPath: vi.fn() }));
 vi.mock('../systems/PlatformRenderer.js', () => ({ renderPlatforms: vi.fn() }));
 vi.mock('../systems/renderScale.js', () => ({ getRenderScale: () => 2 }));
+vi.mock('../systems/mapBackdrop.js', async (importOriginal) => ({
+  ...(await importOriginal()), preloadBackdrop: vi.fn(),
+}));
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MapEditorScene from './MapEditorScene.js';
 import { bakeRoad } from '../systems/RoadRenderer.js';
+import { preloadBackdrop } from '../systems/mapBackdrop.js';
 import { renderPath } from '../systems/PathRenderer.js';
 import { MAPS } from '../data/maps.js';
 import { ROAD_DEPTH } from '../data/roads.js';
@@ -25,6 +29,16 @@ function makeEditor() {
 }
 const down = (over, extra = {}) => ({
   worldX: 640, worldY: 360, camera: over ? {} : undefined, rightButtonDown: () => false, ...extra,
+});
+
+describe('MapEditorScene preload', () => {
+  it('loads the backdrop of the map it edits', () => {
+    const s = Object.create(MapEditorScene.prototype);
+    s.init({ mapId: 3 });
+    s.preload();
+    expect(preloadBackdrop).toHaveBeenCalledTimes(1);
+    expect(preloadBackdrop).toHaveBeenCalledWith(s, MAPS[3]);
+  });
 });
 
 describe('MapEditorScene pointerdown', () => {
