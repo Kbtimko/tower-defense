@@ -11,6 +11,7 @@ Read `.claude/notes.md` first — it has current state, blockers, and the priori
 ## Testing
 
 - For every bug fix or new behavior, confirm the test FAILS with the fix reverted before calling it done (mutation check). Never use assertions where the expected and actual fields could share the same value by coincidence.
+- CI (`.github/workflows/ci.yml`) runs lint, test and build on every PR, on Node 24; `npm test` also needs the packages in `scripts/art/requirements.txt`.
 
 ## Tech stack
 

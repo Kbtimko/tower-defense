@@ -3,9 +3,17 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-23, #120 backdrops load per map)
+## Current Status (2026-12-24, #107 CI on pull requests)
 
-**2026-12-23: #120 has a PR open into `visual/integration`. It contains #179's commits; merge #179 first. Not on `main` yet.**
+**2026-12-24: #107 is done, PR #186 open into `visual/integration`.** `.github/workflows/ci.yml` runs lint, test and build on every PR (Node 24, read-only, no secrets, about 3 minutes).
+- **Proof on GitHub:** green run with the same 4,576 tests in 285 files as local. Breaking lint, a test and the build in turn failed the job at that step each time, and a newer push cancels the older run.
+- **Found:** `npm test` needs numpy, Pillow and scipy (`pythonSuite.test.js`), which nothing declared. They are now pinned in `scripts/art/requirements.txt`.
+- **Limits:** a PR cut from `main` gets no run until the workflow is released to `main`. A red run does not block merging unless the user makes `check` a required status.
+- **Next:** ready `[auto]`: #108, #109, #115, #116, #117, #118. Waiting on the user: which enemy is next for #101, plus the items below.
+
+## Earlier Status (2026-12-24, Mender and faster loading live)
+
+**2026-12-24: release #184 is live: the Mender (#101, PR #180) and backdrops per map (#120, PR #182). Bundle bytes match the tested build (4,576 tests); 3 of 3 loads of the live site reached the menu and opened maps.** Waiting on the user: check loading on a real phone, and playtest the Mender (maps 6, 9 and 10 may be too easy; map 7 has one). `npm run perf` was not run on the combined code.
 - **Effect:** 4.2 MB less before the menu. On a simulated 300 KB/s network the title comes in 18-20 s (6 runs); the live code took 33, 38 and 53 s, the longer two because of the fault below.
 - **Also fixes a fault live since #181:** the slow-load rescue judged a connection bad when one small file won a race on a new one. A network that is slow everywhere can lose that race too, and then fetched about 3 MB twice. It now needs the new connection to be twice as fast as everything the old one delivers over a second, or the old one to be under 30 KB/s.
 
@@ -789,6 +797,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-12-24:** #179, #180, #182 and release #184 merged; live. Nothing in progress. Waiting on the user: phone check, Mender playtest, which enemy is next (shield, splitter or disabler), #114.
 - **2026-11-29:** #163 (#71 a, g, h) merged. #73 (b, f) tier-look harness minors PR open into `visual/integration` (`chore/73-tierlook-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-29:** #162 (#85) merged. #71 (a, g, h) art pipeline minors PR open into `visual/integration` (`chore/71-pipeline-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-28:** #161 (#56 a, b) merged. #85 perf report tidy-ups PR open into `visual/integration` (`chore/85-perf-report`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
@@ -902,7 +911,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **C. Make it shippable**
 - 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
 - 99. `[human]` **Release `visual/integration` to `main`**: _Done 2026-12-23, #177 (live, bundle checked)._
-- 107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs. No API spend; public repo.
+- ~~107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs.~~ Done 2026-12-24, PR #186.
 - 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
 - 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
 - 110. `[review]` **Crash reporting and a play funnel** (level start / win / loss / quit). Needs the user's choice of service and a privacy line.
@@ -923,7 +932,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
-- ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR from `feat/120-map-backdrops`. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
+- ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 
 ### Older items
