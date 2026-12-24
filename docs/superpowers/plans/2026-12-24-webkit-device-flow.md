@@ -28,12 +28,14 @@
 **Interfaces:**
 - Produces: `engineFor(device, { flow }): 'chromium' | 'webkit'` and `fullscreenButtonProblems({ supported, visible }): string[]` in `scripts/captureCore.mjs`.
 
-- [ ] **Step 1:** Failing tests: `engineFor` for every entry in `DEVICES`, in flow mode and not; `fullscreenButtonProblems` for all four combinations of supported and visible; launch options for WebKit carry no arguments on macOS.
-- [ ] **Step 2:** Implement, and use them in `main()` and in the map-select audit. The other map-select targets keep their existing rules.
-- [ ] **Step 3:** Update the header comment and README.
-- [ ] **Step 4:** Run the capture tests, lint, then `npm run matrix -- --devices iphone` and `-- --devices desktop`, one at a time. Commit (`test: run the iPhone and iPad device flows in WebKit (#118)`).
+- [x] **Step 1:** Failing tests: `engineFor` for every entry in `DEVICES`, in flow mode and not; `fullscreenButtonProblems` for all four combinations of supported and visible; launch options for WebKit carry no arguments on macOS.
+- [x] **Step 2:** Implement, and use them in `main()` and in the map-select audit. The other map-select targets keep their existing rules.
+- [x] **Step 3:** Update the header comment and README.
+- [x] **Step 4:** Run the capture tests, lint, then `npm run matrix -- --devices iphone` and `-- --devices desktop`, one at a time. Commit (`test: run the iPhone and iPad device flows in WebKit (#118)`).
 
 ### Task 2: Live proof (controller)
-- [ ] **Step 1:** Full suite, then the full matrix three times.
-- [ ] **Step 2:** Make the game show the fullscreen button where it is unsupported: iphone must fail. Restore.
-- [ ] **Step 3:** `--screens` on iphone gives the same result as before the change.
+- [x] **Step 1:** Full suite, then the full matrix three times.
+- [x] **Step 2:** Make the game show the fullscreen button where it is unsupported: iphone must fail. Restore.
+- [x] **Step 3:** `--screens` on iphone gives the same result as before the change.
+
+Landed: 288bc2b, review clean (3 Minor). The full matrix passed 1 of 3 runs, both failures on pixel; the base fails the same way (backlog #123).

@@ -3,6 +3,7 @@
 // zip from a nested folder (the way itch serves it).
 //   --no-verify        skip the device flow
 //   --devices <list>   flow devices (value required; default desktop,iphone)
+// The iphone flow runs in WebKit: `npx playwright install webkit`.
 
 import { build } from 'vite';
 import { spawnSync } from 'node:child_process';
