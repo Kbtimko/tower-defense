@@ -7,7 +7,6 @@ import { spriteManifest } from '../data/sprites.js';
 import { spriteTextureKey, variantTextureKey } from '../systems/spriteKeys.js';
 import { STORY_SPEAKERS } from '../data/story.js';
 import { portraitPath, registerPortraits } from '../systems/portraitFallback.js';
-import { backgroundUrl, pickBackgroundVariant, mapCssWidth } from '../systems/backgroundAsset.js';
 import { attachLoadingBar } from '../ui/loadingBar.js';
 import { rescueSlowLoad } from '../systems/slowLoadRescue.js';
 import { resolveGraphics } from '../systems/graphicsQuality.js';
@@ -56,20 +55,9 @@ export default class BootScene extends Phaser.Scene {
     getOrCreateAudioManager(this.game, sm); // its sounds load in AudioScene, not here
     this.load.image('spark', 'particles/spark.png');
 
-    // Preload all 10 map backdrops (WebP derived by `npm run optimize-assets`).
-    // Missing files log a 404 but don't crash — GameScene falls back to the
-    // solid map.background color.
-    const bgVariant = pickBackgroundVariant({
-      mapCssWidth: mapCssWidth(this.game.canvas?.getBoundingClientRect().width),
-      dpr: window.devicePixelRatio,
-    });
-    for (const m of MAPS) {
-      this.load.image(`bg_map_${m.id}`, backgroundUrl(m.backgroundImage, bgVariant));
-    }
-
-    // Preload story-speaker portraits. Missing files log a 404 but don't crash
-    // (same as map backdrops); keys whose PNG is absent simply never register,
-    // so the speaker keeps its coloured-initial fallback.
+    // Preload story-speaker portraits. Missing files log a 404 but don't crash;
+    // keys whose PNG is absent simply never register, so the speaker keeps its
+    // coloured-initial fallback.
     for (const key of PORTRAIT_KEYS) {
       this.load.image(key, portraitPath(key));
     }
@@ -79,8 +67,8 @@ export default class BootScene extends Phaser.Scene {
     if (typeof BACKDROP_ART === 'string') this.load.image(WORLD_BACKDROP_KEY, BACKDROP_ART);
 
     // Preload entity sprite art declared in the manifest. Missing files log a
-    // 404 but don't crash (same as map backdrops). Keys whose PNG is absent
-    // simply never register, so the entity keeps its Graphics fallback.
+    // 404 but don't crash. Keys whose PNG is absent simply never register, so
+    // the entity keeps its Graphics fallback.
     // Declared tier variants (#49 R2) load under their variant key the same way.
     const loadState = (key, def) => {
       if (def.frames && def.frames > 1) {
