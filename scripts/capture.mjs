@@ -120,7 +120,7 @@ const IN_GAME_TARGETS = ['#pause-btn', '#speed-btn', '#open-codex', '.tower-btn'
 // touch devices hold them to the full 44 px. Labels, not checkboxes: the label row is the target.
 // Only the first codex entries: the list scrolls, and every entry shares one rule.
 const CODEX_TARGETS = ['#codex-close', '.codex-tab', '#codex-list .codex-entry:nth-child(-n+3)'];
-const SETTINGS_TARGETS = ['#settings-close', '#settings-overlay input[type=range]', '.settings-mute label'];
+const SETTINGS_TARGETS = ['#settings-close', '#settings-overlay input[type=range]', '.settings-mute label', '.save-tools button'];
 const OVERLAY_AUDITS = new Set([CODEX_TARGETS, SETTINGS_TARGETS]);
 // Real HUD control that is hidden by design until a tower is armed: held to the rail rules
 // when visible, but never reported as `hidden` by layoutProblems.

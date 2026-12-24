@@ -1,4 +1,5 @@
 import { resolveGraphics } from '../systems/graphicsQuality.js';
+import { SaveTools } from './SaveTools.js';
 
 const CHANNELS = [
   { id: 'master', input: 'vol-master', val: 'vol-master-val', setter: 'setMasterVolume', key: 'masterVol' },
@@ -14,6 +15,12 @@ export class SettingsOverlay {
     this._closeBtn  = document.getElementById('settings-close');
     this._mute      = document.getElementById('mute-all');
     this._listeners = [];
+    this._saveTools = new SaveTools({
+      save:      game?.registry.get('save'),
+      root:      document.getElementById('save-tools'),
+      clipboard: navigator.clipboard,
+      reload:    () => location.reload(),
+    });
     this._onClose   = () => this.close();
     this._onBackdrop = (e) => { if (e.target === this._overlay) this.close(); };
     this._onEsc     = (e) => { if (e.key === 'Escape') this.close(); };
@@ -81,6 +88,7 @@ export class SettingsOverlay {
       autoSendCb.addEventListener('change', autoSendHandler);
       this._listeners.push({ el: autoSendCb, evt: 'change', fn: autoSendHandler });
     }
+    this._saveTools.open();
     this._closeBtn.addEventListener('click', this._onClose);
     this._overlay.addEventListener('click', this._onBackdrop);
     document.addEventListener('keydown', this._onEsc);
@@ -88,6 +96,7 @@ export class SettingsOverlay {
   }
 
   close() {
+    this._saveTools.close();
     for (const l of this._listeners) l.el.removeEventListener(l.evt, l.fn);
     this._listeners = [];
     this._closeBtn.removeEventListener('click', this._onClose);
