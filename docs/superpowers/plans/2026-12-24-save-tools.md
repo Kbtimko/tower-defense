@@ -38,11 +38,11 @@
   - `SaveManager.replaceProgress(progress): boolean` and `SaveManager.resetProgress(): boolean` (`false` when storage refuses, with `_data` restored)
   - `progress` = `{ version, maps, records, upgrades, stats, selectedHeroId, seenStoryBeats }`
 
-- [ ] **Step 1:** Write `saveCode.test.js`: round trip of a full progress object is deep-equal; whitespace and newlines inside the code are ignored; each `invalid` case in the spec; `newer`; stars `[99,-1,1.5,…]` give `3,0` and `invalid` for a non-integer; unknown and duplicate upgrades dropped; negative, NaN and string stats become 0 and unknown stat keys are dropped; bad hero gives `rael`; `__proto__` and over-long beat ids dropped; no `settings` key in the output even when the code carries one; non-string input is `invalid`.
-- [ ] **Step 2:** Run it. Expected: FAIL, module missing.
-- [ ] **Step 3:** Implement `saveCode.js`. Encode through `TextEncoder` so non-Latin text cannot throw in `btoa`.
-- [ ] **Step 4:** Add SaveManager tests: a code from one save loads into a fresh one with equal stars, records, upgrades, stats, hero and beats; the target's own `settings` stay; `readCode` writes nothing; reset gives the fresh progress and keeps settings; a stale second instance sees the replaced save; with `setItem` throwing, both writers return `false` and `getStars` still gives the old value.
-- [ ] **Step 5:** Implement, run both files (PASS), check each new test fails when its rule is removed (clamp, upgrade filter, settings kept, storage failure), commit (`feat: save codes and progress reset in SaveManager (#109)`).
+- [x] **Step 1:** Write `saveCode.test.js`: round trip of a full progress object is deep-equal; whitespace and newlines inside the code are ignored; each `invalid` case in the spec; `newer`; stars `[99,-1,1.5,…]` give `3,0` and `invalid` for a non-integer; unknown and duplicate upgrades dropped; negative, NaN and string stats become 0 and unknown stat keys are dropped; bad hero gives `rael`; `__proto__` and over-long beat ids dropped; no `settings` key in the output even when the code carries one; non-string input is `invalid`.
+- [x] **Step 2:** Run it. Expected: FAIL, module missing.
+- [x] **Step 3:** Implement `saveCode.js`. Encode through `TextEncoder` so non-Latin text cannot throw in `btoa`.
+- [x] **Step 4:** Add SaveManager tests: a code from one save loads into a fresh one with equal stars, records, upgrades, stats, hero and beats; the target's own `settings` stay; `readCode` writes nothing; reset gives the fresh progress and keeps settings; a stale second instance sees the replaced save; with `setItem` throwing, both writers return `false` and `getStars` still gives the old value.
+- [x] **Step 5:** Implement, run both files (PASS), check each new test fails when its rule is removed (clamp, upgrade filter, settings kept, storage failure), commit (`feat: save codes and progress reset in SaveManager (#109)`).
 
 ### Task 2: Settings panel
 
@@ -55,11 +55,13 @@
 - Produces: `new SaveTools({ save, root, clipboard, reload })` with `open()` and `close()`. `SettingsOverlay` builds it from `registry.get('save')`, `#save-tools`, `navigator.clipboard` and `() => location.reload()`, and calls both from its own `open()` and `close()`. It does nothing when the markup or the save is missing.
 - Markup ids: `#save-tools`, `#save-copy`, `#save-load`, `#save-reset`, `#save-code` (textarea, `aria-label="Save code"`), `#save-status`.
 
-- [ ] **Step 1:** Write `SaveTools.test.js` against the shipped markup (`loadShippedDOM`): every status string and button label in the spec; refused and missing clipboard; first press never writes; armed press writes then reloads exactly once; editing, another button and close each disarm; storage failure shows its message and does not reload; keydown in the textarea does not reach `window` except Escape; open, close, open leaves one listener per button.
-- [ ] **Step 2:** Run it (FAIL), implement, run again (PASS).
-- [ ] **Step 3:** CSS: buttons use `.ui-btn` and wrap in one row at 44 px high on coarse pointers; the block spans both columns on short phones; textarea and status at least 12 px.
-- [ ] **Step 4:** Run the SettingsOverlay, SaveTools, typeFloor, kitRollout and themeCss tests, lint and build. Mutation-check disarming, the single reload and the settings-kept path. Commit (`feat: copy, load and reset progress from Settings (#109)`).
+- [x] **Step 1:** Write `SaveTools.test.js` against the shipped markup (`loadShippedDOM`): every status string and button label in the spec; refused and missing clipboard; first press never writes; armed press writes then reloads exactly once; editing, another button and close each disarm; storage failure shows its message and does not reload; keydown in the textarea does not reach `window` except Escape; open, close, open leaves one listener per button.
+- [x] **Step 2:** Run it (FAIL), implement, run again (PASS).
+- [x] **Step 3:** CSS: buttons use `.ui-btn` and wrap in one row at 44 px high on coarse pointers; the block spans both columns on short phones; textarea and status at least 12 px.
+- [x] **Step 4:** Run the SettingsOverlay, SaveTools, typeFloor, kitRollout and themeCss tests, lint and build. Mutation-check disarming, the single reload and the settings-kept path. Commit (`feat: copy, load and reset progress from Settings (#109)`).
 
 ### Task 3: Live proof (controller)
-- [ ] **Step 1:** Production build, two clean browser profiles, desktop and phone sizes: the spec's "Done when", with screenshots of each state.
-- [ ] **Step 2:** Full suite, then the desktop and iphone device flows.
+- [x] **Step 1:** Production build, two clean browser profiles, desktop and phone sizes: the spec's "Done when", with screenshots of each state.
+- [x] **Step 2:** Full suite, then the desktop and iphone device flows.
+
+_Landed: Task 1 in 25fc725 (review clean), Task 2 in c533234 plus 221abb4 (review found a double press could erase the save and a text drag closed the panel; both fixed, re-review clean). Live 28/28, suite 4,691, desktop 17/17, iphone 18/18._

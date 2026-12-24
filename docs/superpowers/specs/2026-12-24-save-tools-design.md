@@ -26,7 +26,9 @@ Clearing browser data, changing phone or installing to the home screen loses eve
 - **Copy save code:** shows the code in a text box, selected, and copies it. Status: "Copied. Paste it on your other device." If the clipboard is refused: "Copy the code above."
 - **Load save code:** first press opens the empty text box. Press again with text: a bad code says "That code is not valid." or "That code is from a newer version of the game."; a good one says "This has N stars on M maps and replaces your progress." and the button becomes "Replace progress".
 - **Reset progress:** first press says "This erases all stars, upgrades and records." and the button becomes "Erase everything".
-- A second press on an armed button acts, then reloads the page. Editing the text, pressing another button, or closing the panel disarms it. An armed button uses the danger style.
+- A second press on an armed button acts, then reloads the page. Editing the text, pressing another button, or closing the panel disarms it. An armed button uses the danger style. A confirming press within 500 ms of arming is ignored, so a double-click cannot erase a save.
+
+The map button that opens Settings is renamed from "Audio" to "Settings", or players would not find this.
 
 ## Approaches
 1. **Text code with copy and paste (chosen).** Works everywhere the game runs, including the itch iframe's text box when clipboard access is blocked.
