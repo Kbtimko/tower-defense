@@ -3,18 +3,26 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
+## Current Status (2026-12-23, #120 backdrops load per map)
 
-**2026-12-23: the user's phone sat at "Loading 100%" on the live site. Fix PR open into `main` from `fix/boot-waits-for-audio`; port it to `visual/integration` after merge.**
+**2026-12-23: #120 has a PR open into `visual/integration`. It contains #179's commits; merge #179 first. Not on `main` yet.**
+- **Effect:** 4.2 MB less before the menu. On a simulated 300 KB/s network the title comes in 18-20 s (6 runs); the live code took 33, 38 and 53 s, the longer two because of the fault below.
+- **Also fixes a fault live since #181:** the slow-load rescue judged a connection bad when one small file won a race on a new one. A network that is slow everywhere can lose that race too, and then fetched about 3 MB twice. It now needs the new connection to be twice as fast as everything the old one delivers over a second, or the old one to be under 30 KB/s.
+
+## Earlier Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
+
+**2026-12-23: the user's phone sat at "Loading 100%" on the live site. Fixed by #178, merged to `main` and live (bundle bytes checked; with one decode blocked the live site reaches the menu). Waiting on the user to confirm on their phone. This branch ports it to `visual/integration`.**
 - **Cause:** Phaser's bar counts downloads, but BootScene's `create()` also waited for all 46 sounds to be decoded. One decode the browser never answers holds the boot forever. Reproduced on the live build by holding back one decode; the phone's own trace was not available, so its trigger is inferred.
 - **Fix:** `AudioScene` loads every sound behind the menu, four at a time. `AudioManager` skips effects and starts music late when a key is not there yet.
-- **Second fault, same symptom (#119):** one bad connection makes the boot crawl. Fix PR open into `main` from `fix/119-stalled-downloads`; port to `visual/integration` after merge.
+- **Second fault, same symptom (#119):** one bad connection makes the boot crawl. Fixed by #181, live: in the first 30 loads after the deploy, 6 went slow and all 6 reached the title, in 6-13 s. Still exposed: the 1.8 MB script, which loads before any game code can help (one download of it took 21 s).
 - **Harness gap:** every "iphone" run is Chromium. Real WebKit was checked by hand in the iOS simulator. See #117, #118.
 
 ## Earlier Status (2026-12-22, professional-grade review)
 
-**2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are done, PR open from `feat/100-targeting-priorities`. **Next: #101 enemy abilities, which needs the user's direction;** the ready `[auto]` items are #107, #108, #109.
-- **Waiting on the user:** #99 release to main, #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
+**2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are done (#176, merged). **#99 is done: #177 released `visual/integration` to `main` on 2026-12-23 and it is live.** **#101's healer (Veth Mender) is done, PR open from `feat/101-healer`; it is not in that release.** Next: #101's other enemies need the user's pick. Ready `[auto]`: #107, #108, #109.
+- **Healer:** heals enemies within 90 px every 2.5 s for 15% of its own max HP, never itself, not while stunned (`src/systems/healPulse.js`, shared by game and simulator). Swapped 1:1 for brutes on maps 3-7, 9 and 10; map 8 has none because its difficulty is frozen (#12). Art is the brute's sheets, tinted. Map 4's countdown went 29 to 30 s to stay calibrated.
+- **To playtest:** the simulator barely registers menders on maps 6, 9 and 10, and map 7 has only one; it only ever plays First targeting.
+- **Waiting on the user:** #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
 
 ## Earlier Status (2026-12-13, #96)
 
@@ -882,7 +890,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 
 **A. More to decide each wave**
 - 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
-- 101. `[review]` **Enemy abilities.** All six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy.
+- 101. `[review]` **Enemy abilities.** The other six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy. **Healer first, chosen by the user 2026-12-22: spec and plan `2026-12-22-healer-enemy`. _Done, PR open from `feat/101-healer`._** Loose ends: the tap inspector does not mention healing (`InspectController.js`); `sfxKeys.test.js` hardcodes six enemy types. Still to choose: shield, splitter, disabler.
 - 102. `[review]` **A real final boss.** Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
 
 **B. Teach it, and give a reason to return**
@@ -893,7 +901,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 
 **C. Make it shippable**
 - 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
-- 99. `[human]` **Release `visual/integration` to `main`**: production is 154 commits behind (last release 2026-11-24).
+- 99. `[human]` **Release `visual/integration` to `main`**: _Done 2026-12-23, #177 (live, bundle checked)._
 - 107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs. No API spend; public repo.
 - 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
 - 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
@@ -907,11 +915,16 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **E. Real players**
 - 114. `[human]` **Five outside players**, watched on their first 20 minutes. Do it as soon as #99 is live; let it reorder this list. Extends #30.
 
+**F. Small visual bugs found on the way**
+- 115. `[auto]` **First HP bar is laid out from `def.radius`** and jumps to the sprite's size on the first hit (all enemies except the mender).
+- 116. `[auto]` **EMP and airstrike rings probably draw as discs**: their 3 px stroke is scaled with the ring. Read in code, not confirmed live.
+
 **G. From the 2026-12-23 phone hang**
 - 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
-- 120. `[auto]` **Download less before the menu.** The boot waits for about 9 MB of art, 4.2 MB of it the ten map backdrops. Load a backdrop when its map opens (pairs with #117). This is what helps a network that is slow everywhere.
+- ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR from `feat/120-map-backdrops`. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
+- 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.

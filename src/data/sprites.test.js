@@ -4,6 +4,7 @@ import { SPRITE_VARIANTS } from './spriteVariants.js';
 import { VARIANT_KEYS } from '../assets/artJob.js';
 import { TOWER_DEFS } from './towers.js';
 import { HEROES } from './heroes.js';
+import { ENEMY_DEFS } from './enemies.js';
 import { setRenderScale } from '../systems/renderScale.js';
 
 describe('SPRITE_MANIFEST', () => {
@@ -104,5 +105,37 @@ describe('soldier size (4.5)', () => {
     for (const e of SPRITE_MANIFEST.filter((m) => m.category === 'soldier')) {
       if (e.scale !== undefined) expect(e.scale, e.type).toBeCloseTo(PRE_45 * 1.5, 5);
     }
+  });
+});
+
+describe('mender art (#101)', () => {
+  afterEach(() => setRenderScale(1));
+
+  it('every enemy has art under its runtime id', () => {
+    for (const t of Object.keys(ENEMY_DEFS)) expect(getSpriteConfig('enemy', t), t).not.toBeNull();
+  });
+
+  it('borrows the brute sheets, smaller and tinted', () => {
+    const mender = getSpriteConfig('enemy', 'mender');
+    expect(mender.states).toEqual(getSpriteConfig('enemy', 'brute').states);
+    expect(mender.scale).toBe(0.75);
+    expect(mender.tint).toBe(0x6effaa);
+  });
+
+  it('stands on the brute silhouette shrunk to its own scale', () => {
+    const brute = getSpriteConfig('enemy', 'brute');
+    const mender = getSpriteConfig('enemy', 'mender');
+    const k = mender.scale / brute.scale;
+    expect(mender.ground.footY).toBeCloseTo(brute.ground.footY * k, 1);
+    expect(mender.ground.width).toBeCloseTo(brute.ground.width * k, 1);
+  });
+
+  it('gets the @2x sheets and keeps its tint at render scale 2', () => {
+    setRenderScale(2);
+    const mender = getSpriteConfig('enemy', 'mender');
+    expect(mender.states).toEqual(getSpriteConfig('enemy', 'brute').states);
+    expect(mender.states.move.path.endsWith('@2x.png')).toBe(true);
+    expect(mender.scale).toBeCloseTo(0.375, 6);
+    expect(mender.tint).toBe(0x6effaa);
   });
 });

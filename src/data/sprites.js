@@ -90,6 +90,19 @@ const BASE_SPRITE_MANIFEST = [
                frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 12 },
     },
   },
+  // Veth Mender — ground, def.radius 10. Borrows the brute's sheets, smaller and
+  // tinted, until it has art of its own. `ground` is the brute's shrunk by 0.75/0.91.
+  {
+    category: 'enemy', type: 'mender',
+    scale: 0.75, tint: 0x6effaa, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
+    ground: { footY: 22.5, width: 27.0 },
+    states: {
+      move:  { path: 'assets/sprites/enemies/brute_move.png',
+               frameWidth: 64, frameHeight: 64, frames: 8, frameRate: 9 },
+      death: { path: 'assets/sprites/enemies/brute_death.png',
+               frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 12 },
+    },
+  },
   // Veth Colossus — ground, def.radius 16. 96px cell: a bigger creature needs
   // more source pixels than a 64px cell leaves it.
   {

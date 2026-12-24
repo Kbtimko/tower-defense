@@ -64,6 +64,7 @@ export function liveScene({ registry = { ambientMotion: false } } = {}) {
       config: { backgroundColor: { color: 0 } },
     },
     time: { delayedCall: vi.fn(), paused: false },
+    load: Object.assign(new SceneEmitter(), { image: vi.fn(), start: vi.fn() }),
     cameras: { main: { setViewport: vi.fn(), setZoom: vi.fn(), centerOn: vi.fn(), setBackgroundColor: vi.fn(), shake: vi.fn() } },
     textures: { exists: () => false, createCanvas: () => gameObject(), remove: vi.fn() },
     add: new Proxy({}, { get: () => () => gameObject() }),

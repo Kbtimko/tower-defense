@@ -18,6 +18,20 @@ describe('ENEMY_DEFS', () => {
   it('titan.armor equals 20 (flat damage reduction)', () => {
     expect(ENEMY_DEFS.titan.armor).toBe(20);
   });
+
+  it('mender is the Veth Mender, a ground healer', () => {
+    expect(ENEMY_DEFS.mender).toEqual({
+      type: 'mender', name: 'Veth Mender', icon: '💚', hp: 120, speed: 45, reward: 22, armor: 0,
+      color: 0x6effaa, radius: 10, flying: false,
+      heal: { radius: 90, interval: 2.5, fraction: 0.15 },
+    });
+  });
+
+  // Swapping brutes for menders one for one must leave HP and gold budgets alone.
+  it('mender carries a brute\'s HP and reward', () => {
+    expect([ENEMY_DEFS.mender.hp, ENEMY_DEFS.mender.reward])
+      .toEqual([ENEMY_DEFS.brute.hp, ENEMY_DEFS.brute.reward]);
+  });
 });
 
 describe('ENEMY_DEFS icon field', () => {

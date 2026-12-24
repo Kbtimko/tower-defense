@@ -313,3 +313,23 @@ describe('shortEnemyName', () => {
     expect(shortEnemyName('nonesuch')).toBe('nonesuch');
   });
 });
+
+describe('describeEnemy ability (#101)', () => {
+  it('words the mender heal from its own numbers', () => {
+    expect(describeEnemy('mender').ability)
+      .toBe(`Heals nearby enemies every ${ENEMY_DEFS.mender.heal.interval}s`);
+  });
+
+  it('follows a retuned interval', () => {
+    const { heal } = ENEMY_DEFS.mender;
+    ENEMY_DEFS.mender.heal = { ...heal, interval: 4 };
+    try { expect(describeEnemy('mender').ability).toBe('Heals nearby enemies every 4s'); }
+    finally { ENEMY_DEFS.mender.heal = heal; }
+  });
+
+  it('is null for every enemy without one', () => {
+    for (const type of Object.keys(ENEMY_DEFS)) {
+      if (!ENEMY_DEFS[type].heal) expect(describeEnemy(type).ability, type).toBeNull();
+    }
+  });
+});

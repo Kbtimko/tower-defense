@@ -4,8 +4,6 @@ import { STORY_SPEAKERS } from '../data/story.js';
 import { portraitPath, REGISTERED_PORTRAITS, registerPortraits } from '../systems/portraitFallback.js';
 import { SPRITE_MANIFEST } from '../data/sprites.js';
 import { spriteTextureKey } from '../systems/spriteKeys.js';
-import { backgroundUrl } from '../systems/backgroundAsset.js';
-import { BACKGROUND_VARIANTS } from '../data/backgroundAssets.js';
 import { BACKDROP_ART } from '../data/worldMap.js';
 import { SOLDIER_RECOLOR } from '../data/tierLooks.js';
 import { setRenderScale } from '../systems/renderScale.js';
@@ -28,39 +26,19 @@ vi.mock('../systems/AudioManager.js', () => ({ getOrCreateAudioManager: () => ({
 vi.mock('../systems/AmbientBackgroundLayer.js', () => ({ resolveAmbientMotion: (saved, _) => saved ?? true }));
 
 describe('BootScene', () => {
-  it('preloads one image per map in MAPS', () => {
+  it('loads no map backdrop: each one loads when its map opens', () => {
     const scene = new BootScene();
     const loaded = [];
     scene.game = { registry: { set() {} }, events: { on() {} } };
     scene.load = {
       image: (key, path) => loaded.push({ key, path }),
-      spritesheet() {},
+      spritesheet: (key, path) => loaded.push({ key, path }),
     };
     scene.preload();
 
-    for (const m of MAPS) {
-      const expectedKey = `bg_map_${m.id}`;
-      // No canvas to measure in the test, so the picker falls back to full size.
-      const expectedPath = backgroundUrl(m.backgroundImage, BACKGROUND_VARIANTS[0]);
-      const found = loaded.find(l => l.key === expectedKey);
-      expect(found).toBeDefined();
-      expect(found.path).toBe(expectedPath);
-    }
-  });
-
-  it('picks the backdrop variant by the MAP width, not the wider canvas', () => {
-    const scene = new BootScene();
-    const loaded = [];
-    // 1000 CSS px of canvas would need full size; its map share (~784 px) is
-    // covered by the half variant (829.5 px) at DPR 1.
-    scene.game = { registry: { set() {} }, events: { on() {} }, canvas: { getBoundingClientRect: () => ({ width: 1000 }) } };
-    scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {} };
-    const dpr = window.devicePixelRatio;
-    window.devicePixelRatio = 1;
-    scene.preload();
-    window.devicePixelRatio = dpr;
-    const m = MAPS[0];
-    expect(loaded.find(l => l.key === `bg_map_${m.id}`).path).toBe(backgroundUrl(m.backgroundImage, BACKGROUND_VARIANTS[1]));
+    expect(loaded.length).toBeGreaterThan(0);
+    for (const m of MAPS) expect(loaded.map(l => l.key)).not.toContain(`bg_map_${m.id}`);
+    expect(loaded.filter(l => l.path.includes('assets/backgrounds/'))).toEqual([]);
   });
 
   it('puts its loader under the slow-connection rescue', () => {

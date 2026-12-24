@@ -16,8 +16,8 @@ export function mapCssWidth(canvasCssWidth) {
 /**
  * The smallest variant that still has at least as many pixels as the map
  * shows on screen, so a backdrop is never upscaled past its art. Picked once
- * at boot: a later resize keeps the variant, which at worst means a slightly
- * soft backdrop after rotating a small screen.
+ * per map, when the map first opens: a later resize keeps the variant, which at
+ * worst means a slightly soft backdrop after rotating a small screen.
  */
 export function pickBackgroundVariant({ mapCssWidth: cssWidth, dpr }) {
   const devicePx = cssWidth * (dpr || 1);

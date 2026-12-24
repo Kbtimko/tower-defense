@@ -12,6 +12,7 @@ import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { simulateMap } from '../src/sim/simulate.js';
 import { CANDIDATE_STRATEGIES, strategyLabel, strategyPlan } from '../src/sim/strategy.js';
+import { withoutMenders } from '../src/sim/testWaves.js';
 
 const OUT = new URL('../src/sim/__fixtures__/legacyGolden.json', import.meta.url);
 
@@ -20,7 +21,7 @@ for (const map of MAPS) {
   const waves = MAP_WAVES[map.id];
   if (!waves) continue;
   for (const s of CANDIDATE_STRATEGIES) {
-    golden[`${map.id}:${strategyLabel(s)}`] = simulateMap({ map, waves, buildPlan: strategyPlan(s), waveTiming: 'onClear' });
+    golden[`${map.id}:${strategyLabel(s)}`] = simulateMap({ map, waves: withoutMenders(waves), buildPlan: strategyPlan(s), waveTiming: 'onClear' });
   }
 }
 

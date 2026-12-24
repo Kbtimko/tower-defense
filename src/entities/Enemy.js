@@ -50,6 +50,12 @@ export class Enemy extends Phaser.GameObjects.Container {
     this._stars   = scene.add.graphics().setVisible(false);
     this._hpBar   = scene.add.graphics();
     this.add([this._body, this._flash, this._overlay, this._stars, this._hpBar]);
+    // A healer is marked by shape as well as colour. Drawn once; only moves.
+    if (def.heal) {
+      this._badge = scene.add.graphics();
+      this._drawBadge();
+      this.add(this._badge);
+    }
     scene.add.existing(this);
     // Y-sorted inside the unit band so a lower unit draws in front.
     this.setDepth(unitDepth(this.y));
@@ -61,6 +67,9 @@ export class Enemy extends Phaser.GameObjects.Container {
       category: 'enemy', type: def.type, initialState: 'move', flying: !!def.flying,
     });
     if (this._sprite.active) this._body.setVisible(false);
+    // The first bar was laid out before the art existed; the badge must not
+    // start inside the sprite and jump up on the first hit.
+    if (this._badge) this._redrawHpBar();
   }
 
   // A death animation only exists once death art is registered; otherwise the
@@ -75,6 +84,7 @@ export class Enemy extends Phaser.GameObjects.Container {
     this._hpBar.setVisible(false);
     this._overlay.setVisible(false);
     this._stars.setVisible(false);
+    this._badge?.setVisible(false);
     this._sprite.setBaseTint(null); // a corpse must not play its death frames slow-blue / burn-orange
     this._endSquash();
     this._clearHitFlash();
@@ -190,6 +200,12 @@ export class Enemy extends Phaser.GameObjects.Container {
     // armour subtraction makes the two differ by an order of magnitude on a
     // titan — so anything scoring damage (hero XP) must read this, not `amount`.
     return dmg;
+  }
+
+  heal(amount) {
+    if (this.dead) return;
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    this._redrawHpBar();
   }
 
   applyStatus({ type, duration, factor, dps, multiplier }) {
@@ -395,6 +411,18 @@ export class Enemy extends Phaser.GameObjects.Container {
     this._hpBar.fillRect(bx, by, bw, bh);
     this._hpBar.fillStyle(pct > 0.5 ? 0x2ecc40 : pct > 0.25 ? 0xf39c12 : 0xe74c3c, 1);
     this._hpBar.fillRect(bx, by, hpBarFillWidth(this.hp, this.maxHp, bw), bh);
+    this._badge?.setPosition(0, by - STATUS_DRAW.healBadge.lift);
+  }
+
+  // A cross centred on the Graphics' own origin: white underlay, green on top.
+  _drawBadge() {
+    const { arm, thickness, outline, color, outlineColor } = STATUS_DRAW.healBadge;
+    const half = thickness / 2;
+    for (const [fill, pad] of [[outlineColor, outline], [color, 0]]) {
+      this._badge.fillStyle(fill, 1);
+      this._badge.fillRect(-arm - pad, -half - pad, 2 * (arm + pad), thickness + 2 * pad);
+      this._badge.fillRect(-half - pad, -arm - pad, thickness + 2 * pad, 2 * (arm + pad));
+    }
   }
 
   _hexPoints(r) {

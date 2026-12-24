@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TOWER_DEFS, PROJECTILE_HIT_RADIUS, TOWER_SLOW_DURATION, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
+import { backdropKey, loadBackdrop, preloadBackdrop } from '../systems/mapBackdrop.js';
 import { PathManager } from '../systems/PathManager.js';
 import { facingDirX } from '../systems/facing.js';
 import { unitDepth } from '../systems/grounding.js';
@@ -25,6 +26,7 @@ import { ParticleSpawner }    from '../systems/ParticleSpawner.js';
 import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT } from '../data/fx.js';
 import { shotTargets, resolveHit, clusterPoints, isBossType } from '../systems/towerShot.js';
 import { compareTargets, pickTarget } from '../systems/targeting.js';
+import { tickHealers } from '../systems/healPulse.js';
 import { targetMode, nextTargetMode } from '../data/targeting.js';
 import { BUILD_POP, UPGRADE_POP, SELL_FX, SELECTION_RING, PAD_GLOW, RETICLE } from '../data/juice.js';
 import { deathClass, isHeavyHit, canHitStop } from '../systems/hitFx.js';
@@ -104,6 +106,11 @@ import { TIER_RING, towerAccent } from '../data/tierLooks.js';
 import { ringBreath, ellipseDashes } from '../systems/tierLookMath.js';
 import { tierVariant } from '../systems/spriteKeys.js';
 
+// Module level so the per-frame heal pass allocates nothing.
+const HEAL_HOOKS = {
+  isStunned: e => e.statusEffects.stun.active,
+  heal: (e, amount) => e.heal(amount),
+};
 const PROJ_COLORS        = { archer: 0xcd853f, mage: 0xdd00ff, cannon: 0x888888, ice: 0x00eeff };
 const WAVE_CLEAR_BONUS   = 38;
 // Radial range preview: the same gold / invalid red as the armed-build ring.
@@ -201,6 +208,10 @@ export default class GameScene extends Phaser.Scene {
     this._carriedEntryStars = Number.isInteger(data?.entryStars) ? data.entryStars : null;
     // Capture-hook override only; undefined keeps resultsModel's default lines.
     this._resultLines = undefined;
+  }
+
+  preload() {
+    preloadBackdrop(this, MAPS[this.mapId]);
   }
 
   create() {
@@ -319,12 +330,7 @@ export default class GameScene extends Phaser.Scene {
     applyWorldCamera(this.cameras.main, { x: RAIL_WIDTH, y: 0, width: WORLD_WIDTH, height: WORLD_HEIGHT }, getRenderScale());
     this.cameras.main.setBackgroundColor(map.background);
 
-    // Bitmap backdrop (depth 0) — Phaser logs 404 if PNG missing; game still runs.
-    const bgKey = `bg_map_${map.id}`;
-    const backdrop = this.textures.exists(bgKey)
-      ? this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, bgKey).setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT).setDepth(0)
-      : null;
-    this._applyGrade(map, backdrop);
+    this._openBackdrop(map);
 
     // Static layers (depth 10) — blockers → platforms → path. Painted once, into
     // an off-display-list surface that is baked to a texture (see staticLayerBake).
@@ -413,6 +419,25 @@ export default class GameScene extends Phaser.Scene {
 
     if (import.meta.env.DEV || import.meta.env.MODE === 'capture') window.__game = this;
     if ((import.meta.env.DEV || import.meta.env.MODE === 'capture') && this._debug) applyDebugCapture(this);
+  }
+
+  // Normally loaded in preload(). When that gave up or failed, the level is already
+  // playable on the solid colour and the picture joins it if it arrives.
+  _openBackdrop(map) {
+    const key = backdropKey(map);
+    if (this.textures.exists(key)) { this._showBackdrop(map); return; }
+    this._applyGrade(map, null);
+    this.load.once(`filecomplete-image-${key}`, () => this._showBackdrop(map));
+    loadBackdrop(this, map);
+    this.load.start();
+  }
+
+  _showBackdrop(map) {
+    // Below 0: a picture that lands late is added last, and must not cover what
+    // is already on screen at the default depth.
+    const backdrop = this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, backdropKey(map))
+      .setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT).setDepth(-1);
+    this._applyGrade(map, backdrop);
   }
 
   // Per-map mood (roadmap 1.4). The colour grade goes on the backdrop only, so
@@ -804,6 +829,14 @@ export default class GameScene extends Phaser.Scene {
     // before it: nothing below may pay, level the hero or tick the countdown behind
     // the results. Still draw, so the modes _onDefeat cancelled are drawn cleared.
     if (this.over) { this._drawFrame(dtMs); return; }
+    // After the dead are swept, so nothing is revived; before the towers, so
+    // they aim at the HP the player sees.
+    // The ring needs this scene; built once so the frame allocates nothing.
+    this._healHooks ??= {
+      ...HEAL_HOOKS,
+      onPulse: h => this.particleSpawner?.spawnHealRing(h.x, h.y, h.def.heal.radius),
+    };
+    tickHealers(this.enemies, dt, this._healHooks);
     this._updateTowers(dt);
     this._updateProjectiles(dt);
     this._updateSoldiers(dt);
