@@ -1,7 +1,7 @@
 {
   "name": "Last Light",
   "short_name": "Last Light",
-  "description": "Hold the last station between the Veth and Earth. A browser tower defense game with 10 maps, 6 tower types with branching upgrades, and 4 heroes.",
+  "description": "Hold the last station between the Veth and the inner colonies. A browser tower defense game with 10 maps, 6 tower types with branching upgrades, and 4 heroes.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

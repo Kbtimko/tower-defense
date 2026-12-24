@@ -9,11 +9,18 @@ const read = (path, encoding) => readFileSync(new URL(path, root), encoding);
 const out = (path) => fileURLToPath(new URL(`public/${path}`, root));
 const dataUri = (type, path) => `data:${type};base64,${read(path).toString('base64')}`;
 
+// A plain replace() that finds nothing would ship a clipped maskable icon without a word.
+const swap = (svg, from, to) => {
+  if (!svg.includes(from)) throw new Error(`icon.svg no longer contains ${from}`);
+  return svg.replace(from, to);
+};
+
 const rounded = read('public/icons/icon.svg', 'utf8');
 // Platforms that round or mask the icon themselves need the background to reach the corners.
-const square = rounded.replace(' rx="12"', '');
+const square = swap(rounded, ' rx="12"', '');
 // Android may crop to a circle 80% of the width; 0.67 pulls the beam tips inside it.
-const maskable = square.replace(
+const maskable = swap(
+  square,
   '<g id="art">',
   '<g id="art" transform="translate(32 32) scale(.67) translate(-32 -32)">',
 );

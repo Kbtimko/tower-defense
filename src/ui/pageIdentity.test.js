@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 
 const ORIGIN = 'https://tower-defense-black.vercel.app';
 const DESCRIPTION =
-  'Hold the last station between the Veth and Earth. A browser tower defense game with ' +
+  'Hold the last station between the Veth and the inner colonies. A browser tower defense game with ' +
   '10 maps, 6 tower types with branching upgrades, and 4 heroes.';
 
 const root = new URL('../../', import.meta.url);
@@ -60,6 +60,9 @@ describe('page identity', () => {
     const file = publicFile(image.slice(ORIGIN.length));
     expect(jpegSize(readFileSync(file))).toEqual({ width: 1200, height: 630 });
     expect(statSync(file).size).toBeLessThan(300 * 1024);
+    expect(meta('og:title')).toBe('Last Light');
+    expect(meta('og:url')).toBe(`${ORIGIN}/`);
+    expect(meta('twitter:card')).toBe('summary_large_image');
     expect(meta('og:image:width')).toBe('1200');
     expect(meta('og:image:height')).toBe('630');
   });
@@ -70,7 +73,8 @@ describe('page identity', () => {
       const { width, height } = pngHeader(icon.src);
       expect(`${width}x${height}`, icon.src).toBe(icon.sizes);
     }
-    expect(icons.filter((icon) => icon.purpose === 'maskable')).toHaveLength(1);
+    expect(icons.map((icon) => `${icon.sizes} ${icon.purpose ?? 'any'}`))
+      .toEqual(['192x192 any', '512x512 any', '512x512 maskable']);
   });
 
   // iOS paints transparency black, so the touch icon must carry no alpha channel.

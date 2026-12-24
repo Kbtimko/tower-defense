@@ -18,7 +18,7 @@ Approved under the `[auto]` tier. Backlog text: "favicon, description, Open Grap
 - **Share image:** `hero.jpg` cropped inside the rails, darkened towards the top, "LAST LIGHT" in the title style.
 - **Manifest `public/manifest.webmanifest`:** name and short_name "Last Light", the description, `start_url` and `scope` `"./"`, `display: "fullscreen"`, `orientation: "landscape"`, background and theme `#070a18`, icons with paths relative to the manifest.
 - **Head tags:** description, theme-color, icon links, apple-touch-icon, manifest, Open Graph (type, site_name, title, description, url, image, image width/height/alt) and `twitter:card` `summary_large_image`. The share image and `og:url` use the absolute production URL, because crawlers do not resolve relative ones.
-- **Description:** "Hold the last station between the Veth and Earth. A browser tower defense game with 10 maps, 6 tower types with branching upgrades, and 4 heroes."
+- **Description:** "Hold the last station between the Veth and the inner colonies. A browser tower defense game with 10 maps, 6 tower types with branching upgrades, and 4 heroes."
 
 ## Approaches
 1. **Static committed files plus a rerunnable script (chosen).** No build step, no new dependency.
