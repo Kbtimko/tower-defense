@@ -118,7 +118,7 @@ export class ParticleSpawner {
         scale: { start: 1.0, end: 0 }, quantity: 30, blendMode: 'ADD',
         angle: { min: 0, max: 360 },
       });
-      if (e.explode) e.explode(this._n(30), x, y);
+      if (e.explode) e.explode(this._n(30));
       this._scene.time.delayedCall(500, () => e.destroy && e.destroy());
       this.spawnAirstrikeRing(x, y);
       return e;
@@ -129,7 +129,7 @@ export class ParticleSpawner {
         scale: { start: 0.5, end: 0 }, quantity: 20, blendMode: 'ADD',
         angle: { min: 0, max: 360 },
       });
-      if (e.explode) e.explode(this._n(20), x, y);
+      if (e.explode) e.explode(this._n(20));
       this._scene.time.delayedCall(700, () => e.destroy && e.destroy());
       this.spawnEMPRing(x, y, radius);
       return e;

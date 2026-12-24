@@ -84,7 +84,7 @@ describe('ParticleSpawner particleScale', () => {
     expect(scene._emitter.explode).toHaveBeenCalledWith(Math.ceil(IMPACT_FX.spark.quantity * 0.5), 3, 4);
     scene._emitter.explode.mockClear();
     sp.spawnHeroAbilityVFX('airstrike', 50, 50, 60);
-    expect(scene._emitter.explode).toHaveBeenCalledWith(15, 50, 50);
+    expect(scene._emitter.explode).toHaveBeenCalledWith(15);
   });
 
   it('trail and status emits scale: n=3 -> 2, and never below one particle', () => {
@@ -270,6 +270,15 @@ describe('ParticleSpawner', () => {
     const ring = ringOnScreen(scene);
     expect(ring).toEqual({ color: 0x66ccff, duration: 600, from: 0, to: 1, radius: 100, stroke: 12 });
     expect(ring.stroke).toBeLessThan(ring.radius / 4); // open, not a disc
+  });
+
+  // Phaser adds explode's position to the emitter's own, so the two together are where the burst lands.
+  it.each(['airstrike', 'emp'])('%s burst lands on its target', (ability) => {
+    const scene = makeScene();
+    new ParticleSpawner(scene).spawnHeroAbilityVFX(ability, 300, 180, 100);
+    const emitter = scene._created[0];
+    const [, dx = 0, dy = 0] = scene._emitter.explode.mock.calls[0];
+    expect({ x: emitter.x + dx, y: emitter.y + dy }).toEqual({ x: 300, y: 180 });
   });
 
   it('overcharge VFX does NOT spawn a ring graphic', () => {
