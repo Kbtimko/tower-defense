@@ -23,7 +23,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **#115:** an enemy's HP bar was drawn before its sprite existed, so it moved on the first hit. It is now drawn once, after the sprite.
 - **#116:** confirmed live: EMP and airstrike rings drew as filled discs. Both now go through `_expandingRing` (drawn at full size, scaled 0 to 1) with a 12 px stroke; at 3 px they could barely be seen.
 - **Also fixed, there since 2026-05-26:** the airstrike and EMP sparks landed at twice the target's coordinates. `explode(n, x, y)` is relative to the emitter, which was already at the target.
-- **Proof:** 4,586 tests; before and after captures on maps 0, 1 and 5. Desktop device flow: 2 of 5 early runs failed at two different steps under host load; 6 of 6 then passed on both this branch and its base, alternating.
+- **Proof:** 4,586 tests; before and after captures on maps 0, 1 and 5. Desktop device flow: 2 of 5 early runs failed because the Mac slept mid-run (seen in the power log); 6 of 6 then passed on both this branch and its base, alternating.
 
 ## Earlier Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
 
