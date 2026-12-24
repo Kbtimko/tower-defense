@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TOWER_DEFS, PROJECTILE_HIT_RADIUS, TOWER_SLOW_DURATION, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
-import { backdropKey, preloadBackdrop, queueBackdrop } from '../systems/mapBackdrop.js';
+import { backdropKey, loadBackdrop, preloadBackdrop } from '../systems/mapBackdrop.js';
 import { PathManager } from '../systems/PathManager.js';
 import { facingDirX } from '../systems/facing.js';
 import { unitDepth } from '../systems/grounding.js';
@@ -422,7 +422,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.textures.exists(key)) { this._showBackdrop(map); return; }
     this._applyGrade(map, null);
     this.load.once(`filecomplete-image-${key}`, () => this._showBackdrop(map));
-    queueBackdrop(this, map);
+    loadBackdrop(this, map);
     this.load.start();
   }
 

@@ -203,6 +203,16 @@ describe('rescueSlowLoad', () => {
     expect(calls).toHaveLength(1);
   });
 
+  // A scene that shuts down mid-load never fires 'complete', and its loader is reused.
+  it('stops when told to: no more probes, and the running one is aborted', async () => {
+    const { fetch, calls } = fakeFetch();
+    const stop = rescueSlowLoad(fakeLoader([fakeFile('a')]), { fetch });
+    await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS);
+    stop();
+    expect(calls[0].opts.signal.aborted).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('is a no-op without fetch', async () => {
     const loader = fakeLoader([fakeFile('a')]);
     expect(() => rescueSlowLoad(loader, { fetch: undefined })).not.toThrow();

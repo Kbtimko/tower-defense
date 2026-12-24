@@ -19,6 +19,7 @@ const NEW_CONNECTION = { credentials: 'omit', cache: 'no-store' };
  * fetched over a new connection. Only if that copy arrives first does the rest move over,
  * so a network that is slow everywhere costs one extra file at a time, not double.
  * Running downloads are raced, never dropped: whichever copy lands first is used.
+ * Returns a function that ends the watch, for a scene that is left mid-load.
  */
 export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalThis) } = {}) {
   if (!fetch) return;
@@ -77,8 +78,10 @@ export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalTh
   }
 
   const timer = setInterval(check, PROBE_AFTER_MS);
-  loader.once('complete', () => {
+  const stop = () => {
     clearInterval(timer);
     probe?.abort.abort();
-  });
+  };
+  loader.once('complete', stop);
+  return stop;
 }

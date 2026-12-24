@@ -8,12 +8,12 @@ vi.mock('../entities/Hero.js', () => ({
 vi.mock('../entities/Enemy.js', () => ({ Enemy: class {} }));
 vi.mock('../systems/AmbientBackgroundLayer.js', () => ({ AmbientBackgroundLayer: class {} }));
 vi.mock('../systems/mapBackdrop.js', async (importOriginal) => ({
-  ...(await importOriginal()), preloadBackdrop: vi.fn(),
+  ...(await importOriginal()), preloadBackdrop: vi.fn(), loadBackdrop: vi.fn(),
 }));
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { liveScene, loadShippedDOM, startLevel } from './gameSceneHarness.js';
-import { preloadBackdrop } from '../systems/mapBackdrop.js';
+import { preloadBackdrop, loadBackdrop } from '../systems/mapBackdrop.js';
 import { MAPS } from '../data/maps.js';
 
 const MAP_ID = 3;
@@ -56,15 +56,15 @@ describe('GameScene map backdrop', () => {
     expect(backdrops().map(i => i.key)).toEqual([key]);
     expect(grade).toHaveBeenCalledTimes(1);
     expect(grade).toHaveBeenCalledWith(map, backdrops()[0]);
-    expect(scene.load.image).not.toHaveBeenCalled();
+    expect(loadBackdrop).not.toHaveBeenCalled();
     expect(scene.load.start).not.toHaveBeenCalled();
   });
 
   it('a missing picture is asked for again, then shown and graded when it lands', () => {
     const { scene, grade, backdrops } = setup();
     startLevel(scene, { mapId: MAP_ID });
-    expect(scene.load.image).toHaveBeenCalledTimes(1);
-    expect(scene.load.image).toHaveBeenCalledWith(key, expect.stringContaining('assets/backgrounds/'));
+    expect(loadBackdrop).toHaveBeenCalledTimes(1);
+    expect(loadBackdrop).toHaveBeenCalledWith(scene, map);
     expect(scene.load.start).toHaveBeenCalledTimes(1);
     expect(backdrops()).toEqual([]);
 

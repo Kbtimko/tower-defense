@@ -2,7 +2,7 @@
 import LoaderPlugin from 'phaser/src/loader/LoaderPlugin.js';
 import 'phaser/src/loader/filetypes/ImageFile.js';
 import EventEmitter from 'eventemitter3';
-import { preloadBackdrop, queueBackdrop, backdropKey, MAP_OPEN_WAIT_MS } from './mapBackdrop.js';
+import { preloadBackdrop, loadBackdrop, backdropKey, MAP_OPEN_WAIT_MS } from './mapBackdrop.js';
 import { backgroundUrl } from './backgroundAsset.js';
 import { BACKGROUND_VARIANTS } from '../data/backgroundAssets.js';
 import { MAPS } from '../data/maps.js';
@@ -10,7 +10,8 @@ import { MAPS } from '../data/maps.js';
 const attached = vi.hoisted(() => []);
 vi.mock('../ui/loadingBar.js', () => ({ attachLoadingBar: scene => attached.push(scene) }));
 const rescued = vi.hoisted(() => []);
-vi.mock('./slowLoadRescue.js', () => ({ rescueSlowLoad: loader => rescued.push(loader) }));
+const stopRescue = vi.hoisted(() => vi.fn());
+vi.mock('./slowLoadRescue.js', () => ({ rescueSlowLoad: loader => { rescued.push(loader); return stopRescue; } }));
 
 const map = MAPS[3];
 const requests = [];
@@ -36,6 +37,7 @@ function makeScene({ cached = false, canvasWidth } = {}) {
   const scene = {
     textures: textureManager,
     game: {
+      registry: new Map(),
       canvas: canvasWidth ? { getBoundingClientRect: () => ({ width: canvasWidth }) } : undefined,
     },
   };
@@ -43,7 +45,10 @@ function makeScene({ cached = false, canvasWidth } = {}) {
     game: { config }, settings: { loader: {} }, events: new EventEmitter(),
     cache: {}, textures: textureManager,
   };
+  scene.events = scene.sys.events;
   scene.load = new LoaderPlugin(scene);
+  // As Phaser does on scene start, so its own shutdown runs before ours.
+  scene.events.once('shutdown', scene.load.shutdown, scene.load);
   return scene;
 }
 
@@ -72,6 +77,7 @@ beforeEach(() => {
   requests.length = 0;
   attached.length = 0;
   rescued.length = 0;
+  stopRescue.mockClear();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -138,23 +144,73 @@ describe('preloadBackdrop', () => {
     expect(done).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('after giving up on a map, the next open does not wait for it again', () => {
+    const scene = makeScene();
+    open(scene);
+    vi.advanceTimersByTime(MAP_OPEN_WAIT_MS);
+    attached.length = 0;
+    const done = open(scene);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(attached).toEqual([]);
+    // Another map still gets its own chance.
+    preloadBackdrop(scene, MAPS[4]);
+    expect(attached).toEqual([scene]);
+  });
+
+  it('leaving mid-load stops the limit timer', () => {
+    const scene = makeScene();
+    open(scene);
+    scene.events.emit('shutdown');
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
 
-describe('queueBackdrop', () => {
+describe('loadBackdrop', () => {
+  // GameScene also calls it on its own, for a picture that missed the wait.
+  it('puts the request under the slow-load rescue', () => {
+    const scene = makeScene();
+    loadBackdrop(scene, map);
+    expect(rescued).toEqual([scene.load]);
+  });
+
+  // The next level reuses this loader: a leftover request would move its bar, or
+  // register the same picture twice.
+  it('leaving the level drops the request and stops the rescue', () => {
+    const scene = makeScene();
+    loadBackdrop(scene, map);
+    scene.load.start();
+    scene.events.emit('shutdown');
+    expect(requests[0].abort).toHaveBeenCalledTimes(1);
+    expect(requests[0].onload).toBeUndefined();
+    expect(stopRescue).toHaveBeenCalledTimes(1);
+  });
+
+  it('a finished load leaves nothing behind for the next shutdown', () => {
+    const scene = makeScene();
+    loadBackdrop(scene, map);
+    scene.load.start();
+    land(requests[0]);
+    expect(scene.textures.exists(backdropKey(map))).toBe(true);
+    scene.events.emit('shutdown');
+    expect(requests[0].abort).not.toHaveBeenCalled();
+    expect(stopRescue).not.toHaveBeenCalled();
+  });
+
   // 1000 CSS px of canvas would need full size; its map share (~784 px) is
   // covered by the half variant (829.5 px) at DPR 1.
   it('picks the backdrop variant by the MAP width, not the wider canvas', () => {
     const scene = makeScene({ canvasWidth: 1000 });
     const dpr = window.devicePixelRatio;
     window.devicePixelRatio = 1;
-    queueBackdrop(scene, map);
+    loadBackdrop(scene, map);
     window.devicePixelRatio = dpr;
     expect(scene.load.list.entries[0].url).toBe(backgroundUrl(map.backgroundImage, BACKGROUND_VARIANTS[1]));
   });
 
   it('takes full size when there is no canvas to measure', () => {
     const scene = makeScene();
-    queueBackdrop(scene, map);
+    loadBackdrop(scene, map);
     expect(scene.load.list.entries[0].url).toBe(backgroundUrl(map.backgroundImage, BACKGROUND_VARIANTS[0]));
   });
 });
