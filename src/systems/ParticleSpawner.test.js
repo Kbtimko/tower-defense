@@ -257,7 +257,9 @@ describe('ParticleSpawner', () => {
     const sp = new ParticleSpawner(scene);
     sp.spawnHeroAbilityVFX('airstrike', 50, 50, 60);
     expect(scene.add.graphics).toHaveBeenCalledTimes(1);
-    expect(ringOnScreen(scene)).toEqual({ color: 0xff6633, duration: 400, from: 0, to: 1, radius: 60, stroke: 3 });
+    const ring = ringOnScreen(scene);
+    expect(ring).toEqual({ color: 0xff6633, duration: 400, from: 0, to: 1, radius: 60, stroke: 12 });
+    expect(ring.stroke).toBeLessThan(ring.radius / 4); // open, not a disc
   });
 
   it('emp VFX also spawns an open blue ring growing to the passed radius', () => {
@@ -265,7 +267,9 @@ describe('ParticleSpawner', () => {
     const sp = new ParticleSpawner(scene);
     sp.spawnHeroAbilityVFX('emp', 30, 30, 100);
     expect(scene.add.graphics).toHaveBeenCalledTimes(1);
-    expect(ringOnScreen(scene)).toEqual({ color: 0x66ccff, duration: 600, from: 0, to: 1, radius: 100, stroke: 3 });
+    const ring = ringOnScreen(scene);
+    expect(ring).toEqual({ color: 0x66ccff, duration: 600, from: 0, to: 1, radius: 100, stroke: 12 });
+    expect(ring.stroke).toBeLessThan(ring.radius / 4); // open, not a disc
   });
 
   it('overcharge VFX does NOT spawn a ring graphic', () => {
@@ -357,7 +361,7 @@ describe('spawnHealRing (#101)', () => {
     expect(color).toBe(HEAL_RING.color);
     expect(drawn * tween.scale.to).toBe(90);
     // Scaling a Graphics scales its stroke too: a ring, not a disc, at full size.
-    expect(width * tween.scale.to).toBeLessThanOrEqual(4);
+    expect(width * tween.scale.to).toBe(3);
     tween.onComplete();
     expect(scene._graphic.destroy).toHaveBeenCalled();
   });

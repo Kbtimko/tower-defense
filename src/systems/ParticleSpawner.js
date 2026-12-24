@@ -146,11 +146,11 @@ export class ParticleSpawner {
   }
 
   spawnAirstrikeRing(x, y) {
-    return this._expandingRing(x, y, { color: 0xff6633, width: 3, duration: 400, radius: 60 });
+    return this._expandingRing(x, y, { color: 0xff6633, width: 12, duration: 400, radius: 60 });
   }
 
   spawnEMPRing(x, y, radius) {
-    return this._expandingRing(x, y, { color: 0x66ccff, width: 3, duration: 600, radius });
+    return this._expandingRing(x, y, { color: 0x66ccff, width: 12, duration: 600, radius });
   }
 
   spawnHealRing(x, y, radius) {
