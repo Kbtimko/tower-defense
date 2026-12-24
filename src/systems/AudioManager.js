@@ -1,4 +1,7 @@
+import { BOSS_MUSIC, musicKeysFor } from '../data/music.js';
+
 const DEBOUNCE_MS = 300;
+const BOSS_TRACKS = new Set(Object.values(BOSS_MUSIC));
 
 export const SFX_KEYS = [
   'tower-fire-archer', 'tower-fire-cannon', 'tower-fire-mage',
@@ -8,12 +11,6 @@ export const SFX_KEYS = [
   'hero-attack', 'hero-death', 'hero-respawn',
   'hero-overcharge', 'hero-airstrike', 'hero-emp',
   'wave-start', 'life-lost', 'victory', 'defeat', 'ui-click',
-];
-
-export const MUSIC_KEYS = [
-  ...Array.from({ length: 10 }, (_, i) => `map-${i}-ambient`),
-  ...Array.from({ length: 10 }, (_, i) => `map-${i}-combat`),
-  'boss-mid', 'boss-final', 'menu',
 ];
 
 function clamp(v, lo, hi) {
@@ -37,7 +34,9 @@ export class AudioManager {
     this._music = { ambient: null, combat: null, boss: null, combatActive: false };
     // Layer -> key asked for. A track still loading starts from here when it arrives.
     this._wanted = {};
-    this._loading = false;
+    this._loader = null; // AudioScene's; null until that scene has started
+    this._mapKeys = []; // tracks of the menu or map that took over last
+    this._requested = new Set(); // every track ever asked for: what may need releasing
     this._fadeTimers = new Set();
     this._settings    = saveManager.getSettings();
     this._pendingSave = null;
@@ -61,19 +60,16 @@ export class AudioManager {
   setMusicVolume(v)  { this._setField('musicVol',  clamp(v, 0, 1)); }
   setMuted(v)        { this._setField('muted',     Boolean(v)); }
 
-  // Runs in AudioScene, behind the menu: until it completes, any key may be missing.
+  // Runs in AudioScene, behind the menu: until a file arrives its key is missing.
+  // The scene's loader is kept so that map music can be asked for later.
   loadAssets(scene) {
-    this._loading = true;
-    scene.load.once('complete', () => { this._loading = false; });
+    this._loader = scene.load;
     this._game.cache.audio.events.on('add', this._onAudioAdded, this);
-    scene.load.audio('menu', ['audio/music/menu.ogg', 'audio/music/menu.mp3']); // heard first
+    this._requestMusic('menu'); // heard first
     for (const key of SFX_KEYS) {
       scene.load.audio(key, [`audio/sfx/${key}.ogg`, `audio/sfx/${key}.mp3`]);
     }
-    for (const key of MUSIC_KEYS) {
-      if (key === 'menu') continue;
-      scene.load.audio(key, [`audio/music/${key}.ogg`, `audio/music/${key}.mp3`]);
-    }
+    for (const key of this._mapKeys) this._requestMusic(key); // a map opened before this scene
   }
 
   playSfx(key, opts = {}) {
@@ -126,7 +122,34 @@ export class AudioManager {
 
   // Music
   playMusic(id) {
-    if (id === 'boss-mid' || id === 'boss-final') {
+    // A boss track belongs to the map already open, so it does not take over.
+    const isBoss = BOSS_TRACKS.has(id);
+    const keys = isBoss ? [id] : musicKeysFor(id);
+    if (!isBoss) this._mapKeys = keys;
+    for (const key of keys) this._requestMusic(key);
+    this._loader?.start(); // does nothing while the loader is already running
+    this._switchLayers(id);
+    this._releaseUnusedMusic();
+  }
+
+  // Phaser ignores a key that is already cached or on its way.
+  _requestMusic(key) {
+    this._requested.add(key);
+    this._loader?.audio(key, [`audio/music/${key}.ogg`, `audio/music/${key}.mp3`]);
+  }
+
+  // A decoded track is large: drop those of maps the player has left. One still
+  // fading out is kept, and dropped when its sound is removed.
+  _releaseUnusedMusic() {
+    const inUse = new Set(this._game.sound.sounds.map(s => s.key));
+    for (const key of this._requested) {
+      if (key === 'menu' || this._mapKeys.includes(key) || inUse.has(key)) continue;
+      this._game.cache.audio.remove(key);
+    }
+  }
+
+  _switchLayers(id) {
+    if (BOSS_TRACKS.has(id)) {
       this._stopLayers();
       this._startLayer('boss', id);
       return;
@@ -158,6 +181,7 @@ export class AudioManager {
     for (const [layer, wanted] of Object.entries(this._wanted)) {
       if (wanted === key && !this._music[layer]) this._startLayer(layer, key);
     }
+    this._releaseUnusedMusic(); // the player may have left while it was on its way
   }
 
   setCombatActive(active) {
@@ -173,7 +197,10 @@ export class AudioManager {
     for (const k of ['ambient', 'combat', 'boss']) {
       const s = this._music[k];
       if (!s) continue;
-      this._fadeTo(s, 0, fadeMs, () => { s.stop(); });
+      this._fadeTo(s, 0, fadeMs, () => {
+        this._game.sound.remove(s); // stops and destroys it; stop() alone keeps the track alive
+        this._releaseUnusedMusic();
+      });
     }
     this._music = { ambient: null, combat: null, boss: null, combatActive: false };
   }
@@ -188,7 +215,7 @@ export class AudioManager {
           this._fadeTimers.delete(s.__fadeTimer);
           s.__fadeTimer = null;
         }
-        s.stop();
+        this._game.sound.remove(s);
       }
       this._music[k] = null;
     }
@@ -196,7 +223,8 @@ export class AudioManager {
 
   _addMusic(key) {
     if (!this._game.cache.audio.has(key)) {
-      if (this._loading) return null; // expected; _onAudioAdded starts it
+      // Still on its way, or waiting for the loader: _onAudioAdded starts it.
+      if (!this._loader || this._loader.isLoading()) return null;
       if (!this._missingMusicWarned) this._missingMusicWarned = new Set();
       if (!this._missingMusicWarned.has(key)) {
         console.warn(`[AudioManager] music key "${key}" not found in cache — skipping`);

@@ -76,6 +76,7 @@ import {
 } from '../data/gradeSettings.js';
 import { fillVignette, vignetteTextureKey } from '../systems/vignette.js';
 import { SFX_KEYS } from '../systems/AudioManager.js';
+import { BOSS_MUSIC } from '../data/music.js';
 import { towerFireSfxKey } from '../systems/sfxKeys.js';
 import { WavePreviewPopover } from '../ui/WavePreviewPopover.js';
 import { attachLongPress } from '../ui/longPress.js';
@@ -909,11 +910,10 @@ export default class GameScene extends Phaser.Scene {
       if (am) am.setCombatActive(true);
     }
 
-    if (!this._bossMusicTriggered && def.type === 'titan'
-        && (this.mapId === 4 || this.mapId === 9)) {
+    const bossTheme = BOSS_MUSIC[this.mapId];
+    if (!this._bossMusicTriggered && def.type === 'titan' && bossTheme) {
       const am = this.game.registry.get('audio');
-      const theme = this.mapId === 4 ? 'boss-mid' : 'boss-final';
-      if (am) am.playMusic(theme);
+      if (am) am.playMusic(bossTheme);
       this._bossMusicTriggered = true;
     }
   }
