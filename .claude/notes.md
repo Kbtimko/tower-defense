@@ -3,7 +3,14 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-24, #107 CI on pull requests)
+## Current Status (2026-12-24, #108 page identity)
+
+**2026-12-24: #107 (CI) merged as #186. #108 is done, PR open from `feat/108-page-identity`:** beacon tab and home-screen icons, description, share image and web manifest.
+- **Regenerate:** `npm run page:identity` renders every image from `public/icons/icon.svg` and `docs/readme/hero.jpg`.
+- **Proof:** 4,582 tests; all eight files served with the right type; Chrome reports no manifest errors; the itch package passed its checks and the desktop and iphone flows.
+- **Only checkable once live:** the link preview, because previews sit behind the Vercel login. An iPhone home-screen copy may keep its own save, separate from Safari's; #109 is the remedy.
+
+## Earlier Status (2026-12-24, #107 CI on pull requests)
 
 **2026-12-24: #107 is done, PR #186 open into `visual/integration`.** `.github/workflows/ci.yml` runs lint, test and build on every PR (Node 24, read-only, no secrets, about 3 minutes).
 - **Proof on GitHub:** green run with the same 4,576 tests in 285 files as local. Breaking lint, a test and the build in turn failed the job at that step each time, and a newer push cancels the older run.
@@ -912,7 +919,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
 - 99. `[human]` **Release `visual/integration` to `main`**: _Done 2026-12-23, #177 (live, bundle checked)._
 - ~~107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs.~~ Done 2026-12-24, PR #186.
-- 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
+- ~~108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest.~~ Done 2026-12-24, PR from `feat/108-page-identity`.
 - 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
 - 110. `[review]` **Crash reporting and a play funnel** (level start / win / loss / quit). Needs the user's choice of service and a privacy line.
 
