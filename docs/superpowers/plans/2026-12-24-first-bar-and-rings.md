@@ -24,10 +24,12 @@
 **Files:**
 - Modify: `src/entities/Enemy.js` (constructor), `src/entities/Enemy.test.js`, `src/systems/ParticleSpawner.js` (`spawnAirstrikeRing`, `spawnEMPRing`, `_expandingRing`), `src/systems/ParticleSpawner.test.js`
 
-- [ ] **Step 1:** In the running game, before any change, freeze the scene and capture an unhurt enemy's bar, the same enemy after one hit, and each ring mid-flight. Confirm or refute both faults.
-- [ ] **Step 2:** Failing tests: for every enemy type, the bar's rectangle after construction equals the one after a first hit (x, y, width of the background, not the fill); an enemy without art uses the radius layout; EMP and airstrike rings are drawn at their final radius with a 3 px stroke and tween scale 0 to 1.
-- [ ] **Step 3:** Make them pass. Replace the existing test "leaves the EMP ring as it was", which pins the fault. Drop `_expandingRing`'s `scaleTo` if every caller now passes 1.
-- [ ] **Step 4:** Run the Enemy*, hpBar and ParticleSpawner tests, lint and build. Check each new test fails with its fix reverted. Repeat Step 1's captures. Commit (`fix: lay out the first HP bar from the sprite, keep EMP and airstrike rings open (#115, #116)`).
+- [x] **Step 1:** In the running game, before any change, freeze the scene and capture an unhurt enemy's bar, the same enemy after one hit, and each ring mid-flight. Confirm or refute both faults.
+- [x] **Step 2:** Failing tests: for every enemy type, the bar's rectangle after construction equals the one after a first hit (x, y, width of the background, not the fill); an enemy without art uses the radius layout; EMP and airstrike rings are drawn at their final radius with a 3 px stroke and tween scale 0 to 1.
+- [x] **Step 3:** Make them pass. Replace the existing test "leaves the EMP ring as it was", which pins the fault. Drop `_expandingRing`'s `scaleTo` if every caller now passes 1.
+- [x] **Step 4:** Run the Enemy*, hpBar and ParticleSpawner tests, lint and build. Check each new test fails with its fix reverted. Repeat Step 1's captures. Commit (`fix: lay out the first HP bar from the sprite, keep EMP and airstrike rings open (#115, #116)`).
+
+Landed: cdfdfda, then two fix rounds: 58501a6 (12 px stroke for EMP and airstrike, the 3 px in Step 2 was nearly invisible) and 3360f00 (sparks landed at twice the target's coordinates).
 
 ### Task 2: Live proof (controller)
-- [ ] **Step 1:** View the before and after captures. Run the full suite, then the desktop and iphone device flows.
+- [x] **Step 1:** View the before and after captures. Run the full suite, then the desktop and iphone device flows.

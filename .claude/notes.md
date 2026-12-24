@@ -17,6 +17,14 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **Effect:** 4.2 MB less before the menu. On a simulated 300 KB/s network the title comes in 18-20 s (6 runs); the live code took 33, 38 and 53 s, the longer two because of the fault below.
 - **Also fixes a fault live since #181:** the slow-load rescue judged a connection bad when one small file won a race on a new one. A network that is slow everywhere can lose that race too, and then fetched about 3 MB twice. It now needs the new connection to be twice as fast as everything the old one delivers over a second, or the old one to be under 30 KB/s.
 
+## Current Status (2026-12-24, #115 and #116 first HP bar, ability rings)
+
+**2026-12-24: #115 and #116 are done, PR open from `fix/115-116-first-bar-rings`.**
+- **#115:** an enemy's HP bar was drawn before its sprite existed, so it moved on the first hit. It is now drawn once, after the sprite.
+- **#116:** confirmed live: EMP and airstrike rings drew as filled discs. Both now go through `_expandingRing` (drawn at full size, scaled 0 to 1) with a 12 px stroke; at 3 px they could barely be seen.
+- **Also fixed, there since 2026-05-26:** the airstrike and EMP sparks landed at twice the target's coordinates. `explode(n, x, y)` is relative to the emitter, which was already at the target.
+- **Proof:** 4,586 tests; before and after captures on maps 0, 1 and 5. Desktop device flow: 2 of 5 early runs failed at two different steps under host load; 6 of 6 then passed on both this branch and its base, alternating.
+
 ## Earlier Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
 
 **2026-12-23: the user's phone sat at "Loading 100%" on the live site. Fixed by #178, merged to `main` and live (bundle bytes checked; with one decode blocked the live site reaches the menu). Waiting on the user to confirm on their phone. This branch ports it to `visual/integration`.**
@@ -925,8 +933,8 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 114. `[human]` **Five outside players**, watched on their first 20 minutes. Do it as soon as #99 is live; let it reorder this list. Extends #30.
 
 **F. Small visual bugs found on the way**
-- 115. `[auto]` **First HP bar is laid out from `def.radius`** and jumps to the sprite's size on the first hit (all enemies except the mender).
-- 116. `[auto]` **EMP and airstrike rings probably draw as discs**: their 3 px stroke is scaled with the ring. Read in code, not confirmed live.
+- ~~115. `[auto]` **First HP bar is laid out from `def.radius`** and jumps to the sprite's size on the first hit.~~ Done 2026-12-24, PR from `fix/115-116-first-bar-rings`.
+- ~~116. `[auto]` **EMP and airstrike rings draw as discs.**~~ Done 2026-12-24, PR from `fix/115-116-first-bar-rings`.
 
 **G. From the 2026-12-23 phone hang**
 - 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
