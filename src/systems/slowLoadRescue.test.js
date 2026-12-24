@@ -208,11 +208,11 @@ describe('rescueSlowLoad', () => {
   // others, even when the whole network is slow. Moving then downloads those twice.
   describe('when the copy wins but the old connection still delivers', () => {
     const COPY_MS = 100;
-    // The copy brings 2000 bytes in 100 ms: 20 per ms. Twice the old connection's speed
-    // when that delivers 10 per ms, which over the whole comparison is:
-    const HALF_AS_FAST = 10 * (COPY_MS + COMPARE_MS);
+    // The copy brings 8000 bytes in 100 ms: 80 per ms. Twice the old connection's speed
+    // when that delivers 40 per ms, which over the whole comparison is:
+    const HALF_AS_FAST = 40 * (COPY_MS + COMPARE_MS);
 
-    async function probeWins(deliver) {
+    async function probeWins(deliver, copyBytes = 8000) {
       const { fetch, calls } = fakeFetch();
       const [a, b] = [fakeFile('a'), fakeFile('b')];
       a.bytesLoaded = 5000; // before the probe: must not count
@@ -220,8 +220,8 @@ describe('rescueSlowLoad', () => {
       const loader = fakeLoader([a, b]);
       const stop = rescueSlowLoad(loader, { fetch });
       await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS + COPY_MS);
-      calls[0].ok({ size: 2000 }); await flush();
-      expect(b.got).toEqual({ size: 2000 });
+      calls[0].ok({ size: copyBytes }); await flush();
+      expect(b.got).toEqual({ size: copyBytes });
       deliver({ a, loader, stop }); // only after the copy landed: silent until then
       await compared();
       return calls.map(c => c.url);
@@ -233,6 +233,13 @@ describe('rescueSlowLoad', () => {
 
     it('moves the rest when the copy was clearly faster', async () => {
       expect(await probeWins(({ a }) => { a.bytesLoaded += HALF_AS_FAST - 1; })).toEqual(['assets/b.png', 'assets/a.png']);
+    });
+
+    // Setting up a connection over a slow link can make even a good copy look slow.
+    it('moves off a barely moving connection however slow the copy was', async () => {
+      const perMs = n => ({ a }) => { a.bytesLoaded += n * (COPY_MS + COMPARE_MS); };
+      expect(await probeWins(perMs(29), 1000)).toEqual(['assets/b.png', 'assets/a.png']);
+      expect(await probeWins(perMs(30), 1000)).toEqual(['assets/b.png']);
     });
 
     it('counts a file that finished meanwhile', async () => {

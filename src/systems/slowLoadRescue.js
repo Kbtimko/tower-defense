@@ -17,6 +17,10 @@ export const COMPARE_MS = 1000;
 // network that is slow everywhere it is no faster; a bad connection delivers next to nothing.
 const CLEARLY_FASTER = 2;
 
+// Bytes per ms (so KB/s) below which the old connection is bad whatever the copy did: a
+// small copy over a long link spends most of its time connecting, and looks slow too.
+const BARELY_MOVING = 30;
+
 // `omit` puts the request in the browser's cookie-less connection pool, which is what
 // makes it a different connection. `no-store` keeps the HTTP cache from holding it back
 // until the stuck request for the same URL finishes.
@@ -94,8 +98,8 @@ export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalTh
         comparing = setTimeout(() => {
           if (!loader.inflight) return;
           loader.inflight.each(f => { files.add(f); }); // started since
-          const old = received(files) - before;
-          if (old === 0 || copyRate > CLEARLY_FASTER * old / (Date.now() - mine.startedAt)) moveAll();
+          const oldRate = (received(files) - before) / (Date.now() - mine.startedAt);
+          if (oldRate < BARELY_MOVING || copyRate > CLEARLY_FASTER * oldRate) moveAll();
         }, COMPARE_MS);
       })
       .catch(() => {})

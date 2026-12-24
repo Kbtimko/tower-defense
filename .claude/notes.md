@@ -3,7 +3,13 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
+## Current Status (2026-12-23, #120 backdrops load per map)
+
+**2026-12-23: #120 has a PR open into `visual/integration`. It contains #179's commits; merge #179 first. Not on `main` yet.**
+- **Effect:** 4.2 MB less before the menu. On a simulated 300 KB/s network the title comes in 18-20 s (6 runs); the live code took 33, 38 and 53 s, the longer two because of the fault below.
+- **Also fixes a fault live since #181:** the slow-load rescue judged a connection bad when one small file won a race on a new one. A network that is slow everywhere can lose that race too, and then fetched about 3 MB twice. It now needs the new connection to be twice as fast as everything the old one delivers over a second, or the old one to be under 30 KB/s.
+
+## Earlier Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
 
 **2026-12-23: the user's phone sat at "Loading 100%" on the live site. Fixed by #178, merged to `main` and live (bundle bytes checked; with one decode blocked the live site reaches the menu). Waiting on the user to confirm on their phone. This branch ports it to `visual/integration`.**
 - **Cause:** Phaser's bar counts downloads, but BootScene's `create()` also waited for all 46 sounds to be decoded. One decode the browser never answers holds the boot forever. Reproduced on the live build by holding back one decode; the phone's own trace was not available, so its trigger is inferred.
@@ -911,7 +917,8 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
-- 120. `[auto]` **Download less before the menu.** The boot waits for about 9 MB of art, 4.2 MB of it the ten map backdrops. Load a backdrop when its map opens (pairs with #117). This is what helps a network that is slow everywhere.
+- ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR from `feat/120-map-backdrops`. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
+- 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.
