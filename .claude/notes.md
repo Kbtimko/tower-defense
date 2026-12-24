@@ -3,7 +3,15 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-24, Mender and faster loading live)
+## Current Status (2026-12-24, #107 CI on pull requests)
+
+**2026-12-24: #107 is done, PR #186 open into `visual/integration`.** `.github/workflows/ci.yml` runs lint, test and build on every PR (Node 24, read-only, no secrets, about 3 minutes).
+- **Proof on GitHub:** green run with the same 4,576 tests in 285 files as local. Breaking lint, a test and the build in turn failed the job at that step each time, and a newer push cancels the older run.
+- **Found:** `npm test` needs numpy, Pillow and scipy (`pythonSuite.test.js`), which nothing declared. They are now pinned in `scripts/art/requirements.txt`.
+- **Limits:** a PR cut from `main` gets no run until the workflow is released to `main`. A red run does not block merging unless the user makes `check` a required status.
+- **Next:** ready `[auto]`: #108, #109, #115, #116, #117, #118. Waiting on the user: which enemy is next for #101, plus the items below.
+
+## Earlier Status (2026-12-24, Mender and faster loading live)
 
 **2026-12-24: release #184 is live: the Mender (#101, PR #180) and backdrops per map (#120, PR #182). Bundle bytes match the tested build (4,576 tests); 3 of 3 loads of the live site reached the menu and opened maps.** Waiting on the user: check loading on a real phone, and playtest the Mender (maps 6, 9 and 10 may be too easy; map 7 has one). `npm run perf` was not run on the combined code.
 - **Effect:** 4.2 MB less before the menu. On a simulated 300 KB/s network the title comes in 18-20 s (6 runs); the live code took 33, 38 and 53 s, the longer two because of the fault below.
@@ -903,7 +911,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **C. Make it shippable**
 - 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
 - 99. `[human]` **Release `visual/integration` to `main`**: _Done 2026-12-23, #177 (live, bundle checked)._
-- 107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs. No API spend; public repo.
+- ~~107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs.~~ Done 2026-12-24, PR #186.
 - 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
 - 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
 - 110. `[review]` **Crash reporting and a play funnel** (level start / win / loss / quit). Needs the user's choice of service and a privacy line.
