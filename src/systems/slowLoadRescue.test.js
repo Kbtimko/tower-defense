@@ -1,6 +1,6 @@
 // Phaser's own set, so a method the rescue relies on cannot be faked into existence.
 import PhaserSet from 'phaser/src/structs/Set.js';
-import { rescueSlowLoad, PROBE_AFTER_MS, COPY_STALL_MS } from './slowLoadRescue.js';
+import { rescueSlowLoad, PROBE_AFTER_MS, COMPARE_MS, COPY_STALL_MS } from './slowLoadRescue.js';
 
 // Mirrors the parts of Phaser's LoaderPlugin/File the rescue touches.
 function fakeLoader(inflight = [], pending = []) {
@@ -36,7 +36,7 @@ function fakeFetch() {
   const fetch = vi.fn((url, opts) => new Promise((resolve, reject) => {
     calls.push({
       url, opts,
-      ok: () => resolve({ ok: true, blob: async () => `blob:${url}` }),
+      ok: (blob = `blob:${url}`) => resolve({ ok: true, blob: async () => blob }),
       status: () => resolve({ ok: false, blob: async () => 'login page' }),
       fail: () => reject(new Error('offline')),
     });
@@ -44,6 +44,7 @@ function fakeFetch() {
   return { fetch, calls };
 }
 const flush = () => vi.advanceTimersByTimeAsync(0);
+const compared = () => vi.advanceTimersByTimeAsync(COMPARE_MS);
 
 describe('rescueSlowLoad', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -80,7 +81,7 @@ describe('rescueSlowLoad', () => {
     await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS);
     const probed = calls[0].url === a.url ? a : b;
     const other = probed === a ? b : a;
-    calls[0].ok(); await flush();
+    calls[0].ok(); await compared();
     expect(probed.got).toBe(`blob:${probed.url}`);
     expect(probed.xhr.abort).toHaveBeenCalledTimes(1);
     expect(probed.resetXHR.mock.invocationCallOrder[0]).toBeLessThan(probed.xhr.abort.mock.invocationCallOrder[0]);
@@ -141,7 +142,7 @@ describe('rescueSlowLoad', () => {
     const cLoad = c.load;
     rescueSlowLoad(loader, { fetch });
     await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS);
-    calls[0].ok(); await flush();
+    calls[0].ok(); await compared();
     loader.list.delete(c); loader.inflight.set(c); c.load();
     calls[1].fail(); await flush();
     expect(cLoad).toHaveBeenCalledTimes(1);
@@ -154,7 +155,7 @@ describe('rescueSlowLoad', () => {
     const cLoad = c.load;
     rescueSlowLoad(loader, { fetch });
     await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS);
-    calls[0].ok(); await flush();
+    calls[0].ok(); await compared();
     loader.list.delete(c); loader.inflight.set(c); c.load();
     await vi.advanceTimersByTimeAsync(COPY_STALL_MS - 1);
     expect(cLoad).not.toHaveBeenCalled();
@@ -171,7 +172,7 @@ describe('rescueSlowLoad', () => {
     const cLoad = c.load;
     rescueSlowLoad(loader, { fetch });
     await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS);
-    calls[0].ok(); await flush();
+    calls[0].ok(); await compared();
     loader.list.delete(c); loader.inflight.set(c); c.load();
     calls[1].ok(); await flush();
     await vi.advanceTimersByTimeAsync(COPY_STALL_MS * 2);
@@ -201,6 +202,60 @@ describe('rescueSlowLoad', () => {
     await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS * 2);
     expect(a.got).toBeUndefined();
     expect(calls).toHaveLength(1);
+  });
+
+  // A lone file on a new connection beats one that shares the old connection with 31
+  // others, even when the whole network is slow. Moving then downloads those twice.
+  describe('when the copy wins but the old connection still delivers', () => {
+    const COPY_MS = 100;
+    // The copy brings 2000 bytes in 100 ms: 20 per ms. Twice the old connection's speed
+    // when that delivers 10 per ms, which over the whole comparison is:
+    const HALF_AS_FAST = 10 * (COPY_MS + COMPARE_MS);
+
+    async function probeWins(deliver) {
+      const { fetch, calls } = fakeFetch();
+      const [a, b] = [fakeFile('a'), fakeFile('b')];
+      a.bytesLoaded = 5000; // before the probe: must not count
+      b.bytesLoaded = -1;   // Phaser's value until the first progress event
+      const loader = fakeLoader([a, b]);
+      const stop = rescueSlowLoad(loader, { fetch });
+      await vi.advanceTimersByTimeAsync(PROBE_AFTER_MS + COPY_MS);
+      calls[0].ok({ size: 2000 }); await flush();
+      expect(b.got).toEqual({ size: 2000 });
+      deliver({ a, loader, stop }); // only after the copy landed: silent until then
+      await compared();
+      return calls.map(c => c.url);
+    }
+
+    it('keeps the rest on it, and looks again later', async () => {
+      expect(await probeWins(({ a }) => { a.bytesLoaded += HALF_AS_FAST; })).toEqual(['assets/b.png']);
+    });
+
+    it('moves the rest when the copy was clearly faster', async () => {
+      expect(await probeWins(({ a }) => { a.bytesLoaded += HALF_AS_FAST - 1; })).toEqual(['assets/b.png', 'assets/a.png']);
+    });
+
+    it('counts a file that finished meanwhile', async () => {
+      expect(await probeWins(({ a, loader }) => {
+        a.bytesLoaded += HALF_AS_FAST; land(loader, a);
+        loader.inflight.set(fakeFile('c'));
+      })).toEqual(['assets/b.png']);
+    });
+
+    it('counts a file that started meanwhile', async () => {
+      expect(await probeWins(({ loader }) => {
+        const c = fakeFile('c'); c.bytesLoaded = HALF_AS_FAST;
+        loader.inflight.set(c);
+      })).toEqual(['assets/b.png']);
+    });
+
+    it('does nothing if the game is destroyed meanwhile', async () => {
+      expect(await probeWins(({ loader }) => { loader.inflight = null; })).toEqual(['assets/b.png']);
+    });
+
+    it('does not move anything once the load is over', async () => {
+      expect(await probeWins(({ loader }) => loader.fire('complete'))).toEqual(['assets/b.png']);
+    });
   });
 
   // A scene that shuts down mid-load never fires 'complete', and its loader is reused.

@@ -9,6 +9,14 @@ export const PROBE_AFTER_MS = 4000;
 // How long a copy may take before it stops being the only hope for its file.
 export const COPY_STALL_MS = 15000;
 
+// How long the old connection is watched after a copy has beaten it. The copy itself takes
+// a tenth of a second, and a sound connection can be silent for that long.
+export const COMPARE_MS = 1000;
+
+// How many times faster than the whole old connection the copy must have been. On a
+// network that is slow everywhere it is no faster; a bad connection delivers next to nothing.
+const CLEARLY_FASTER = 2;
+
 // `omit` puts the request in the browser's cookie-less connection pool, which is what
 // makes it a different connection. `no-store` keeps the HTTP cache from holding it back
 // until the stuck request for the same URL finishes.
@@ -16,8 +24,9 @@ const NEW_CONNECTION = { credentials: 'omit', cache: 'no-store' };
 
 /**
  * Watches one Phaser loader until it completes. When the load runs long, one file is also
- * fetched over a new connection. Only if that copy arrives first does the rest move over,
- * so a network that is slow everywhere costs one extra file at a time, not double.
+ * fetched over a new connection. The rest moves over only if that copy arrives first AND
+ * the new connection is clearly faster, so a network that is slow everywhere costs one
+ * extra file at a time, not double.
  * Running downloads are raced, never dropped: whichever copy lands first is used.
  * Returns a function that ends the watch, for a scene that is left mid-load.
  */
@@ -25,19 +34,23 @@ export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalTh
   if (!fetch) return;
   let moved = false;
   let probe = null; // { file, abort, startedAt }
+  let comparing;
 
   const running = file => !!loader.inflight?.contains(file);
 
-  // Resolves true when this copy was the one used.
+  // bytesLoaded is -1 until a file's first progress event.
+  const received = files => [...files].reduce((sum, f) => sum + Math.max(0, f.bytesLoaded || 0), 0);
+
+  // Resolves to the bytes when this copy was the one used, else null.
   async function fetchCopy(file, signal) {
     const res = await fetch(file.src || file.url, { ...NEW_CONNECTION, signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const response = await res.blob();
-    if (!running(file)) return false;
+    if (!running(file)) return null;
     file.resetXHR(); // first, so the abort is not reported as a failed file
     file.xhrLoader?.abort();
     file.onBase64Load({ response }); // Phaser's entry point for bytes that did not come from its XHR
-    return true;
+    return response;
   }
 
   function moveAll() {
@@ -70,9 +83,21 @@ export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalTh
     const { entries } = loader.inflight;
     const file = entries[entries.length - 1];
     if (!file) { probe = null; return; }
+    const files = new Set(entries);
+    const before = received(files);
     const mine = probe = { file, abort: new AbortController(), startedAt: Date.now() };
     fetchCopy(file, mine.abort.signal)
-      .then(won => { if (won && !moved) moveAll(); })
+      .then(copy => {
+        if (!copy || moved) return;
+        const copyRate = copy.size / (Date.now() - mine.startedAt);
+        clearTimeout(comparing);
+        comparing = setTimeout(() => {
+          if (!loader.inflight) return;
+          loader.inflight.each(f => { files.add(f); }); // started since
+          const old = received(files) - before;
+          if (old === 0 || copyRate > CLEARLY_FASTER * old / (Date.now() - mine.startedAt)) moveAll();
+        }, COMPARE_MS);
+      })
       .catch(() => {})
       .finally(() => { if (probe === mine) probe = null; });
   }
@@ -80,6 +105,7 @@ export function rescueSlowLoad(loader, { fetch = globalThis.fetch?.bind(globalTh
   const timer = setInterval(check, PROBE_AFTER_MS);
   const stop = () => {
     clearInterval(timer);
+    clearTimeout(comparing);
     probe?.abort.abort();
   };
   loader.once('complete', stop);

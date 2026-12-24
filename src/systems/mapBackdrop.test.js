@@ -186,6 +186,20 @@ describe('loadBackdrop', () => {
     expect(stopRescue).toHaveBeenCalledTimes(1);
   });
 
+  // Phaser swaps the request for plain bytes when a rescue copy wins, and the load is
+  // not complete until they decode. A throw here would stop the game loop.
+  it('leaving while a rescue copy is still decoding does not throw', () => {
+    vi.stubGlobal('Image', class { removeAttribute() {} }); // never finishes
+    const scene = makeScene();
+    loadBackdrop(scene, map);
+    scene.load.start();
+    const [file] = scene.load.inflight.entries;
+    file.resetXHR();
+    file.onBase64Load({ response: new Blob(['x']) });
+    expect(() => scene.events.emit('shutdown')).not.toThrow();
+    expect(stopRescue).toHaveBeenCalledTimes(1);
+  });
+
   it('a finished load leaves nothing behind for the next shutdown', () => {
     const scene = makeScene();
     loadBackdrop(scene, map);

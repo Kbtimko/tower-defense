@@ -27,7 +27,7 @@ export function loadBackdrop(scene, map) {
   const drop = () => {
     stopRescue?.();
     file?.resetXHR();
-    file?.xhrLoader?.abort();
+    file?.xhrLoader?.abort?.(); // plain bytes, not a request, once a rescue copy has won
   };
   scene.events.once('shutdown', drop);
   load.once('complete', () => scene.events.off('shutdown', drop));
