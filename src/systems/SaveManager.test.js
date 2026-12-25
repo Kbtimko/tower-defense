@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { SaveManager } from './SaveManager.js';
 import { HEROES } from '../data/heroes.js';
+import { encodeProgress } from './saveCode.js';
 
 const STORAGE_KEY = 'lastlight_save';
 const LEGACY_KEY  = 'lastlight_progress';
@@ -632,5 +633,144 @@ describe('SaveManager — graphics setting (roadmap 6.1)', () => {
     new SaveManager().setSettings({ graphics: 'high' });
     expect(new SaveManager().getSettings().graphics).toBe('high');
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).settings.graphics).toBe('high');
+  });
+});
+
+describe('SaveManager — save codes and reset (#109)', () => {
+  const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY));
+  const targetSettings = () => ({
+    masterVol: 0.2, sfxVol: 0.3, musicVol: 0.4, muted: true, ambientMotion: false, graphics: 'low', autoSend: false,
+  });
+
+  const playedSave = () => {
+    const sm = new SaveManager();
+    sm.setStars(0, 3);
+    sm.setStars(1, 2);
+    sm.recordRun(0, { livesLost: 1, timeMs: 90000 });
+    sm.setPurchasedUpgrades(['rael_hp']);
+    sm.setStats({ kills: 12, gamesPlayed: 3, victories: 2, defeats: 1, bestWave: 8 });
+    sm.setSelectedHero('engineer');
+    sm.markBeatSeen('campaign_intro');
+    sm.setSettings({ masterVol: 0.9, graphics: 'high' });
+    return sm;
+  };
+  const progressOf = ({ settings, ...progress }) => progress;
+
+  const withFailingStorage = (run) => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    try { run(); } finally { spy.mockRestore(); }
+  };
+
+  it('a code from one save loads into a fresh one, which keeps its own settings', () => {
+    const code = playedSave().exportCode();
+    const source = stored();
+    localStorage.clear();
+
+    const target = new SaveManager();
+    target.setSettings(targetSettings());
+    const read = target.readCode(code);
+    expect(read).toEqual({ ok: true, stars: 5, mapsCleared: 2, progress: progressOf(source) });
+    expect(target.replaceProgress(read.progress)).toBe(true);
+
+    expect(progressOf(stored())).toEqual(progressOf(source));
+    expect(stored().settings).toEqual(targetSettings());
+  });
+
+  it('settings smuggled into the progress object are not imported', () => {
+    const sm = new SaveManager();
+    sm.setSettings(targetSettings());
+    const { progress } = sm.readCode(sm.exportCode());
+    sm.replaceProgress({ ...progress, settings: { muted: false }, extra: 1 });
+    expect(stored().settings).toEqual(targetSettings());
+    expect('extra' in stored()).toBe(false);
+  });
+
+  it('a code of an older version is stored as the current version', () => {
+    const sm = new SaveManager();
+    const { progress } = sm.readCode(sm.exportCode());
+    const read = sm.readCode(encodeProgress({ ...progress, version: 4 }));
+    sm.replaceProgress(read.progress);
+    expect(stored().version).toBe(5);
+  });
+
+  it('exportCode carries no settings and sees writes from another instance', () => {
+    const reader = new SaveManager();
+    new SaveManager().setStars(0, 2);
+    const code = reader.exportCode();
+    const json = JSON.parse(Buffer.from(code.slice(4), 'base64url').toString('utf8'));
+    expect(json.maps[0]).toBe(2);
+    expect('settings' in json).toBe(false);
+  });
+
+  it('a fresh save exports and reads back as zero stars', () => {
+    const sm = new SaveManager();
+    expect(sm.readCode(sm.exportCode())).toMatchObject({ ok: true, stars: 0, mapsCleared: 0 });
+  });
+
+  it('readCode writes nothing, for good, bad and newer codes', () => {
+    const code = playedSave().exportCode();
+    localStorage.clear();
+    const sm = new SaveManager();
+    const before = localStorage.getItem(STORAGE_KEY);
+    const spy = vi.spyOn(Storage.prototype, 'setItem');
+    expect(sm.readCode(code).ok).toBe(true);
+    expect(sm.readCode('LL1.nonsense')).toEqual({ ok: false, reason: 'invalid' });
+    expect(sm.readCode(encodeProgress({ version: 6 }))).toEqual({ ok: false, reason: 'newer' });
+    expect(spy).not.toHaveBeenCalled();
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(before);
+    spy.mockRestore();
+  });
+
+  it('resetProgress gives fresh progress and keeps settings', () => {
+    new SaveManager();
+    const fresh = progressOf(stored());
+    const sm = playedSave();
+    sm.setSettings(targetSettings());
+    expect(sm.resetProgress()).toBe(true);
+    expect(progressOf(stored())).toEqual(fresh);
+    expect(stored().settings).toEqual(targetSettings());
+  });
+
+  it('a stale second instance sees the replaced save', () => {
+    const writer = playedSave();
+    const reader = new SaveManager();
+    writer.resetProgress();
+    expect(reader.getStars(0)).toBe(0);
+    expect(reader.getPurchasedUpgrades()).toEqual([]);
+    expect(reader.getSelectedHero()).toBe('rael');
+  });
+
+  it('replaceProgress on a stale instance keeps settings another instance changed', () => {
+    const stale = new SaveManager();
+    new SaveManager().setSettings({ muted: true });
+    stale.resetProgress();
+    expect(stored().settings.muted).toBe(true);
+  });
+
+  it.each([
+    ['resetProgress', (sm) => sm.resetProgress()],
+    ['replaceProgress', (sm) => {
+      const { progress } = sm.readCode(sm.exportCode());
+      return sm.replaceProgress({ ...progress, maps: new Array(10).fill(1) });
+    }],
+  ])('%s returns false when storage refuses, and the old save stays', (_name, write) => {
+    const sm = playedSave();
+    const before = localStorage.getItem(STORAGE_KEY);
+    withFailingStorage(() => expect(write(sm)).toBe(false));
+    expect(sm._data).toEqual(JSON.parse(before));
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(before);
+    expect(sm.getStars(0)).toBe(3);
+  });
+
+  it('returns false instead of throwing when storage cannot even be re-read', () => {
+    const sm = playedSave();
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    withFailingStorage(() => expect(sm.resetProgress()).toBe(false));
+    read.mockRestore();
+    expect(sm.getStars(0)).toBe(3);
   });
 });

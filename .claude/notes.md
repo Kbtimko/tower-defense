@@ -18,6 +18,15 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **Limits:** a PR cut from `main` gets no run until the workflow is released to `main`. A red run does not block merging unless the user makes `check` a required status.
 - **Next:** ready `[auto]`: #108, #109, #115, #116, #117, #118. Waiting on the user: which enemy is next for #101, plus the items below.
 
+## Current Status (2026-12-24, #109 save tools)
+
+**2026-12-24: #109 is done, PR open from `feat/109-save-tools`: copy, load and reset progress from Settings.** (The backlog line is not struck yet, so this PR does not conflict with #187 on the line above it; strike it in the next PR.)
+- **Save code:** `LL1.` plus base64url of the progress (`src/systems/saveCode.js`). Every field is checked on the way in. Settings never travel and are never reset.
+- **Panel:** `src/ui/SaveTools.js`. Replace and Erase need a second press at least 500 ms after the first. The map button that opens the panel now says "Settings" (it said "Audio").
+- **Proof:** 4,691 tests; a save moved between two clean browser profiles, desktop and phone, 28/28; device flow desktop 17/17, iphone 18/18.
+- **Not checked:** clipboard and text selection in iOS Safari, and the itch iframe. If the clipboard is refused, the code stays on screen to copy by hand.
+- **Known limit:** a hand-corrupted save (a fractional star) exports a code that will not load.
+
 ## Earlier Status (2026-12-24, Mender and faster loading live)
 
 **2026-12-24: release #184 is live: the Mender (#101, PR #180) and backdrops per map (#120, PR #182). Bundle bytes match the tested build (4,576 tests); 3 of 3 loads of the live site reached the menu and opened maps.** Waiting on the user: check loading on a real phone, and playtest the Mender (maps 6, 9 and 10 may be too easy; map 7 has one). `npm run perf` was not run on the combined code.

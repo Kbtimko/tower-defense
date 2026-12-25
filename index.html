@@ -1046,6 +1046,16 @@
     /* Paint comes from the kit's .ui-btn; geometry here keeps it a 44 px touch target. */
     #graphics-quality { min-height:44px; padding:0 10px; font:inherit; border-radius:4px; }
     .settings-hint { margin-top:2px; font-size:11px; color:#8ab; }
+    .save-tools { margin-top:14px; padding-top:10px; border-top:1px solid var(--ui-panel-edge); }
+    .save-heading { margin-bottom:6px; font-size:12px; color:#8ab; }
+    .save-buttons { display:flex; flex-wrap:wrap; gap:8px; }
+    .save-buttons button { flex:1 1 auto; min-height:32px; padding:0 8px; font-size:12px; border-radius:4px; }
+    #save-code { display:block; width:100%; margin-top:8px; padding:6px 8px; resize:none;
+      font-size:12px; word-break:break-all; color:var(--ui-text); background:#0a1018;
+      border:1px solid var(--ui-panel-edge); border-radius:4px; }
+    #save-code[hidden] { display:none; }
+    /* One line is held open so a message doesn't shift the buttons under a second tap. */
+    #save-status { min-height:1.35em; margin-top:6px; line-height:1.35; font-size:12px; color:#cfd8e8; }
 
     /* Wave preview popover. Inside the HUD layer, so in game px: it opens LEFT
        of Send Wave, over the map; WavePreviewPopover sets its top (centred on
@@ -1211,17 +1221,21 @@
         background: #4fc3f7; border: 2px solid #0a1018; }
       .settings-mute label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
       .settings-mute input[type=checkbox] { width: 24px; height: 24px; flex: 0 0 24px; }
+      .save-buttons button { min-height: 44px; min-width: 44px; }
       #settings-overlay-inner { max-height: 100%; overflow-y: auto; }
     }
     /* A landscape phone is too short for 44-px rows stacked in one column (the settings card
        would pass 340 px): sliders left, toggles right. */
     @media (pointer: coarse) and (max-height: 500px) {
       #settings-overlay { padding: 8px; }
-      #settings-overlay-inner { max-width: 680px; padding: 10px 16px; display: grid;
+      #settings-overlay-inner { max-width: 680px; padding: 6px 16px; display: grid;
         grid-template-columns: 1fr 1fr; column-gap: 24px; grid-auto-flow: row dense; }
       #settings-overlay-header { grid-column: 1 / -1; margin-bottom: 4px; }
       .settings-row { grid-column: 1; margin: 2px 0; }
       .settings-mute { grid-column: 2; margin-top: 0; }
+      /* Trimmed so the three buttons show without scrolling at 750x340. */
+      .save-tools { grid-column: 1 / -1; margin-top: 2px; padding-top: 2px; }
+      .save-heading { margin-bottom: 2px; }
     }
   </style>
 </head>
@@ -1397,7 +1411,7 @@
           <div id="total-stars">★ 0 / 30</div>
           <button id="open-upgrades" class="ui-btn" aria-label="Upgrades"><span class="mb-ico" aria-hidden="true">⚙</span><span class="mb-label">Upgrades</span></button>
           <button id="open-heroes" class="ui-btn" aria-label="Heroes"><span class="mb-ico" aria-hidden="true">🦸</span><span class="mb-label">Heroes</span></button>
-          <button id="open-settings" class="ui-btn" aria-label="Audio"><span class="mb-ico" aria-hidden="true">♪</span><span class="mb-label">Audio</span></button>
+          <button id="open-settings" class="ui-btn" aria-label="Settings"><span class="mb-ico" aria-hidden="true">🔧</span><span class="mb-label">Settings</span></button>
           <button id="open-story-log" class="ui-btn" aria-label="Story"><span class="mb-ico" aria-hidden="true">📖</span><span class="mb-label">Story</span></button>
           <button id="open-codex-ms" class="ui-btn" aria-label="Codex"><span class="mb-ico" aria-hidden="true">📚</span><span class="mb-label">Codex</span></button>
           <button id="fullscreen-btn" class="ui-btn" aria-label="Fullscreen"><span class="mb-ico" aria-hidden="true">⛶</span><span class="mb-label">Fullscreen</span></button>
@@ -1482,6 +1496,17 @@
         </div>
         <div class="settings-mute">
           <label><input id="auto-send" type="checkbox" /> Auto-send waves</label>
+        </div>
+        <div id="save-tools" class="save-tools">
+          <div class="save-heading">Progress</div>
+          <div class="save-buttons">
+            <button id="save-copy" class="ui-btn" type="button">Copy save code</button>
+            <button id="save-load" class="ui-btn" type="button">Load save code</button>
+            <button id="save-reset" class="ui-btn" type="button">Reset progress</button>
+          </div>
+          <textarea id="save-code" aria-label="Save code" rows="3" spellcheck="false"
+                    autocomplete="off" autocorrect="off" autocapitalize="off" hidden></textarea>
+          <div id="save-status" role="status"></div>
         </div>
       </div>
     </div>
