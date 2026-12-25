@@ -43,6 +43,17 @@ function makeScene(registry = {}) {
   };
 }
 
+// What the player sees at full size: the tween scales a Graphics' stroke along with its radius.
+function ringOnScreen(scene) {
+  const [width, color] = scene._graphic.lineStyle.mock.calls[0];
+  const drawn = scene._graphic.strokeCircle.mock.calls[0][2];
+  const tween = scene.tweens.add.mock.calls[0][0];
+  return {
+    color, duration: tween.duration, from: tween.scale.from, to: tween.scale.to,
+    radius: drawn * tween.scale.to, stroke: width * tween.scale.to,
+  };
+}
+
 describe('ParticleSpawner particleScale', () => {
   // A def that scales to a different count (7 -> 4) so the assertion is not vacuous.
   function withMuzzle7(run) {
@@ -73,7 +84,7 @@ describe('ParticleSpawner particleScale', () => {
     expect(scene._emitter.explode).toHaveBeenCalledWith(Math.ceil(IMPACT_FX.spark.quantity * 0.5), 3, 4);
     scene._emitter.explode.mockClear();
     sp.spawnHeroAbilityVFX('airstrike', 50, 50, 60);
-    expect(scene._emitter.explode).toHaveBeenCalledWith(15, 50, 50);
+    expect(scene._emitter.explode).toHaveBeenCalledWith(15);
   });
 
   it('trail and status emits scale: n=3 -> 2, and never below one particle', () => {
@@ -241,26 +252,33 @@ describe('ParticleSpawner', () => {
     expect(scene.add.particles).toHaveBeenCalledTimes(3);
   });
 
-  it('airstrike VFX also spawns an expanding 60px orange ring', () => {
+  it('airstrike VFX also spawns an open orange ring growing to 60px', () => {
     const scene = makeScene();
     const sp = new ParticleSpawner(scene);
     sp.spawnHeroAbilityVFX('airstrike', 50, 50, 60);
     expect(scene.add.graphics).toHaveBeenCalledTimes(1);
-    expect(scene._graphic.lineStyle).toHaveBeenCalledWith(3, 0xff6633, 1);
-    const tween = scene.tweens.add.mock.calls[0][0];
-    expect(tween.scale).toEqual({ from: 0, to: 60 });
-    expect(tween.duration).toBe(400);
+    const ring = ringOnScreen(scene);
+    expect(ring).toEqual({ color: 0xff6633, duration: 400, from: 0, to: 1, radius: 60, stroke: 12 });
+    expect(ring.stroke).toBeLessThan(ring.radius / 4); // open, not a disc
   });
 
-  it('emp VFX also spawns an expanding blue ring sized to the passed radius', () => {
+  it('emp VFX also spawns an open blue ring growing to the passed radius', () => {
     const scene = makeScene();
     const sp = new ParticleSpawner(scene);
     sp.spawnHeroAbilityVFX('emp', 30, 30, 100);
     expect(scene.add.graphics).toHaveBeenCalledTimes(1);
-    expect(scene._graphic.lineStyle).toHaveBeenCalledWith(3, 0x66ccff, 1);
-    const tween = scene.tweens.add.mock.calls[0][0];
-    expect(tween.scale).toEqual({ from: 0, to: 100 });
-    expect(tween.duration).toBe(600);
+    const ring = ringOnScreen(scene);
+    expect(ring).toEqual({ color: 0x66ccff, duration: 600, from: 0, to: 1, radius: 100, stroke: 12 });
+    expect(ring.stroke).toBeLessThan(ring.radius / 4); // open, not a disc
+  });
+
+  // Phaser adds explode's position to the emitter's own, so the two together are where the burst lands.
+  it.each(['airstrike', 'emp'])('%s burst lands on its target', (ability) => {
+    const scene = makeScene();
+    new ParticleSpawner(scene).spawnHeroAbilityVFX(ability, 300, 180, 100);
+    const emitter = scene._created[0];
+    const [, dx = 0, dy = 0] = scene._emitter.explode.mock.calls[0];
+    expect({ x: emitter.x + dx, y: emitter.y + dy }).toEqual({ x: 300, y: 180 });
   });
 
   it('overcharge VFX does NOT spawn a ring graphic', () => {
@@ -352,16 +370,9 @@ describe('spawnHealRing (#101)', () => {
     expect(color).toBe(HEAL_RING.color);
     expect(drawn * tween.scale.to).toBe(90);
     // Scaling a Graphics scales its stroke too: a ring, not a disc, at full size.
-    expect(width * tween.scale.to).toBeLessThanOrEqual(4);
+    expect(width * tween.scale.to).toBe(3);
     tween.onComplete();
     expect(scene._graphic.destroy).toHaveBeenCalled();
   });
 
-  it('leaves the EMP ring as it was', () => {
-    const scene = makeScene();
-    new ParticleSpawner(scene).spawnEMPRing(1, 2, 120);
-    expect(scene._graphic.lineStyle).toHaveBeenCalledWith(3, 0x66ccff, 1);
-    expect(scene._graphic.strokeCircle).toHaveBeenCalledWith(0, 0, 1);
-    expect(scene.tweens.add.mock.calls[0][0]).toMatchObject({ scale: { from: 0, to: 120 }, duration: 600 });
-  });
 });

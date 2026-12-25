@@ -61,15 +61,14 @@ export class Enemy extends Phaser.GameObjects.Container {
     this.setDepth(unitDepth(this.y));
     this._redrawBody();
     this._redrawStatusOverlay();
-    this._redrawHpBar();
 
     this._sprite = new EntitySprite(this, scene, {
       category: 'enemy', type: def.type, initialState: 'move', flying: !!def.flying,
     });
     if (this._sprite.active) this._body.setVisible(false);
-    // The first bar was laid out before the art existed; the badge must not
-    // start inside the sprite and jump up on the first hit.
-    if (this._badge) this._redrawHpBar();
+    // After the sprite, so the bar (and a healer's badge) is laid out from the
+    // art and does not jump on the first hit.
+    this._redrawHpBar();
   }
 
   // A death animation only exists once death art is registered; otherwise the
