@@ -28,6 +28,7 @@ and the Vite polyfill come from `src/data/vendoredNotices.js`. `npm run package:
 | ChatGPT Plus image generation (recorded as DALL-E 3 in commit a5ad396) | Map backgrounds in `public/assets/backgrounds` | Output only (WebP) | OpenAI terms: user owns the Output | Re-check terms at release | [OpenAI terms](https://openai.com/policies/terms-of-use/) |
 | Kenney packs, freesound.org, opengameart.org | SFX and music in `public/audio` | Yes | CC0 | None; recorded for traceability | [Kenney](https://kenney.nl), [freesound.org](https://freesound.org), [opengameart.org](https://opengameart.org), `public/audio/ATTRIBUTIONS.md` |
 | Project-made | `public/particles/spark.png`, code-drawn roads, FX textures, vignette, world-map backdrop | Yes | Ours | None | n/a |
+| Project-made page identity | Tab and home-screen icons (`public/icons`); share image `public/share.jpg`, a game screenshot (`docs/readme/hero.jpg`) with the title set in Orbitron | Yes | Ours; the screenshot shows the art listed above, and Orbitron is OFL-1.1 | None | `scripts/page-identity.mjs` |
 
 ## Code
 
@@ -158,6 +159,7 @@ Every folder served from `public/`:
 - `public/assets/portraits`: FLUX.1 [schnell] portraits
 - `public/assets/sprites`: FLUX.1 [schnell] sprites, cut out with rembg
 - `public/audio`: CC0 SFX and music, see `public/audio/ATTRIBUTIONS.md`
+- `public/icons`: project-made
 - `public/particles`: project-made
 
 ## Build and dev tools (not shipped)
