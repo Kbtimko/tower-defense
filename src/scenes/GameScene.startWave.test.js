@@ -170,3 +170,25 @@ describe('GameScene._startWave', () => {
     expect(order).toEqual(['startWave', 'hud']);
   });
 });
+
+describe('GameScene._spawnEnemy boss music', () => {
+  function spawnTitans(mapId, count) {
+    const playMusic = vi.fn();
+    const scene = Object.create(GameScene.prototype);
+    Object.assign(scene, {
+      mapId, enemies: [], _enemiesOnPath: 1, _bossMusicTriggered: false,
+      pathMgr: { path: [{ x: 0, y: 0 }] },
+      game: { registry: { get: () => ({ playMusic }) } },
+    });
+    for (let i = 0; i < count; i++) scene._spawnEnemy({ def: { type: 'titan' }, scaleFactor: 1 });
+    return playMusic.mock.calls;
+  }
+
+  it.each([[4, 'boss-mid'], [9, 'boss-final']])('map %i switches to %s on the first titan only', (mapId, track) => {
+    expect(spawnTitans(mapId, 2)).toEqual([[track]]);
+  });
+
+  it('a map without a boss track keeps its music', () => {
+    expect(spawnTitans(5, 1)).toEqual([]);
+  });
+});

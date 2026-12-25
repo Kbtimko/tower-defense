@@ -20,15 +20,19 @@ function setupDom() {
 // A Phaser-like sound stub: tracks play/stop so a restart is visible.
 function makeAudioGame() {
   const created = [];
+  const sounds = [];
   return {
     created,
-    cache: { audio: { has: () => true } },
+    cache: { audio: { has: () => true, remove() {} } },
     sound: {
+      sounds,
+      remove(snd) { snd.stop(); sounds.splice(sounds.indexOf(snd), 1); },
       add: (key) => {
         const snd = { key, isPlaying: false, plays: 0, stops: 0,
           play() { this.isPlaying = true; this.plays++; }, stop() { this.isPlaying = false; this.stops++; },
           setVolume() {} };
         created.push(snd);
+        sounds.push(snd);
         return snd;
       },
     },

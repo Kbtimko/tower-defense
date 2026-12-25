@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 
-// Loads every sound behind the menu, through its own loader. The menu must never
-// wait for audio: Phaser finishes a load only when each sound has been DECODED,
-// and a phone browser that never answers one decode left the boot screen at
+// Loads sound through its own loader: the effects and menu track behind the menu,
+// then each map's music when AudioManager asks. The menu must never wait for
+// audio: Phaser finishes a load only when each sound has been DECODED, and a
+// phone browser that never answers one decode left the boot screen at
 // "Loading 100%" for good. Here a stuck sound costs only itself.
 export default class AudioScene extends Phaser.Scene {
   constructor() { super('AudioScene'); }
