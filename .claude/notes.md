@@ -59,6 +59,15 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **To playtest:** the simulator barely registers menders on maps 6, 9 and 10, and map 7 has only one; it only ever plays First targeting.
 - **Waiting on the user:** #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
 
+## Current Status (2026-12-24, #118 WebKit in the device flow)
+
+**2026-12-24: #118 is done, PR open from `feat/118-webkit-checks`.** `npm run matrix` and `npm run package:itch` run iphone, ipad and the phone presets in WebKit, Safari's engine; pixel and the desktops stay in Chromium. It needs `npx playwright install webkit`.
+- **Install note:** Playwright's installer deletes browser builds it thinks no project uses. `PLAYWRIGHT_SKIP_BROWSER_GC=1` stops that.
+- **Fullscreen button:** must be shown where the browser has fullscreen and hidden where it does not. Breaking the game's own check fails both iphone and desktop.
+- **Proof:** 4,601 tests; iphone and ipad passed all three full matrix runs in WebKit; `--screens` on iphone and the itch package check pass.
+- **Not covered:** `--screens` stays on Chromium (held presses use its debugging protocol). Playwright's WebKit is a macOS build, so iOS audio, memory limits and browser bars still need the simulator or a phone; it would not have caught #178.
+- **Found, not fixed:** #123: the Mac sleeping mid-run fails device checks, in either engine. It explains the flow failures put down to host load earlier today.
+
 ## Earlier Status (2026-12-13, #96)
 
 **2026-12-13 (latest): #173 (#87) merged. Backlog #96, extending the `no-undef` lint to `src/`, has a PR open into `visual/integration` (`chore/96-lint-src`). There are no new dependencies; checkouts already on #87 need no `npm install`.**
@@ -958,7 +967,9 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **G. From the 2026-12-23 phone hang**
 - ~~117. `[auto]` **Load music per map.**~~ Done 2026-12-24, PR from `feat/117-music-per-map`.
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
+  - Done 2026-12-24 for the device flow, PR from `feat/118-webkit-checks`.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
+- 123. `[auto]` **Device checks fail when the Mac sleeps mid-run.** On 2026-12-24 (battery, lid closed) all 15 failed flows had been interrupted by a sleep in `pmset -g log`; the page clock stops while the harness timeout runs on. `caffeinate -i` did not prevent it. Have the harness notice a sleep (wall clock against page clock) and rerun that device, or say so in the failure. Until then keep the lid open and the charger in, and check the power log before blaming load or the code.
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - 122. `[auto]` **Mute and volume changes are lost while music fades.** `_fadeTo` in `AudioManager.js` works out its target volume when the fade starts, so its next tick overwrites the change; muting in the first 1.5 s of a wave can leave the combat track playing. The test "volume and mute reach every playing track" misses it because it checks before a fade tick.

@@ -331,7 +331,9 @@ them to 3.
   shoots maps, waves and screens on any device profile in
   [`captureDevices.mjs`](scripts/captureDevices.mjs). The gallery above came from it.
 - **Device matrix:** `npm run matrix` plays the game flow with real input on desktop, phone
-  and tablet profiles.
+  and tablet profiles. The iPhone, iPad and phone presets run in WebKit, Safari's engine;
+  Pixel and the desktops run in Chromium. Playwright's WebKit does not reproduce iOS audio,
+  memory limits or browser bars.
 - **Perf gate:** `npm run perf` ([`perf.mjs`](scripts/perf.mjs)) plays the busiest wave of
   each map on the real GPU and fails below the budget in
   [`perfBudget.js`](src/data/perfBudget.js): desktop 1440×900 at 2x needs ≥ 57 fps and
@@ -404,7 +406,8 @@ npm test
 | `npm run optimize-assets` | Derive the shipped WebP backdrops from their sources |
 | `npm run art` / `art:review` / `art:apply` | The art pipeline above (needs Draw Things) |
 
-The browser scripts need Playwright's Chromium (`npx playwright install chromium`).
+The browser scripts need Playwright's Chromium (`npx playwright install chromium`). The
+device matrix and the packaging check also need its WebKit (`npx playwright install webkit`).
 
 **Licences.** Asset provenance is in [`docs/licenses.md`](docs/licenses.md) (see
 [the art pipeline](#the-art-pipeline)). Every build also emits a
