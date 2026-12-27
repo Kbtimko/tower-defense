@@ -46,7 +46,7 @@ export class TowerTierLook {
   setTier(level, branch) {
     this._ground = this.ground();
     this._setCore(level >= TIER_CORE.fromTier && !this.sprite.active);
-    this._setEmbers(level >= TIER_EMBERS.fromTier ? TIER_EMBERS.count : 0);
+    this._setEmbers(level >= TIER_EMBERS.fromTier && !this.sprite.ownTierSize ? TIER_EMBERS.count : 0);
     this._drawPips(PIPS_BY_VARIANT[tierVariant(level, branch)]);
   }
 

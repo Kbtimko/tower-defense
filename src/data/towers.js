@@ -5,6 +5,8 @@ export const PROJECTILE_HIT_RADIUS = 10;
 // Seconds a tower-applied slow lasts; Projectile defaults to it so ice and
 // frost-mage slows expire on the same clock.
 export const TOWER_SLOW_DURATION = 2;
+// Radians per second a turning turret follows its target between shots.
+export const TOWER_TURN_RATE = 7;
 
 // Share of total gold spent on a tower that selling returns.
 export const SELL_REFUND_RATIO = 0.6;

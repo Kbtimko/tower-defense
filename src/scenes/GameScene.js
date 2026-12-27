@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TOWER_DEFS, PROJECTILE_HIT_RADIUS, TOWER_SLOW_DURATION, sellRefund } from '../data/towers.js';
+import { TOWER_DEFS, PROJECTILE_HIT_RADIUS, TOWER_SLOW_DURATION, TOWER_TURN_RATE, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
 import { backdropKey, loadBackdrop, preloadBackdrop } from '../systems/mapBackdrop.js';
@@ -63,8 +63,8 @@ import { SentryTurret } from '../entities/SentryTurret.js';
 import { renderPath } from '../systems/PathRenderer.js';
 import { bakeRoad, evictOtherRoads } from '../systems/RoadRenderer.js';
 import { PathEndpoints } from '../systems/PathEndpoints.js';
-import { ROAD_DEPTH, GROUND_FX_DEPTH, ROAD_STYLES, roadRendererFor } from '../data/roads.js';
-import { renderPlatforms } from '../systems/PlatformRenderer.js';
+import { ROAD_DEPTH, GROUND_FX_DEPTH, ROAD_STYLES, roadRendererFor, PAINTED_PAD } from '../data/roads.js';
+import { renderPlatforms, renderPadMarkers } from '../systems/PlatformRenderer.js';
 import { AmbientBackgroundLayer } from '../systems/AmbientBackgroundLayer.js';
 import { computeBlockerPlacements } from '../systems/BlockerPlacement.js';
 import { BLOCKER_TYPES } from '../data/blockerTypes.js';
@@ -1001,6 +1001,7 @@ export default class GameScene extends Phaser.Scene {
       const blocker = this._checkSoldierBlock(enemy);
       if (blocker) {
         blocker.takeDamage(ENEMY_MELEE_DAMAGE * dt);
+        enemy.strike?.(blocker);
         if (blocker.attackTimer <= 0) {
           this._dealDamage(enemy, blocker.damage, false, { source: soldierSource(blocker) });
           blocker.attackTimer = 1 / blocker.attackRate;
@@ -1025,8 +1026,10 @@ export default class GameScene extends Phaser.Scene {
       if (!heroHolding && !enemy.dead && heroBlocksEnemy(this.hero, enemy)) {
         heroHolding = true;
         this.hero.takeDamage(ENEMY_MELEE_DAMAGE * dt);
+        enemy.strike?.(this.hero);
         continue;
       }
+      enemy._sprite?.endAttack?.();
       let rem = enemy.currentSpeed * dt;
       while (rem > 0 && enemy.waypointIndex < path.length - 1) {
         const tgt = path[enemy.waypointIndex + 1];
@@ -1045,6 +1048,7 @@ export default class GameScene extends Phaser.Scene {
       // Deadzoned: tight bends backtrack far enough in x to read as a real
       // leftward delta and would mirror the sprite mid-stride (see facing.js).
       enemy._sprite?.setFacing(facingDirX(path[aheadIdx].x - enemy.x));
+      enemy._sprite?.setHeading?.(path[aheadIdx].x - enemy.x, path[aheadIdx].y - enemy.y);
       // A tower-killed corpse finishing the path the same frame is a kill, not a
       // leak: it keeps its death FX and costs no life (the simulator sweeps its
       // dead before moving, so it never charged one either).
@@ -1414,13 +1418,19 @@ export default class GameScene extends Phaser.Scene {
       tower.updatePop(dt);
       if (!tower.fireRate) continue;
       tower.cooldown = Math.max(0, tower.cooldown - dt);
-      if (tower.cooldown > 0) continue;
+      // Art with real headings follows its target while it reloads.
+      const turns = tower._sprite?.turns;
+      if (tower.cooldown > 0 && !turns) continue;
       const inRange = [];
       for (const enemy of this.enemies) {
         if (Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range) inRange.push(enemy);
       }
       const best = pickTarget(tower.targetMode, tower, inRange);
+      if (best && turns) tower._sprite.turnToward(best.x - tower.x, best.y - tower.y, TOWER_TURN_RATE, dt);
+      if (tower.cooldown > 0) continue;
       if (best) {
+        // Fully round before the shot, so it leaves the barrel.
+        if (turns) tower._sprite.setHeading(best.x - tower.x, best.y - tower.y);
         const am = this.game.registry.get('audio');
         if (am) am.playSfx(towerFireSfxKey(tower.type, tower.branch, SFX_KEYS));
         // Shots leave the drawn art, which a tier scale lifts off the pad (S6).
@@ -2344,7 +2354,8 @@ export default class GameScene extends Phaser.Scene {
     }
 
     // Platforms
-    renderPlatforms(g, this.pathMgr.buildZones, map.id);
+    if (roadRendererFor(map) === 'painted') renderPadMarkers(g, this.pathMgr.buildZones);
+    else renderPlatforms(g, this.pathMgr.buildZones, map.id);
 
     // Path on top so it sits above platforms/blockers per spec §4.
     // The procedural road is a baked texture at ROAD_DEPTH, not part of this layer.
@@ -2358,6 +2369,7 @@ export default class GameScene extends Phaser.Scene {
   // the static IN/OUT labels. The texture is keyed per map and survives shutdown,
   // so a replay reuses it (bakeRoad short-circuits) instead of repainting.
   _setupRoad(map) {
+    if (roadRendererFor(map) === 'painted') return;
     const p = this.pathMgr.path;
     if (roadRendererFor(map) === 'legacy') {
       addText(this, p[0].x, p[0].y, 'IN',  { fontSize: '10px', color: '#fff', fontFamily: FONTS.body, fontStyle: 'bold' }).setOrigin(0.5).setDepth(1);
@@ -2399,10 +2411,24 @@ export default class GameScene extends Phaser.Scene {
     // The path itself is drawn in _renderStaticLayers. Only legacy-road maps get the
     // per-frame IN/OUT dots; procedural maps have a portal/beacon (depth 9) that these
     // depth-30 dots would bury.
-    if (this._endpoints) return;
+    if (this._endpoints || roadRendererFor(MAPS[this.mapId] ?? {}) === 'painted') return;
     const p = this.pathMgr.path;
     this.gfx.fillStyle(0x27ae60, 1); this.gfx.fillCircle(p[0].x, p[0].y, 13);
     this.gfx.fillStyle(0xc0392b, 1); this.gfx.fillCircle(p[p.length-1].x, p[p.length-1].y, 13);
+  }
+
+  // Painted pads already read as pads, so the cue is a light on the deck, flattened to
+  // lie on it: a slow glow when idle, a rim when a tower is being placed.
+  _drawPaintedPadCue(zone, slot, canAfford, reducedMotion) {
+    const { rim, deck } = PAINTED_PAD;
+    if (this.selectedType) {
+      this.gfx.lineStyle(2.5, canAfford ? 0xffd700 : 0x884444, 1);
+      this.gfx.strokeEllipse(zone.cx, zone.cy + rim.dy, rim.width, rim.height);
+      return;
+    }
+    const a = reducedMotion ? PAD_GLOW.staticAlpha : padGlowAlpha(this._fxTime, slot * PAD_GLOW.slotPhase, PAD_GLOW);
+    this._padGlow.fillStyle(PAD_GLOW.color, a * deck.alpha);
+    this._padGlow.fillEllipse(zone.cx, zone.cy + deck.dy, deck.width, deck.height);
   }
 
   _drawZones() {
@@ -2411,9 +2437,11 @@ export default class GameScene extends Phaser.Scene {
     const glow = this._padGlow;
     glow.clear();
     const reducedMotion = this.game.registry.get('ambientMotion') === false;
+    const painted = roadRendererFor(MAPS[this.mapId] ?? {}) === 'painted';
     for (let slot = 0; slot < zones.length; slot++) {
       const zone = zones[slot];
       if (zone.occupied) continue;
+      if (painted) { this._drawPaintedPadCue(zone, slot, canAfford, reducedMotion); continue; }
       const color = this.selectedType ? (canAfford ? 0xffd700 : 0x884444) : 0x444444;
       const alpha = this.selectedType ? 1 : 0.3;
       this.gfx.lineStyle(this.selectedType ? 2 : 1, color, alpha);

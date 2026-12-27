@@ -81,6 +81,8 @@ export class Tower extends Phaser.GameObjects.Container {
   // The drawn centre (S6): muzzle flash and projectiles leave the art, while
   // targeting still measures from x/y.
   muzzlePoint() {
+    const tip = this._sprite.muzzleOffset?.();
+    if (tip) return { x: this.x + tip.x, y: this.y + tip.y };
     return { x: this.x, y: this.y + this._sprite.pivotOffsetY() };
   }
 

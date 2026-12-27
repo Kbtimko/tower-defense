@@ -58,6 +58,17 @@ export function renderPlatforms(gfx, slots, mapId) {
   }
 }
 
+// Pads that are part of the backdrop only need the build mark, lying on the pad
+// (flattened like the camera sees it); a built pad needs nothing.
+export function renderPadMarkers(gfx, slots) {
+  gfx.lineStyle(3.5, 0xffc861, 0.95);
+  for (const { cx, cy, occupied } of slots ?? []) {
+    if (occupied) continue;
+    gfx.lineBetween(cx - 7, cy - 3, cx + 7, cy - 3);
+    gfx.lineBetween(cx, cy - 8.4, cx, cy + 2.4);
+  }
+}
+
 // Ringed emplacement: a cleared platform ringed by themed studs + build marker.
 // Occupied slots drop the studs and the marker — both are build affordances
 // with nothing left to afford once a tower sits there.

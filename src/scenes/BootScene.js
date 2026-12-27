@@ -71,7 +71,7 @@ export default class BootScene extends Phaser.Scene {
     // the entity keeps its Graphics fallback.
     // Declared tier variants (#49 R2) load under their variant key the same way.
     const loadState = (key, def) => {
-      if (def.frames && def.frames > 1) {
+      if (def.rows > 1 || (def.frames && def.frames > 1)) {
         this.load.spritesheet(key, def.path, { frameWidth: def.frameWidth, frameHeight: def.frameHeight });
       } else {
         this.load.image(key, def.path);
