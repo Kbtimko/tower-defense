@@ -29,6 +29,9 @@ describe('turning towers in the frame loop', () => {
   });
   it('leaves art without headings alone', () => {
     expect(run(5, false).s.turnToward).not.toHaveBeenCalled();
+    const ready = run(0, false);
+    expect(ready.scene.projectiles).toHaveLength(1);
+    expect(ready.s.turnToward).not.toHaveBeenCalled();
   });
 });
 
