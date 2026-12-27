@@ -3,7 +3,15 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-24, #108 page identity)
+## Current Status (2026-12-26, #187-#191 merged, not released)
+
+**All five PRs merged into `visual/integration` on 2026-12-24 (evening, US Central): #187 (#108 page identity), #188 (#109 save tools), #189 (#115, #116), #190 (#117 music per map), #191 (#118 WebKit checks).** The merged branch (6162a77) passes 4,755 tests in 289 files, lint and build. No PRs are open.
+- **Not live:** `main` is still release #184. These five and #186 (CI) need a release PR, which is the user's call. PRs cut from `main` get no CI until then.
+- **Waiting on the user:** the release; "Copy save code" in Safari on an iPhone (the preview link is under In Progress); the next #101 enemy (shield carrier, splitter or tower disabler); phone loading check; Mender playtest on maps 6, 9 and 10; whether `check` becomes a required status; #114, #30/G3, #67, #82, 6.4 publish.
+- **Only checkable after the release:** the link preview when sharing the live address.
+- **Ready `[auto]`:** #122 (mute lost while music fades), then #123 (device checks and Mac sleep). Run device checks with the lid open and the charger in.
+
+## Earlier Status (2026-12-24, #108 page identity)
 
 **2026-12-24: #107 (CI) merged as #186. #108 is done, PR open from `feat/108-page-identity`:** beacon tab and home-screen icons, description, share image and web manifest.
 - **Regenerate:** `npm run page:identity` renders every image from `public/icons/icon.svg` and `docs/readme/hero.jpg`.
@@ -18,7 +26,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **Limits:** a PR cut from `main` gets no run until the workflow is released to `main`. A red run does not block merging unless the user makes `check` a required status.
 - **Next:** ready `[auto]`: #108, #109, #115, #116, #117, #118. Waiting on the user: which enemy is next for #101, plus the items below.
 
-## Current Status (2026-12-24, #109 save tools)
+## Earlier Status (2026-12-24, #109 save tools)
 
 **2026-12-24: #109 is done, PR open from `feat/109-save-tools`: copy, load and reset progress from Settings.** (The backlog line is not struck yet, so this PR does not conflict with #187 on the line above it; strike it in the next PR.)
 - **Save code:** `LL1.` plus base64url of the progress (`src/systems/saveCode.js`). Every field is checked on the way in. Settings never travel and are never reset.
@@ -33,7 +41,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **Effect:** 4.2 MB less before the menu. On a simulated 300 KB/s network the title comes in 18-20 s (6 runs); the live code took 33, 38 and 53 s, the longer two because of the fault below.
 - **Also fixes a fault live since #181:** the slow-load rescue judged a connection bad when one small file won a race on a new one. A network that is slow everywhere can lose that race too, and then fetched about 3 MB twice. It now needs the new connection to be twice as fast as everything the old one delivers over a second, or the old one to be under 30 KB/s.
 
-## Current Status (2026-12-24, #115 and #116 first HP bar, ability rings)
+## Earlier Status (2026-12-24, #115 and #116 first HP bar, ability rings)
 
 **2026-12-24: #115 and #116 are done, PR open from `fix/115-116-first-bar-rings`.**
 - **#115:** an enemy's HP bar was drawn before its sprite existed, so it moved on the first hit. It is now drawn once, after the sprite.
@@ -49,7 +57,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **Second fault, same symptom (#119):** one bad connection makes the boot crawl. Fixed by #181, live: in the first 30 loads after the deploy, 6 went slow and all 6 reached the title, in 6-13 s. Still exposed: the 1.8 MB script, which loads before any game code can help (one download of it took 21 s).
 - **Harness gap:** every "iphone" run is Chromium. Real WebKit was checked by hand in the iOS simulator. See #117, #118.
 
-## Current Status (2026-12-24, #117 music per map)
+## Earlier Status (2026-12-24, #117 music per map)
 
 **2026-12-24: #117 is done, PR open from `feat/117-music-per-map`.** Only the effects and the menu track load at boot. A map's tracks load when it opens and are freed after the player leaves.
 - **Measured (production code, desktop Chromium, decoded audio held by the cache and the sounds):** menu 235 MB to 16 MB; maps 0, 1, 4 and 9 now 31, 37, 47 and 53 MB. Music downloaded by the time the menu settles: 5.7 MB to 0.3 MB.
@@ -67,7 +75,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **To playtest:** the simulator barely registers menders on maps 6, 9 and 10, and map 7 has only one; it only ever plays First targeting.
 - **Waiting on the user:** #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
 
-## Current Status (2026-12-24, #118 WebKit in the device flow)
+## Earlier Status (2026-12-24, #118 WebKit in the device flow)
 
 **2026-12-24: #118 is done, PR open from `feat/118-webkit-checks`.** `npm run matrix` and `npm run package:itch` run iphone, ipad and the phone presets in WebKit, Safari's engine; pixel and the desktops stay in Chromium. It needs `npx playwright install webkit`.
 - **Install note:** Playwright's installer deletes browser builds it thinks no project uses. `PLAYWRIGHT_SKIP_BROWSER_GC=1` stops that.
@@ -841,6 +849,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-12-26:** nothing in progress; #187-#191 merged. See Current Status.
 - **2026-12-24:** #179, #180, #182 and release #184 merged; live. Nothing in progress. Waiting on the user: phone check, Mender playtest, which enemy is next (shield, splitter or disabler), #114.
 - **2026-11-29:** #163 (#71 a, g, h) merged. #73 (b, f) tier-look harness minors PR open into `visual/integration` (`chore/73-tierlook-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-29:** #162 (#85) merged. #71 (a, g, h) art pipeline minors PR open into `visual/integration` (`chore/71-pipeline-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
@@ -942,7 +951,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 1-10 as the player sees them (ids are one lower). **Until A and B ship, don't start harness, lint or rare-race items (#97 included) unless one blocks this work.**
 
 **A. More to decide each wave**
-- 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
+- 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR #176._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
 - 101. `[review]` **Enemy abilities.** The other six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy. **Healer first, chosen by the user 2026-12-22: spec and plan `2026-12-22-healer-enemy`. _Done, PR open from `feat/101-healer`._** Loose ends: the tap inspector does not mention healing (`InspectController.js`); `sfxKeys.test.js` hardcodes six enemy types. Still to choose: shield, splitter, disabler.
 - 102. `[review]` **A real final boss.** Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
 
@@ -956,8 +965,8 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
 - 99. `[human]` **Release `visual/integration` to `main`**: _Done 2026-12-23, #177 (live, bundle checked)._
 - ~~107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs.~~ Done 2026-12-24, PR #186.
-- ~~108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest.~~ Done 2026-12-24, PR from `feat/108-page-identity`.
-- 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
+- ~~108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest.~~ Done 2026-12-24, PR #187.
+- ~~109. `[auto]` **Save tools**: reset, export and import in Settings.~~ Done 2026-12-24, PR #188.
 - 110. `[review]` **Crash reporting and a play funnel** (level start / win / loss / quit). Needs the user's choice of service and a privacy line.
 
 **D. Finish the surface**
@@ -969,13 +978,12 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 114. `[human]` **Five outside players**, watched on their first 20 minutes. Do it as soon as #99 is live; let it reorder this list. Extends #30.
 
 **F. Small visual bugs found on the way**
-- ~~115. `[auto]` **First HP bar is laid out from `def.radius`** and jumps to the sprite's size on the first hit.~~ Done 2026-12-24, PR from `fix/115-116-first-bar-rings`.
-- ~~116. `[auto]` **EMP and airstrike rings draw as discs.**~~ Done 2026-12-24, PR from `fix/115-116-first-bar-rings`.
+- ~~115. `[auto]` **First HP bar is laid out from `def.radius`** and jumps to the sprite's size on the first hit.~~ Done 2026-12-24, PR #189.
+- ~~116. `[auto]` **EMP and airstrike rings draw as discs.**~~ Done 2026-12-24, PR #189.
 
 **G. From the 2026-12-23 phone hang**
-- ~~117. `[auto]` **Load music per map.**~~ Done 2026-12-24, PR from `feat/117-music-per-map`.
-- 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
-  - Done 2026-12-24 for the device flow, PR from `feat/118-webkit-checks`.
+- ~~117. `[auto]` **Load music per map.**~~ Done 2026-12-24, PR #190.
+- ~~118. `[auto]` **Real WebKit in the device checks.**~~ Done 2026-12-24 for the device flow and `package:itch`, PR #191. `--screens` captures still use Chromium.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
 - 123. `[auto]` **Device checks fail when the Mac sleeps mid-run.** On 2026-12-24 (battery, lid closed) all 15 failed flows had been interrupted by a sleep in `pmset -g log`; the page clock stops while the harness timeout runs on. `caffeinate -i` did not prevent it. Have the harness notice a sleep (wall clock against page clock) and rerun that device, or say so in the failure. Until then keep the lid open and the charger in, and check the power log before blaming load or the code.
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
