@@ -10,6 +10,7 @@ import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
 import { ENEMY_DEFS } from '../data/enemies.js';
 import golden from './__fixtures__/legacyGolden.json';
+import frozen from './__fixtures__/preRefactorMaps.json';
 import { withoutMenders } from './testWaves.js';
 
 const pick = (obj, keys) => Object.fromEntries(keys.map(k => [k, obj[k]]));
@@ -26,7 +27,9 @@ function legacyView(run, want) {
 // onClear mode, not the pre-#51 one.
 // Maps 0, 3, 5, 8 and 9 were re-baselined on 2026-12-27: map 0 was redrawn, and pads on the
 // others moved up to 27 px apart for the shared tower platform. Maps 1 and 2 followed on
-// 2026-12-28, when they were redrawn, and maps 3 and 6 after them. Maps 4 and 7 still hold the original numbers, which is what shows the simulator itself did not change.
+// 2026-12-28, when they were redrawn, then 3, 4, 6 and 7. The old layouts of maps 4 and 7 live on in
+// preRefactorMaps.json with their original numbers, which shows the simulator itself did not change.
+// Never re-record that file.
 describe("waveTiming 'onClear' reproduces the pre-#51 simulator", () => {
   for (const map of MAPS) {
     const waves = MAP_WAVES[map.id];
@@ -36,6 +39,17 @@ describe("waveTiming 'onClear' reproduces the pre-#51 simulator", () => {
       it(`onClear parity ${key}`, () => {
         const want = golden[key];
         const run = simulateMap({ map, waves: withoutMenders(waves), buildPlan: strategyPlan(s), waveTiming: 'onClear' });
+        expect(legacyView(run, want)).toEqual(want);
+      });
+    }
+  }
+
+  for (const map of frozen.maps) {
+    for (const s of CANDIDATE_STRATEGIES) {
+      const key = `${map.id}:${strategyLabel(s)}`;
+      it(`matches the original numbers on the old layout ${key}`, () => {
+        const want = frozen.golden[key];
+        const run = simulateMap({ map, waves: withoutMenders(MAP_WAVES[map.id]), buildPlan: strategyPlan(s), waveTiming: 'onClear' });
         expect(legacyView(run, want)).toEqual(want);
       });
     }

@@ -20,17 +20,20 @@ describe.each(MAPS.filter(m => m.roadRenderer === 'painted').map(m => [m.id, m])
 
   it('has the pale road under the path, darker at its edges', async () => {
     const { light } = await load(map);
-    let good = 0, all = 0;
+    let good = 0, all = 0, miss = 0, worst = 0;   // worst: longest stretch, in px, where the picture disagrees
     for (let i = 1; i < pm.path.length - 1; i++) {
       const p = pm.path[i], a = pm.path[i - 1], b = pm.path[i + 1];
       if (p.x < 110 || p.x > W - 80) continue;   // hive burrow and gate stand over the ends
       const d = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
       const mid = (light(p.x, p.y) + light(p.x + nx * 8, p.y + ny * 8) + light(p.x - nx * 8, p.y - ny * 8)) / 3;
       all++;
-      if (mid > light(p.x + nx * 30, p.y + ny * 30) + 12 && mid > light(p.x - nx * 30, p.y - ny * 30) + 12) good++;
+      if (mid > light(p.x + nx * 30, p.y + ny * 30) + 12 && mid > light(p.x - nx * 30, p.y - ny * 30) + 12) { good++; miss = 0; }
+      else { miss += Math.hypot(p.x - a.x, p.y - a.y); worst = Math.max(worst, miss); }
     }
     expect(all).toBeGreaterThan(50);
     expect(good / all).toBeGreaterThan(0.9);
+    // One moved bend is a small share of a long road, so the ratio alone lets it through.
+    expect(worst, 'longest mismatched stretch, px').toBeLessThan(40);
   });
 
   it('has a pad with amber corner lights at every tower slot', async () => {

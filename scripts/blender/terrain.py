@@ -30,6 +30,13 @@ STATION = dict(ground=('#5f7384', '#586b7c', '#677c8d', '#46586a'), mesa=('#4c60
 DERELICT = dict(ground=('#5b5d75', '#54566d', '#63657e', '#40425a'), mesa=('#484a62', '#51536c', '#5c5e78'),
                 crater=('#7f81a0', '#0d0f22'), road=('#33354c', '#a9a8bb', '#b7b6c8', '#83839a', '#d08a3c'),
                 stone=('#6b6d86', '#8a8ca6'), shade=((.24, .22, .42, 1), (.56, .54, .72, 1)))
+# Rock adrift in space. `void` is the dark behind it: base, two nebula tones, brightest wisps.
+ASTEROID = dict(ground=('#94765c', '#8a6d55', '#9e8066', '#7b604c'), mesa=('#836750', '#745a4a', '#654e45'),
+                crater=('#b09070', '#6f5747'), road=('#6f5646', '#d6bd98', '#e2ccaa', '#bda17e', '#b59a78'),
+                stone=('#77604f', '#b0957a'), shade=((.26, .23, .38, 1), (.60, .55, .64, 1)), void=('#10132e', '#171b3e', '#1f2450', '#2b2f66'))
+FRONTIER = dict(ground=('#5b6494', '#535c8b', '#656e9e', '#474f7b'), mesa=('#505887', '#474e7a', '#3e446c'),
+                crater=('#7f89b8', '#424a75'), road=('#434a75', '#aeb8d8', '#bfc8e4', '#8f99c0', '#8a94bc'),
+                stone=('#4c5480', '#8f99c6'), shade=((.24, .22, .44, 1), (.56, .54, .74, 1)), void=('#0c0c26', '#1b1444', '#331b5e', '#55297a'))
 # Per map: theme, seed, domes (x, y, radius), mast, crates, and level ground for anything extra.
 # `basin` is one giant crater (x, y, radius).
 SITES = {
@@ -38,8 +45,11 @@ SITES = {
             ships=((330, 650, -18), (1185, 292, 24)), beacons=((455, 640), (545, 655))),
     2: dict(theme=REGOLITH, seed=5582, domes=((1200, 560, 32), (1130, 580, 20)), mast=(1242, 604), crates=((960, 590), (976, 602), (946, 606)), room=((964, 598, 24),),
             basin=(574, 292, 178), drills=((1010, 560),)),
+    4: dict(theme=ASTEROID, seed=6453, domes=((1180, 610, 28),), crates=((1108, 622), (1122, 634), (1096, 634)), room=((1110, 630, 22),),
+            drills=((205, 470), (1190, 235)), crystals=('#ffc861', 9)),
     3: dict(theme=STATION, seed=9182, deck=True, core=(828, 338)),
     6: dict(theme=DERELICT, seed=2207, deck=True, breaches=6, creep=True),
+    7: dict(theme=FRONTIER, seed=3217, mast=(1236, 560), beacons=((1140, 520), (1180, 580)), crystals=('#c58bff', 14)),
 }
 SITE = SITES[L.get('id', 0)]; TH = SITE['theme']; SEED = int(A.get('seed', SITE['seed'])); BASIN = SITE.get('basin')
 SE, CE = math.sin(math.radians(ELEVATION)), math.cos(math.radians(ELEVATION))
@@ -115,7 +125,12 @@ if BASIN:
     q = np.hypot(X - BASIN[0], (Y - BASIN[1]) / SE) / BASIN[2] + .05 * (wob - .5)
     steps = 26 * smooth(.92, .84, q) + 22 * smooth(.66, .58, q) + 14 * smooth(.40, .33, q)   # terraced bowl
     Z += 20 * np.exp(-((q - 1) / .11) ** 2) - steps * (q < 1) + 24 * np.exp(-(q / .15) ** 2)
-craters = []; modules = []; pits = []
+craters = []; modules = []; pits = []; VOID = TH.get('void')
+if VOID:   # land follows the road, pads and buildings; past the coast it drops into space
+    isle = noise(shape, 74, 2)
+    coast = np.maximum(32 + 34 * noise(shape, 80, 2) - clear, 210 * (isle - .67)) + 12 * (wob - .5)   # about px inland
+    Z = np.where(clear > 0, 3 * (wob - .5) + 14 * smooth(.60, .63, isle) * smooth(22, 32, clear) * smooth(8, 18, coast), Z); t1 = t1 * 0; t2 = t2 * 0; t3 = t3 * 0
+    clear = np.where(coast > 12, clear, -1)
 if DECK:   # flat floor, square hull modules and breaches instead of mesas and craters
     t1, t2, t3 = np.zeros(shape), np.zeros(shape), np.zeros(shape); Z = np.zeros(shape)
     Z -= 5 * (1 - smooth(24, 27, dp))
@@ -146,6 +161,7 @@ for _ in range(400):
     craters.append((cx, cy, r)); q = np.hypot(X - cx, (Y - cy) / SE) / r
     Z += np.where(q < 1, -17 * (1 - q ** 2) + 9 * q ** 4, 9 * np.exp(-((q - 1) / .20) ** 2))
 
+if VOID: Z = np.where(coast < 0, np.minimum(Z, 0), Z) * smooth(-2, 4, coast) - 78 * smooth(0, 22, -coast)
 verts = np.stack([X, -Y / SE, Z], -1).reshape(-1, 3)
 hh, ww = shape; idx = np.arange(hh * ww).reshape(hh, ww)
 faces = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], -1).reshape(-1, 4)
@@ -231,8 +247,19 @@ if DECK:   # walkway plates: a seam every 46 px of road, a lit line down each ed
 else:
   for off in (9,): img = lay(img, RD[3], (1 - smooth(1.7, 2.7, np.abs(P - off + 2 * (fine - .5)))) * smooth(.40, .44, fine) * .8)
 if not DECK: img = lay(img, RD[4], smooth(.73, .74, fine) * (1 - smooth(20, 22, j)) * .7)
+if VOID:   # lit rim, three bands of cliff, then unlit sky
+    co = up(coast); img = lay(img, CR[0], (co < 3.5).astype(float))
+    for lim, col in ((0, M3[0]), (-6, M3[2]), (-12, VOID[3])): img = lay(img, col, (co < lim).astype(float))
+    neb = noise((th, tw), 210 * TS, 4); sky_ = np.ones((th, tw, 3)) * C(VOID[0])
+    for lim, col in ((.47, VOID[1]), (.56, VOID[2]), (.64, VOID[3])): sky_ = lay(sky_, col, smooth(lim, lim + .012, neb))
+    for _ in range(900):
+        a, b, q = rng.uniform(0, tw - 9), rng.uniform(0, th - 9), rng.choice([.6, .9, 1.5], p=[.6, .3, .1]) * TS
+        i, k = int(a), int(b); yy, xx = np.mgrid[k:k + 8, i:i + 8]
+        sky_[k:k + 8, i:i + 8] = lay(sky_[k:k + 8, i:i + 8], '#dfe6ff', smooth(q + .6, q - .4, np.hypot(xx - a - 3, yy - b - 3)))
+    lit = (co > -18).astype(float); img = img * lit[..., None] + sky_ * (1 - lit[..., None])
 rgba = np.ones((th, tw, 4), np.float32); rgba[..., :3] = img
-im = bpy.data.images.new('paint', tw, th, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+if VOID: rgba[..., 3] = lit
+im = bpy.data.images.new('paint', tw, th, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.alpha_mode = 'CHANNEL_PACKED' if VOID else im.alpha_mode
 im.pixels.foreach_set(rgba[::-1].ravel())
 m = bpy.data.materials.new('ground'); m.use_nodes = True; N = m.node_tree.nodes; K2 = m.node_tree.links; N.clear()
 dif = N.new('ShaderNodeBsdfDiffuse'); dif.inputs[0].default_value = (1, 1, 1, 1)
@@ -243,7 +270,11 @@ cr.elements[0].position = 0; cr.elements[0].color = TH['shade'][0]
 cr.elements[1].position = .30; cr.elements[1].color = TH['shade'][1]
 for pos, c in ((.62, (1, 1, 1, 1)), (.985, (1.0, 1.0, 1.0, 1))): cr.elements.new(pos).color = c
 K2.new(dif.outputs[0], s2r.inputs[0]); K2.new(s2r.outputs[0], ramp.inputs[0])
-K2.new(ramp.outputs[0], mul.inputs[0]); K2.new(tex.outputs[0], mul.inputs[1]); K2.new(mul.outputs[0], em.inputs[0]); K2.new(em.outputs[0], o.inputs[0])
+if VOID:   # no shadows on the sky
+    unlit = N.new('ShaderNodeMixRGB'); unlit.inputs[1].default_value = (1, 1, 1, 1)
+    K2.new(tex.outputs[1], unlit.inputs[0]); K2.new(ramp.outputs[0], unlit.inputs[2]); K2.new(unlit.outputs[0], mul.inputs[0])
+else: K2.new(ramp.outputs[0], mul.inputs[0])
+K2.new(tex.outputs[0], mul.inputs[1]); K2.new(mul.outputs[0], em.inputs[0]); K2.new(em.outputs[0], o.inputs[0])
 me.materials.append(m)
 
 
@@ -258,11 +289,11 @@ amber = glow('amber', '#ffc05a', 1.3); hive = toon('hive', '#4a3a62'); hive2 = t
 white = toon('white', '#d7dde6'); sky = glow('sky', '#6fd8ff', 1.2)
 
 
-def rock(x, y, r, mat):
+def rock(x, y, r, mat, dz=0):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1); ob = bpy.context.object
     for v in ob.data.vertices: v.co *= 1 + rng.uniform(-.16, .16)
     ob.data.transform(Matrix.Diagonal((r * rng.uniform(.9, 1.3), r, r * rng.uniform(.7, 1.0), 1)))
-    ob.location = at(x, y) + Vector((0, 0, r * .25)); ob.rotation_euler = (0, 0, rng.uniform(0, 6.3))
+    ob.location = at(x, y) + Vector((0, 0, r * .25 + dz)); ob.rotation_euler = (0, 0, rng.uniform(0, 6.3))
     finish(ob, mat, ink=1.1, smooth=False)
 
 
@@ -270,11 +301,28 @@ count = 0
 for _ in range(6000):
     if count > 120 or DECK: break
     x, y = rng.uniform(5, W - 5), rng.uniform(5, H - 5); j, i = int((y + M) / STEP), int((x + M) / STEP)
-    near_cliff = t1[max(0, j-7):j+8, max(0, i-7):i+8].max() > .5 and t1[j, i] < .05
+    near_cliff = t1[max(0, j-7):j+8, max(0, i-7):i+8].max() > .5 and t1[j, i] < .05 or VOID and 12 < coast[j, i] < 20 and rng.random() < .12
     if clear[j, i] < 10 or not (near_cliff or rng.random() < .012): continue
     for _ in range(rng.integers(1, 4)):
         rock(x + rng.uniform(-9, 9), y + rng.uniform(-6, 6), rng.uniform(2.5, 8 if near_cliff else 5), stone if rng.random() < .7 else pale)
     count += 1
+
+
+if VOID:   # loose boulders adrift, and ore or crystal growing on the land
+    adrift = 0
+    for _ in range(4000):
+        x, y = rng.uniform(5, W - 5), rng.uniform(5, H - 5); j, i = int((y + M) / STEP), int((x + M) / STEP); r = min(24, 3 + rng.exponential(5))
+        if adrift >= 90 or coast[max(0, j-12):j+13, max(0, i-12):i+13].max() > -14 - r: continue
+        rock(x, y, r, pale if rng.random() < .25 else stone, dz=rng.uniform(30, 70)); adrift += 1
+    gem, n_ = glow('gem', SITE['crystals'][0], 1.0), 0; gem2 = toon('gem2', SITE['crystals'][0])
+    for _ in range(4000):
+        x, y = rng.uniform(20, W - 20), rng.uniform(30, H - 15); j, i = int((y + M) / STEP), int((x + M) / STEP)
+        if n_ >= SITE['crystals'][1] or clear[j, i] < 9 or coast[j, i] < 14: continue
+        clear[max(0, j-20):j+21, max(0, i-20):i+21] = -1; n_ += 1
+        for q in range(4):
+            h = rng.uniform(12, 30) * (1 if q else 1.25)
+            cone(f'gem{n_}{q}', gem if q % 2 else gem2, at(x, y) + Vector((rng.uniform(-9, 9), rng.uniform(-7, 7), h * .4)), h * .2, .5, h, verts=5, rot=(rng.uniform(-24, 24), rng.uniform(-24, 24), 0), ink=1.1, smooth=False)
+    print('ADRIFT', adrift, 'GEMS', n_)
 
 
 def spot(x, y, need):

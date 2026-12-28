@@ -3,6 +3,7 @@ import { simulateMap } from './simulate.js';
 import { greedyBuildPlan } from './buildPolicy.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
+import frozen from './__fixtures__/preRefactorMaps.json';
 import { withoutMenders } from './testWaves.js';
 import { TOWER_DEFS } from '../data/towers.js';
 
@@ -13,10 +14,12 @@ const pick = r => ({
 
 describe('below tier 4 is unchanged', () => {
   it('maps 0, 4 and 8 capped at tier 3 play exactly as before the abilities', () => {
+    // Map 4 has been redrawn since; its old layout is kept so these numbers stay the originals.
+    const maps = { 0: MAPS[0], 4: frozen.maps.find(m => m.id === 4), 8: MAPS[8] };
     const out = {};
     for (const i of [0, 4, 8]) {
       out[`map${i}`] = pick(simulateMap({
-        map: { ...MAPS[i], maxTierAllowed: 3 }, waves: withoutMenders(MAP_WAVES[i]), buildPlan: greedyBuildPlan,
+        map: { ...maps[i], maxTierAllowed: 3 }, waves: withoutMenders(MAP_WAVES[i]), buildPlan: greedyBuildPlan,
       }));
     }
     expect(out).toMatchInlineSnapshot(`
