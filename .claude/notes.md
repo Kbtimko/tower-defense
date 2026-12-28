@@ -3,9 +3,18 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-28, Blender station maps)
+## Current Status (2026-12-28, Blender open-space maps)
 
-**2026-12-28: PR open from `visual/blender-maps-2` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-blender-station-maps-design.md`.
+**2026-12-28: PR open from `visual/blender-maps-3` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-blender-space-maps-design.md`.
+- **What it ships:** maps 5 (Asteroid Belt) and 8 (The Void Frontier) have new roads, new pads and Blender backdrops of land floating in space.
+- **Difficulty (simulator, lives kept):** Asteroid Belt 50% to 67%; Void Frontier from unwinnable to 42%. `waveCountdownSec` 34 to 50 and 46 to 62.
+- **Tests:** the simulator's original numbers are frozen with old layouts in `preRefactorMaps.json`; never re-record that file.
+- **Known gaps:** maps 6, 9, 10 and the icons keep the old style. The hero still starts half hidden by the burrow. Not checked: a real phone, `npm run perf`.
+- **Next:** maps 6, 9, 10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, Blender station maps)
+
+**2026-12-28: #197 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-blender-station-maps-design.md`.
 - **What it ships:** maps 4 (Orbital Station) and 7 (Deep Space Corridor) have new roads, new pads and Blender backdrops. Orbital Station's road spirals in to a reactor core; the Corridor is S-bends through a wrecked deck.
 - **Difficulty (simulator, lives kept):** Orbital Station 61% to 67%, Corridor 27% to 40%. `waveCountdownSec` 30 to 50 and 49 to 59; the Corridor's `rewardMult` 0.49 to 0.47.
 - **Known gaps:** maps 5, 6, 8, 9, 10 and the icons keep the old style. The hero still starts half hidden by the burrow. Not checked: a real phone, `npm run perf`.
