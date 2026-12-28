@@ -21,7 +21,8 @@ import { BLOCKER_TYPES } from '../data/blockerTypes.js';
 import { WORLD_WIDTH, WORLD_HEIGHT, CANVAS_WIDTH } from '../data/layout.js';
 
 // Map 0's road is painted into its backdrop; these tests draw one, so they use the next map.
-const map = { ...MAPS[1], blockerSeed: 7 };
+// Any map whose road the game still draws itself.
+const map = { ...MAPS.find(m => m.roadRenderer !== 'painted'), blockerSeed: 7 };
 const makeScene = (textures = new Set()) => {
   const image = { setDepth: vi.fn().mockReturnThis(), setDisplaySize: vi.fn().mockReturnThis(), destroy: vi.fn() };
   const ctx = Object.create(GameScene.prototype);

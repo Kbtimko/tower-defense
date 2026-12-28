@@ -137,7 +137,7 @@ describe('MapEditorScene rough edges (#88)', () => {
 });
 
 describe('MapEditorScene road preview', () => {
-  const map = MAPS[1]; // map 0's road is painted, so the editor bakes none for it
+  const map = MAPS.find(m => m.roadRenderer !== 'painted'); // the editor bakes no road for a painted map
   let image;
 
   // Chainable no-op stand-in for a Phaser Graphics / Container.
@@ -152,7 +152,7 @@ describe('MapEditorScene road preview', () => {
     image.setVisible = vi.fn((v) => { image.visible = v; return image; });
     const s = Object.create(MapEditorScene.prototype);
     Object.assign(s, {
-      mapId: 1, W: WORLD_WIDTH, H: WORLD_HEIGHT, drag: null, _roadDirty: true, _roadImage: null,
+      mapId: map.id, W: WORLD_WIDTH, H: WORLD_HEIGHT, drag: null, _roadDirty: true, _roadImage: null,
       waypoints: map.waypoints.map(([x, y]) => [x, y]),
       slots: map.towerSlots.map(([x, y]) => [x, y]),
       layer: chain(), handles: chain(), labelLayer: chain(),

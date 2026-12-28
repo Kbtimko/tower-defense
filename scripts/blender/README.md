@@ -47,18 +47,20 @@ for t in drone skitter mender colossus phantom titan; do node scripts/blender/sq
 - `PPU` in `hive.py` sets each size. Change it there, not with `scale` in the game, or the ink line changes width. Then update that enemy's `stride`, `body` and `ground` in `src/data/enemyArt.js`.
 - `fade` dissolves the corpse over its last two frames. The phantom has no attack, because nothing can block a flyer.
 
-## Brute and map 0
+## Brute and painted maps
 
 ```
 blender -b --factory-startup -P scripts/blender/brute.py -- --out $W/brute
 /usr/bin/python3 scripts/blender/pack.py $W/brute
 node scripts/blender/squeeze.mjs enemies brute3d
-node scripts/blender/layout.mjs > $W/layout.json
+node scripts/blender/layout.mjs 0 > $W/layout.json   # map id
 blender -b --factory-startup -P scripts/blender/terrain.py -- --layout $W/layout.json --scale 1.2961 --out assets-src/backgrounds/map_0_outpost_sigma_v2.png
 npm run optimize-assets
 ```
 
-- Map 0's road and pads are painted into its backdrop: moving either in `src/data/maps.js` means rendering the terrain again.
+- Maps 0, 1 and 2 are painted: the road and pads are part of the picture. Moving either in `src/data/maps.js` means rendering that map again, and `src/data/paintedBackdrop.test.js` fails until you do.
+- `SITES` in `terrain.py` holds each map's colours, seed and props. A new map needs an entry there.
+- Balance the layout before rendering: `npm run balance -- --map 1`, then `npm run calibrate:autosend -- --map 1`.
 
 ## Shared
 
