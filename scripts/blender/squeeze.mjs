@@ -1,15 +1,19 @@
-// Palette-compresses the Blender sheets in place (toon art has few colours).
-// Run once after packing: node scripts/blender/squeeze.mjs
+// Palette-compresses freshly packed Blender sheets in place (toon art has few colours).
+// Run once after packing, naming the folder, because squeezing twice loses quality:
+//   node scripts/blender/squeeze.mjs units
+//   node scripts/blender/squeeze.mjs enemies brute3d
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const DIRS = ['public/assets/sprites/towers', 'public/assets/sprites/enemies'];
-const files = DIRS.flatMap(d => readdirSync(d).filter(n => n.endsWith('.png') && (d.endsWith('towers') || n.startsWith('brute3d'))).map(n => `${d}/${n}`));
-let before = 0, after = 0;
-for (const f of files) {
+const [folder, prefix = ''] = process.argv.slice(2);
+if (!folder) throw new Error('usage: squeeze.mjs <folder under public/assets/sprites> [file prefix]');
+const dir = `public/assets/sprites/${folder}`;
+const files = readdirSync(dir).filter(n => n.endsWith('.png') && n.startsWith(prefix)).map(n => `${dir}/${n}`);
+const sizes = await Promise.all(files.map(async f => {
   const src = readFileSync(f);
   const out = await sharp(src).png({ palette: true, quality: 95, effort: 10, dither: 0.5 }).toBuffer();
-  before += src.length; after += Math.min(src.length, out.length);
   if (out.length < src.length) writeFileSync(f, out);
-}
-console.log(`sheets: ${(before / 1024).toFixed(0)} KB -> ${(after / 1024).toFixed(0)} KB`);
+  return [src.length, Math.min(src.length, out.length)];
+}));
+const kb = i => (sizes.reduce((n, s) => n + s[i], 0) / 1024).toFixed(0);
+console.log(`${files.length} sheets: ${kb(0)} KB -> ${kb(1)} KB`);

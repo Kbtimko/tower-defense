@@ -77,8 +77,6 @@ import { formatDuration } from '../src/utils/display.js';
 import { stepsFor, shotName, worldToPagePoint, flowExpectations, summarizeFlow, freePad, padWorldPoint, buildStates, pickPads, clearPads } from '../src/systems/deviceFlow.js';
 import { expectedTowerLook, towerFootprints } from '../src/systems/tierLookMath.js';
 import { resolveSpriteKey, tierVariant, variantTextureKey } from '../src/systems/spriteKeys.js';
-import { meanHue, hueDistance, rgbToHue } from '../src/systems/colorMatrix.js';
-import { TIER_SCALE, SOLDIER_4A_HUE } from '../src/data/tierLooks.js';
 import { SPRITE_MANIFEST } from '../src/data/sprites.js';
 
 const OUT_DIR   = '.art-cache/captures';
@@ -1645,7 +1643,6 @@ const LOOK_EPS = 1e-6;
 // World px round a tower's pad: T4 art and embers above, ring and pips below.
 const TIER_CROP = { halfW: 44, up: 92, down: 64 };
 
-const hexHue = hex => rgbToHue(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
 
 // Pads are taken most-central first (clear of the rails on every device) and kept
 // only when no pairing of any tower tier's footprint stacks contact
@@ -1699,14 +1696,13 @@ function tierLookProblems(looks, batch, spriteKeys) {
     variants.add(v);
     const key = resolveSpriteKey('soldier', 'default', 'idle', v, spriteKeys);
     if (s.key !== key) problems.push(`(c) ${v} soldier key ${s.key}, expected ${key}`);
-    // T1 has no -t1 key (E42); every other tier has a generated one, so a boot that
-    // made none must fail here rather than agree with its own base-key fallback.
+    // T1 has no -t1 key (E42); every other tier has art of its own, so a boot that
+    // registered none must fail here rather than agree with its own base-key fallback.
     const tierKey = variantTextureKey('soldier', 'default', 'idle', v);
     if (v !== 't1' && key !== tierKey) problems.push(`(c) ${v} soldier key resolves to ${key}, expected the tier key ${tierKey}`);
-    if (s.keyExists !== true) problems.push(`(c) ${v} soldier key ${s.key} has no texture`);
-    if (Math.abs(s.scale - TIER_SCALE.soldier[v]) > LOOK_EPS) problems.push(`(c) ${v} soldier scale ${s.scale}, expected ${TIER_SCALE.soldier[v]}`);
-    const shield = v === 't4a' && !s.dead;
-    if (s.shield !== shield) problems.push(`(c) ${v} soldier${s.dead ? ' (dead)' : ''} shield ${s.shield}, expected ${shield}`);
+    if (s.drawnTier !== v) problems.push(`(c) ${v} soldier draws a ${s.drawnTier} frame`);
+    // Each tier is modelled at its own size.
+    if (Math.abs(s.scale - 1) > LOOK_EPS) problems.push(`(c) ${v} soldier scale ${s.scale}, expected 1`);
   }
   const squads = batch.towers.filter(t => t.type === 'barracks').map(t => tierVariant(t.level, t.branch));
   const missing = squads.filter(v => !variants.has(v));
@@ -1740,34 +1736,6 @@ async function worldClip(page, { left, top, right, bottom }) {
   return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 }
 
-// R26: in a frozen frame, the live 4A soldier's idle texture reads blue, not slow-cyan.
-async function soldier4aHueProblems(page, looks) {
-  const s = looks.soldiers.find(x => tierVariant(x.level, x.branch) === 't4a' && !x.dead);
-  if (!s) return ['R26: no live 4A soldier'];
-  const r = await page.evaluate(key => {
-    const scene = window.__game;
-    const sys = scene.sys;
-    sys.pause();
-    const frame = scene.textures.get(key).get(0);
-    const c = document.createElement('canvas');
-    c.width = frame.cutWidth;
-    c.height = frame.cutHeight;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(frame.source.image, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, frame.cutWidth, frame.cutHeight);
-    return { paused: sys.isPaused(), rgba: Array.from(ctx.getImageData(0, 0, c.width, c.height).data) };
-  }, s.key);
-  if (!r.paused) return ['R26: GameScene did not pause'];
-  const { target, avoid, maxTargetDeg, minAvoidDeg } = SOLDIER_4A_HUE;
-  const hue = meanHue(r.rgba, 0.2);
-  if (hue === null) return [`R26: ${s.key} has no saturated opaque pixels`];
-  const problems = [];
-  const toTarget = hueDistance(hue, hexHue(target));
-  const toAvoid = hueDistance(hue, hexHue(avoid));
-  if (toTarget > maxTargetDeg) problems.push(`R26: ${s.key} mean hue ${hue.toFixed(1)} is ${toTarget.toFixed(1)} deg from ${target} (max ${maxTargetDeg})`);
-  if (toAvoid < minAvoidDeg) problems.push(`R26: ${s.key} mean hue ${hue.toFixed(1)} is ${toAvoid.toFixed(1)} deg from slow ${avoid} (min ${minAvoidDeg})`);
-  return problems;
-}
-
 // R20 / R21: one page load per batch, no `wave`, so the board stays quiet.
 function tierLooksRun(browser, base, deviceName, dir, { still }) {
   const label = still ? 'tier-looks-still' : 'tier-looks';
@@ -1783,9 +1751,8 @@ function tierLooksRun(browser, base, deviceName, dir, { still }) {
       await page.waitForFunction(() => window.__game, null, { timeout: 30_000 });
       const reg = await page.evaluate(() => {
         const r = window.__game.registry;
-        return { failed: r.get('soldierTierFailed'), spriteKeys: r.get('spriteKeys'), ambientMotion: r.get('ambientMotion') };
+        return { spriteKeys: r.get('spriteKeys'), ambientMotion: r.get('ambientMotion') };
       });
-      if (!Array.isArray(reg.failed) || reg.failed.length) fail([`soldierTierFailed ${JSON.stringify(reg.failed)}, expected []`]);
       // Without this, a run with motion on would pass the identical check by luck of timing.
       if (still && reg.ambientMotion !== false) fail([`ambientMotion ${reg.ambientMotion}, expected false under reducedMotion: 'reduce'`]);
       const { errors } = await page.evaluate(() => ({ errors: window.__capture.errors }));
@@ -1807,7 +1774,6 @@ function tierLooksRun(browser, base, deviceName, dir, { still }) {
         const clip = await worldClip(page, { left: p.x - TIER_CROP.halfW, right: p.x + TIER_CROP.halfW, top: p.y - TIER_CROP.up, bottom: p.y + TIER_CROP.down });
         out.files.push(await shoot(page, join(dir, `tier-${t.type}-${t.tier}.png`), { clip }));
       }
-      if (batch.types.includes('barracks')) fail(await soldier4aHueProblems(page, b.looks));
     }
   });
 }

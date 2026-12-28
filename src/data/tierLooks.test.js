@@ -3,7 +3,7 @@ import { TOWER_DEFS } from './towers.js';
 import { SPRITE_MANIFEST } from './sprites.js';
 import {
   TIER_SCALE, TIER_CORE, TIER_EMBERS, TIER_RING, TIER_PIPS,
-  SOLDIER_RECOLOR, SOLDIER_FALLBACK_BODY, towerAccent,
+  SOLDIER_FALLBACK_BODY, towerAccent,
 } from './tierLooks.js';
 
 const unit = (v) => typeof v === 'number' && v >= 0 && v <= 1;
@@ -35,19 +35,7 @@ describe('tierLooks tunables', () => {
     expect(TIER_RING.ry).toBeGreaterThan(TIER_PIPS.gapBelowFootPx + TIER_PIPS.radius);
   });
 
-  it('has a fallback body for every recolour variant plus t1', () => {
-    expect(Object.keys(SOLDIER_FALLBACK_BODY).sort()).toEqual(['t1', ...Object.keys(SOLDIER_RECOLOR)].sort());
-  });
-
-  // R24: derived from the manifest, not literals
-  it('a soldier at every tier stays narrower and shorter than the smallest hero', () => {
-    const sol = SPRITE_MANIFEST.find((e) => e.category === 'soldier' && e.type === 'default');
-    const heroes = SPRITE_MANIFEST.filter((e) => e.category === 'hero');
-    const minHeroW = Math.min(...heroes.map((h) => h.ground.width));
-    const minHeroCell = Math.min(...heroes.map((h) => h.states.idle.frameHeight * h.scale));
-    for (const s of Object.values(TIER_SCALE.soldier)) {
-      expect(sol.ground.width * s).toBeLessThan(minHeroW);
-      expect(sol.states.idle.frameHeight * sol.scale * s).toBeLessThan(minHeroCell);
-    }
+  it('has a fallback body for every soldier tier', () => {
+    expect(Object.keys(SOLDIER_FALLBACK_BODY).sort()).toEqual(Object.keys(TIER_SCALE.soldier).sort());
   });
 });

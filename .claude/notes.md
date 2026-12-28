@@ -3,15 +3,22 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-27, Blender towers)
+## Current Status (2026-12-27, Blender heroes and soldiers)
 
-**2026-12-27: the user approved the pilot ("pilot is a go") and asked for all tiers of all weapons on the same platform. PR open into `visual/integration` from `visual/blender-towers`; it contains #192, so merge #192 first.**
+**2026-12-27: PR open from `visual/blender-units` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-27-blender-units-design.md`.
+- **What it ships:** four heroes, five soldier tiers and the sentry in Blender: idle, walk, attack and fall, seen from side, front and back. They face the road while walking and their enemy while fighting. Rebuild steps: `scripts/blender/README.md`; sizes and speeds: `src/data/unitArt.js`.
+- **Removed:** boot-time soldier recolouring, soldier tier scaling, the drawn 4A shield, and the old hero, soldier and sentry sheets.
+- **Known gaps:** the other enemies, maps 2-10 and the icons keep the old style; the Mender still uses the old brute sheets. Not checked: a real phone, `npm run perf`.
+- **Next:** the other enemies (with a Mender of its own), then maps 2-10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-27, Blender towers)
+
+**2026-12-27: the user approved the pilot ("pilot is a go") and asked for all tiers of all weapons on the same platform. #192 and #193 are merged into `visual/integration`, not released to `main`.**
 - **What shipped:** 30 tower looks (6 weapons x T1, T2, T3, 4A, 4B) in Blender on one shared platform image. Blender art is now the game's art: `?art=new` and `src/data/pilotArt.js` are gone. Rebuild steps: `scripts/blender/README.md`.
 - **Tier marks:** pips, badge and T4 ring stay. Size scaling and embers are off for this art, because each tier is modelled at its own size.
 - **Pads moved on maps 3, 5, 8 and 9** (ids) so no platforms overlap. Moves were searched to keep the simulator's lives the same: 18 px on one pad can swing a map a lot, so re-run `npm run balance` after any pad move.
 - **FLUX pipeline** (`npm run art`, `art:apply`) refuses Blender art; its tests use `scripts/art/__fixtures__/flatSprites.js`.
-- **Known gaps:** soldiers, hero and the other enemies keep the old style. The Mender keeps the old brute sheets. A tall T4 can cover the badge of the tower behind it on tight spots. Not checked: a real phone, `npm run perf`.
-- **Next:** soldiers and hero, then the other enemies, then maps 2-10.
+- **Known gaps:** a tall T4 can cover the badge of the tower behind it on tight spots. Not checked: a real phone, `npm run perf`.
 
 ## Earlier Status (2026-12-26, Blender art pilot: approved 2026-12-27)
 
@@ -1006,6 +1013,39 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
   - Unused files: `src/ui/HUD.js` (empty stub), `scripts/validate-pr4.mjs` (points at one machine's npx cache). Used by tests only: `burnSource` in `sourceBuilders.js`.
   - Eight worktrees whose work is merged. Look at the uncommitted file in six of them before removing.
   - Tests: keep them, but move scene tests off map 0's live coordinates onto a small fixture map, and see whether `t4Sweep` and `waveTiming` (47 s of 129 s test time) can sample fewer cases.
+  - **Kick-off prompt (paste into a new session; pasting it approves the deletions it names):**
+
+    ```text
+    Do backlog item 124 (project cleanup) in .claude/notes.md. Work in a fresh worktree on a
+    branch cut from origin/visual/integration, and open one PR into visual/integration.
+
+    I approve deleting these tracked files:
+    1. docs/captures (all of it). First list every link to it outside docs/captures. Leave the
+       old specs, plans and notes alone, but add one line to .claude/notes.md giving the last
+       commit that still has the screenshots.
+    2. src/ui/HUD.js and scripts/validate-pr4.mjs, after checking again that nothing imports
+       or runs them.
+    Keep docs/superpowers, docs/art-pilot, docs/baseline, docs/readme and assets-src.
+
+    Then the tests, in separate commits:
+    3. Move scene tests that depend on map 0's live road and pads onto one small fixture map.
+       Keep tests that are really about the shipped maps. Drop no assertions.
+       Prove it: move a pad and a road point of map 0 in a scratch copy, and show that only
+       tests about the shipped map fail.
+    4. See whether src/sim/t4Sweep.test.js and src/sim/waveTiming.test.js can sample fewer
+       cases. Only cut a case if breaking the code on purpose is still caught without it.
+       Report the time before and after. If nothing can go safely, say so and leave them.
+
+    Worktrees, which are not part of the PR:
+    5. List every worktree with its branch, PR state, uncommitted files and commits missing
+       from origin/main and origin/visual/integration. For each one whose work is fully
+       merged, show me any uncommitted or untracked file and what it contains, then ask me
+       before removing any of them. Never use --force, and skip any worktree another session
+       is using.
+
+    Finish with the full test suite, lint, build and the desktop device flow. Report the test
+    count, repo size and test time before and after.
+    ```
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.

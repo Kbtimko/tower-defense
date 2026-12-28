@@ -15,7 +15,6 @@ import { MAP_WAVES } from '../data/waves.js';
 import { TOWER_DEFS } from '../data/towers.js';
 import { HERO_ORDER } from '../data/heroes.js';
 import { generateFxTextures } from '../systems/fxTextures.js';
-import { generateSoldierTierTextures } from '../systems/soldierTierTextures.js';
 import { BACKDROP_ART } from '../data/worldMap.js';
 
 // Existence probe only: the world map draws the art on its own 2D canvas.
@@ -121,12 +120,7 @@ export default class BootScene extends Phaser.Scene {
         }
       }
     }
-    // After the scan: loaded tier art already exists, so generation skips it (E14);
-    // a declared variant that 404'd gets the generated copy instead (E15).
-    // Failures are surfaced here, not logged: a console warning fails captures.
-    const soldierTiers = generateSoldierTierTextures(this, registeredSpriteKeys);
-    this.game.registry.set('spriteKeys', [...registeredSpriteKeys, ...soldierTiers.added]);
-    this.game.registry.set('soldierTierFailed', soldierTiers.failed);
+    this.game.registry.set('spriteKeys', registeredSpriteKeys);
 
     // Same idea for portraits, but the consumer is a DOM <img> rather than a
     // Phaser texture, so the load above is purely an existence probe.

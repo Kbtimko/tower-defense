@@ -21,7 +21,7 @@ const makeSoldier = (attackTimer) => ({
   damage: 5, attackRate: 1, attackTimer,
   barracks: { type: 'barracks', level: 1, branch: null },
   takeDamage: vi.fn(),
-  _sprite: { setState: vi.fn() },
+  strike: vi.fn(),
 });
 const makeEnemy = () => ({
   x: 0, y: 0, dead: false, waypointIndex: 0, currentSpeed: 0,
@@ -36,15 +36,16 @@ const makeCtx = (soldier, enemy) => ({
 });
 
 describe('GameScene soldier attack state', () => {
-  it('enters the attack state on the beat the soldier deals damage', () => {
+  it('strikes the enemy it holds on the beat the soldier deals damage', () => {
     const soldier = makeSoldier(0);
-    GameScene.prototype._updateEnemies.call(makeCtx(soldier, makeEnemy()), 0.016);
-    expect(soldier._sprite.setState).toHaveBeenCalledWith('attack');
+    const enemy = makeEnemy();
+    GameScene.prototype._updateEnemies.call(makeCtx(soldier, enemy), 0.016);
+    expect(soldier.strike).toHaveBeenCalledWith(enemy);
   });
 
-  it('does not re-enter the attack state while the swing is on cooldown', () => {
+  it('does not strike again while the swing is on cooldown', () => {
     const soldier = makeSoldier(0.5);
     GameScene.prototype._updateEnemies.call(makeCtx(soldier, makeEnemy()), 0.016);
-    expect(soldier._sprite.setState).not.toHaveBeenCalled();
+    expect(soldier.strike).not.toHaveBeenCalled();
   });
 });

@@ -258,6 +258,8 @@ end facing right.
 
 ### (d) Heroes / Soldiers / Sentries
 
+**Replaced 2026-12-27 by Blender art** in `units/` (see `scripts/blender/README.md`). The prompts below are kept for reference only.
+
 Heroes are small full-body unit sprites (top-down 3/4), `idle` + `move`
 (looping) + `attack` (one-shot). Match each hero's armor color so they read at a
 glance; keep them clearly heroic vs. the enemy chitin.

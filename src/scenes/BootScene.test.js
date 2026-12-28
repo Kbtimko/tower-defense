@@ -4,9 +4,10 @@ import { STORY_SPEAKERS } from '../data/story.js';
 import { portraitPath, REGISTERED_PORTRAITS, registerPortraits } from '../systems/portraitFallback.js';
 import { SPRITE_MANIFEST } from '../data/sprites.js';
 import { spriteTextureKey } from '../systems/spriteKeys.js';
+import { UNIT_ART } from '../data/unitArt.js';
 import { TOWER_DEFS } from '../data/towers.js';
 import { BACKDROP_ART } from '../data/worldMap.js';
-import { SOLDIER_RECOLOR } from '../data/tierLooks.js';
+
 import { setRenderScale } from '../systems/renderScale.js';
 
 vi.mock('phaser', () => ({
@@ -130,10 +131,14 @@ describe('BootScene sprite loading by render scale', () => {
     expect(drone.cfg).toEqual({ frameWidth: drone1x.frameWidth * 2, frameHeight: drone1x.frameHeight * 2 });
   });
 
-  it.each([[1, ''], [2, '@2x']])('at k=%i queues one atlas per tower type and the shared platform once', (k, suffix) => {
+  it.each([[1, ''], [2, '@2x']])('at k=%i queues one atlas per tower and unit, and the shared platform once', (k, suffix) => {
     setRenderScale(k);
     const { images, atlases } = preloadSprites();
-    expect(atlases).toEqual(Object.keys(TOWER_DEFS).map(() => expect.anything()));
+    expect(atlases).toHaveLength(Object.keys(TOWER_DEFS).length + UNIT_ART.length);
+    for (const { atlas } of UNIT_ART) {
+      const base = atlas.path.replace('.png', suffix);
+      expect(atlases).toContainEqual({ key: atlas.key, png: `${base}.png`, json: `${base}.json` });
+    }
     for (const t of Object.keys(TOWER_DEFS)) {
       const base = `assets/sprites/towers/${t}${suffix}`;
       expect(atlases).toContainEqual({ key: `atlas-tower-${t}`, png: `${base}.png`, json: `${base}.json` });
@@ -263,11 +268,10 @@ describe('BootScene autoSend registry seed (#51)', () => {
   });
 });
 
-describe('BootScene soldier tier textures (#49 R2, R15)', () => {
-  const SOLDIER = SPRITE_MANIFEST.find(e => e.category === 'soldier' && e.type === 'default');
+describe('BootScene sprite key registration', () => {
   const TIER_SUFFIX = /-t(1|2|3|4a|4b)$/;
 
-  function run(existing, { variants, failGet = false } = {}) {
+  function run(existing) {
     const scene = new BootScene();
     const set = new Map();
     const loaded = [];
@@ -280,25 +284,10 @@ describe('BootScene soldier tier textures (#49 R2, R15)', () => {
     };
     scene.textures = {
       exists: key => keys.has(key),
-      get: () => {
-        if (failGet) throw new Error('no source');
-        return { getSourceImage: () => ({ width: 96, height: 48 }) };
-      },
-      createCanvas: (key, w, h) => {
-        keys.add(key);
-        return { draw() {}, getData: () => ({ data: new Uint8ClampedArray(w * h * 4) }), putData() {}, refresh() {} };
-      },
-      addSpriteSheet() {},
-      remove: key => keys.delete(key),
     };
     scene.scene = { start() {}, launch() {} };
-    if (variants) SOLDIER.variants = variants;
-    try {
-      scene.preload();
-      scene.create();
-    } finally {
-      delete SOLDIER.variants;
-    }
+    scene.preload();
+    scene.create();
     return { set, loaded };
   }
 
@@ -316,45 +305,6 @@ describe('BootScene soldier tier textures (#49 R2, R15)', () => {
   it('queues no variant load while the manifest declares none (no boot 404)', () => {
     const { loaded } = run([]);
     expect(loaded.filter(l => TIER_SUFFIX.test(l.key))).toEqual([]);
-  });
-
-  it('appends the generated soldier keys AFTER the scanned manifest keys', () => {
-    const scanned = baseKeys();
-    const { set } = run(scanned);
-    const keys = set.get('spriteKeys');
-    expect(keys.slice(0, scanned.length)).toEqual(scanned);
-    const generated = keys.slice(scanned.length);
-    expect(generated.length).toBe(Object.keys(SOLDIER_RECOLOR).length * Object.keys(SOLDIER.states).length);
-    expect(generated.every(k => k.startsWith('sprite-soldier-default-') && TIER_SUFFIX.test(k))).toBe(true);
-    expect(set.get('soldierTierFailed')).toEqual([]);
-  });
-
-  it('surfaces a failed generation in the registry and keeps only the scanned keys', () => {
-    const scanned = baseKeys();
-    const { set } = run(scanned, { failGet: true });
-    expect(set.get('spriteKeys')).toEqual(scanned);
-    expect(set.get('soldierTierFailed')).toHaveLength(Object.keys(SOLDIER_RECOLOR).length * Object.keys(SOLDIER.states).length);
-  });
-
-  it('loads a declared variant state under its variant key and records it when it loaded (E14: no generated copy)', () => {
-    const def = { path: 'assets/sprites/soldiers/default_idle_t4a.png', frameWidth: 48, frameHeight: 48, frames: 6, frameRate: 8 };
-    const vKey = 'sprite-soldier-default-idle-t4a';
-    const scanned = baseKeys();
-    const { loaded, set } = run([...scanned, vKey], { variants: { t4a: { states: { idle: def } } } });
-
-    expect(loaded.find(l => l.key === vKey)).toEqual({ key: vKey, path: def.path, cfg: { frameWidth: 48, frameHeight: 48 } });
-    const keys = set.get('spriteKeys');
-    expect(keys.filter(k => k === vKey)).toHaveLength(1);
-    expect(keys.indexOf(vKey)).toBeLessThan(scanned.length + 1);
-  });
-
-  it('E15: a declared variant that failed to load is filled by generation', () => {
-    const def = { path: 'assets/sprites/soldiers/missing.png', frameWidth: 48, frameHeight: 48, frames: 6 };
-    const vKey = 'sprite-soldier-default-idle-t4a';
-    const scanned = baseKeys();
-    const { set } = run(scanned, { variants: { t4a: { states: { idle: def } } } });
-    const keys = set.get('spriteKeys');
-    expect(keys.indexOf(vKey)).toBeGreaterThanOrEqual(scanned.length);
   });
 });
 

@@ -1,6 +1,7 @@
 import { SPRITE_VARIANTS } from './spriteVariants.js';
 import { SPRITE_2X } from './sprite2x.js';
 import { TOWER_ART } from './towerArt.js';
+import { UNIT_ART } from './unitArt.js';
 import { resolveManifest } from '../systems/spriteResolution.js';
 import { getRenderScale } from '../systems/renderScale.js';
 
@@ -47,9 +48,6 @@ import { getRenderScale } from '../systems/renderScale.js';
 //     t4a: { scale?, anchor?, ground?,
 //            states: { idle: { path, frameWidth, frameHeight, frames, frameRate } } },
 //   },
-// Soldier tier keys a manifest doesn't fill are generated at boot by
-// recolouring the base sheets (src/systems/soldierTierTextures.js); declared
-// art that loaded always wins over the generated copy.
 const BASE_SPRITE_MANIFEST = [
   // Veth Drone — ground, def.radius 9. The 64px cell renders at ~38px. That is
   // deliberately larger than the Graphics circle it replaced: at the original
@@ -148,88 +146,8 @@ const BASE_SPRITE_MANIFEST = [
       death: { path: 'assets/sprites/enemies/titan_death.png',
                frameWidth: 128, frameHeight: 128, frames: 6, frameRate: 10 },
     },
-  },  // Towers live in towerArt.js.
-  // Heroes walk the path, so unlike towers and units they get a real gait:
-  // idle, move and attack all animate.
-  {
-    category: 'hero', type: 'rael',
-    scale: 0.76, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 21.3, width: 27.4 },
-    states: {
-      idle:   { path: 'assets/sprites/heroes/rael_idle.png',
-                frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 8 },
-      move:   { path: 'assets/sprites/heroes/rael_move.png',
-                frameWidth: 64, frameHeight: 64, frames: 8, frameRate: 12 },
-      attack: { path: 'assets/sprites/heroes/rael_attack.png',
-                frameWidth: 64, frameHeight: 64, frames: 5, frameRate: 14 },
-    },
   },
-  {
-    category: 'hero', type: 'engineer',
-    scale: 0.75, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 21.0, width: 30.0 },
-    states: {
-      idle:   { path: 'assets/sprites/heroes/engineer_idle.png',
-                frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 8 },
-      move:   { path: 'assets/sprites/heroes/engineer_move.png',
-                frameWidth: 64, frameHeight: 64, frames: 8, frameRate: 12 },
-      attack: { path: 'assets/sprites/heroes/engineer_attack.png',
-                frameWidth: 64, frameHeight: 64, frames: 5, frameRate: 14 },
-    },
-  },
-  {
-    category: 'hero', type: 'scout',
-    scale: 0.76, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 21.3, width: 28.9 },
-    states: {
-      idle:   { path: 'assets/sprites/heroes/scout_idle.png',
-                frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 8 },
-      move:   { path: 'assets/sprites/heroes/scout_move.png',
-                frameWidth: 64, frameHeight: 64, frames: 8, frameRate: 12 },
-      attack: { path: 'assets/sprites/heroes/scout_attack.png',
-                frameWidth: 64, frameHeight: 64, frames: 5, frameRate: 14 },
-    },
-  },
-  {
-    category: 'hero', type: 'pyro',
-    scale: 0.78, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 21.8, width: 31.2 },
-    states: {
-      idle:   { path: 'assets/sprites/heroes/pyro_idle.png',
-                frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 8 },
-      move:   { path: 'assets/sprites/heroes/pyro_move.png',
-                frameWidth: 64, frameHeight: 64, frames: 8, frameRate: 12 },
-      attack: { path: 'assets/sprites/heroes/pyro_attack.png',
-                frameWidth: 64, frameHeight: 64, frames: 5, frameRate: 14 },
-    },
-  },
-
-  // --- Units -------------------------------------------------------------
-  // The soldier walks to its rally point: a `move` state is wired in
-  // Soldier.update and falls back to idle until a sheet is registered here.
-  // The sentry is bolted down — just idle and attack, like the towers.
-  {
-    category: 'soldier', type: 'default',
-    scale: 0.54, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 12.4, width: 16.2 },
-    states: {
-      idle:   { path: 'assets/sprites/soldiers/default_idle.png',
-                frameWidth: 48, frameHeight: 48, frames: 6, frameRate: 8 },
-      attack: { path: 'assets/sprites/soldiers/default_attack.png',
-                frameWidth: 48, frameHeight: 48, frames: 5, frameRate: 16 },
-    },
-  },
-  {
-    category: 'sentry', type: 'default',
-    scale: 0.58, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 12.8, width: 15.1 },
-    states: {
-      idle:   { path: 'assets/sprites/sentry/default_idle.png',
-                frameWidth: 48, frameHeight: 48, frames: 6, frameRate: 8 },
-      attack: { path: 'assets/sprites/sentry/default_attack.png',
-                frameWidth: 48, frameHeight: 48, frames: 5, frameRate: 16 },
-    },
-  },
+  // Towers live in towerArt.js; heroes, soldiers and the sentry in unitArt.js.
 ];
 
 // Tier-variant art is declared in the GENERATED spriteVariants.js (written by
@@ -245,7 +163,7 @@ export function mergeVariants(manifest, variants) {
 // The 1x manifest, kept for tooling (asset check, art:apply, normalize via node).
 // Runtime code must use spriteManifest() / getSpriteConfig so render scale 2 resolves
 // to the @2x sheets; reading this directly would silently pin the game to 1x art.
-export const SPRITE_MANIFEST = [...mergeVariants(BASE_SPRITE_MANIFEST, SPRITE_VARIANTS), ...TOWER_ART];
+export const SPRITE_MANIFEST = [...mergeVariants(BASE_SPRITE_MANIFEST, SPRITE_VARIANTS), ...TOWER_ART, ...UNIT_ART];
 
 // The manifest the runtime loads and reads. Resolved at call time because
 // main.js sets the render scale AFTER this module is imported; memoised per k so
