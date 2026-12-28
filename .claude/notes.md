@@ -3,13 +3,19 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-28, distinct roads)
+## Current Status (2026-12-28, last three Blender maps)
 
-**2026-12-28: PR open from `visual/blender-maps-4` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-distinct-roads-design.md`.
+**2026-12-28: PR open from `visual/blender-maps-5` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-blender-last-maps-design.md`.
+- **What it ships:** maps 6 (Titan's Reach), 9 (Enemy Homeworld) and 10 (Last Light) have new roads, pads and Blender backdrops. All ten maps are now painted, each with its own road.
+- **Known gaps:** the replaced backdrops of maps 6, 9 and 10 (`map_5_titans_reach`, `map_8_enemy_homeworld`, `map_9_last_light`, without `_v2`) are unused but still in the repo and the build, about 1.6 MB shipped; delete them with Keith's OK. Last Light's 29 s countdown is touchy: re-check it after any change to that map. Not checked: a real phone, `npm run perf`.
+- **Next:** icons (#111). Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, distinct roads)
+
+**2026-12-28: #199 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-distinct-roads-design.md`.
 - **Why:** maps 2, 5 and 8 had nearly the same S-shaped road. The user approved five new shapes (`docs/art-pilot/ten-roads.jpg`).
 - **What it ships:** new roads, pads and backdrops for maps 5 (two loops) and 8 (round a hole, entering from the right). Both keep 67% of lives in the simulator.
 - **Bug fixed:** enemies now face the way they walk on tight loops.
-- **Next:** maps 6 (lightning bolt), 9 (winds outward) and 10 (crossroads) with the approved shapes, then icons. Homeworld's sketch is not winnable yet and needs tuning.
 
 ## Earlier Status (2026-12-28, Blender open-space maps)
 
