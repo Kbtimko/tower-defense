@@ -5,6 +5,7 @@ import { portraitPath, REGISTERED_PORTRAITS, registerPortraits } from '../system
 import { SPRITE_MANIFEST } from '../data/sprites.js';
 import { spriteTextureKey } from '../systems/spriteKeys.js';
 import { UNIT_ART } from '../data/unitArt.js';
+import { ENEMY_ART } from '../data/enemyArt.js';
 import { TOWER_DEFS } from '../data/towers.js';
 import { BACKDROP_ART } from '../data/worldMap.js';
 
@@ -122,20 +123,20 @@ describe('BootScene sprite loading by render scale', () => {
     return { sheets, images, atlases };
   }
 
-  it('at k=2 queues @2x sheets with doubled frames, and the drone too', () => {
+  it('at k=2 queues @2x sheets with doubled frames', () => {
     setRenderScale(2);
     const { sheets, images } = preloadSprites();
-    const drone = sheets.find(s => s.key === spriteTextureKey('enemy', 'drone', 'move'));
-    const drone1x = SPRITE_MANIFEST.find(e => e.category === 'enemy' && e.type === 'drone').states.move;
-    expect(drone.path).toBe(drone1x.path.replace('.png', '@2x.png'));
-    expect(drone.cfg).toEqual({ frameWidth: drone1x.frameWidth * 2, frameHeight: drone1x.frameHeight * 2 });
+    const brute = sheets.find(s => s.key === spriteTextureKey('enemy', 'brute', 'move'));
+    const brute1x = SPRITE_MANIFEST.find(e => e.category === 'enemy' && e.type === 'brute').states.move;
+    expect(brute.path).toBe(brute1x.path.replace('.png', '@2x.png'));
+    expect(brute.cfg).toEqual({ frameWidth: brute1x.frameWidth * 2, frameHeight: brute1x.frameHeight * 2 });
   });
 
-  it.each([[1, ''], [2, '@2x']])('at k=%i queues one atlas per tower and unit, and the shared platform once', (k, suffix) => {
+  it.each([[1, ''], [2, '@2x']])('at k=%i queues one atlas per tower, unit and enemy, and the shared platform once', (k, suffix) => {
     setRenderScale(k);
     const { images, atlases } = preloadSprites();
-    expect(atlases).toHaveLength(Object.keys(TOWER_DEFS).length + UNIT_ART.length);
-    for (const { atlas } of UNIT_ART) {
+    expect(atlases).toHaveLength(Object.keys(TOWER_DEFS).length + UNIT_ART.length + ENEMY_ART.length);
+    for (const { atlas } of [...UNIT_ART, ...ENEMY_ART]) {
       const base = atlas.path.replace('.png', suffix);
       expect(atlases).toContainEqual({ key: atlas.key, png: `${base}.png`, json: `${base}.json` });
     }

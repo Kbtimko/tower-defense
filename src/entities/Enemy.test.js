@@ -13,6 +13,7 @@ vi.mock('phaser', () => ({
 
 import { Enemy } from './Enemy.js';
 import { STATUS_DRAW } from '../data/fx.js';
+import { getSpriteConfig } from '../data/sprites.js';
 import { ENEMY_DEFS } from '../data/enemies.js';
 import { hpBarGeometry } from '../systems/hpBar.js';
 import { spriteTextureKey } from '../systems/spriteKeys.js';
@@ -678,8 +679,10 @@ describe('healer badge (#101)', () => {
       { registry: { get: k => k === 'spriteKeys' ? ['sprite-enemy-mender-move'] : null } },
       { textures: { exists: () => true }, anims: { exists: () => true } });
     expect(e._sprite.active).toBe(true);
-    expect(e._badge.y).toBe(badgeY(ENEMY_DEFS.mender, 48, 48));
-    expect(rects(e._hpBar).at(-1)[2]).toBe(hpBarGeometry(ENEMY_DEFS.mender.radius, 48, 48).top);
+    const { width, height } = getSpriteConfig('enemy', 'mender').body;
+    expect(height).not.toBe(48); // or the cell would pass for the body
+    expect(e._badge.y).toBe(badgeY(ENEMY_DEFS.mender, width, height));
+    expect(rects(e._hpBar).at(-1)[2]).toBe(hpBarGeometry(ENEMY_DEFS.mender.radius, width, height).top);
   });
 
   it('goes when the mender dies', () => {

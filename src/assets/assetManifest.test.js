@@ -53,17 +53,17 @@ describe('2x sprite sheets', () => {
   const sprites = () => requiredAssets().filter(a => a.kind === 'sprite');
 
   it('lists each @2x sheet at twice its 1x size', () => {
-    const one = sprites().find(a => a.id === 'enemy/skitter move');
+    const one = sprites().find(a => a.id === 'enemy/brute move');
     const two = sprites().find(a => a.path === one.path.replace('.png', '@2x.png'));
     expect(two).toBeDefined();
     expect(two.expected).toEqual({ width: one.expected.width * 2, height: one.expected.height * 2 });
     expect(two.url).toBe(one.url.replace('.png', '@2x.png'));
   });
 
-  it('drone has @2x rows at twice its 1x size', () => {
-    const drone = sprites().filter(a => a.id.startsWith('enemy/drone') && !a.path.includes('@2x'));
-    expect(drone.length).toBeGreaterThan(0);
-    for (const one of drone) {
+  it('every flat brute sheet has @2x rows at twice its 1x size', () => {
+    const brute = sprites().filter(a => a.id.startsWith('enemy/brute') && !a.path.includes('@2x'));
+    expect(brute.length).toBeGreaterThan(0);
+    for (const one of brute) {
       const two = sprites().find(a => a.path === one.path.replace('.png', '@2x.png'));
       expect(two, one.path).toBeDefined();
       expect(two.expected).toEqual({ width: one.expected.width * 2, height: one.expected.height * 2 });

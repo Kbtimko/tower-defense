@@ -1,7 +1,7 @@
 # Blender art
 
 3D models scripted in Python, rendered headless to 2D sheets. Covers all six towers
-(five looks each), the four heroes, all five soldier tiers, the sentry, the brute and map 0. Needs Blender 5.2 LTS (`brew install --cask blender@lts`),
+(five looks each), the four heroes, all five soldier tiers, the sentry, all seven enemies and map 0. Needs Blender 5.2 LTS (`brew install --cask blender@lts`),
 and Pillow for `/usr/bin/python3`.
 
 See it in a dev build: `?debug=1&map=0&wave=5&build=archer@0:3,mage@1:4a,cannon@2:4b&autosend=1`.
@@ -33,6 +33,19 @@ node scripts/blender/squeeze.mjs units
 - Everyone shares one rig (`Rig`) and one set of moves (`Mover`), so a new character is a costume, a weapon and an attack.
 - Three views: side, front and back. The game mirrors the side view for walking left.
 - Frame counts, speeds and ground lines the game uses are in `src/data/unitArt.js`.
+
+## Enemies (all but the brute)
+
+```
+blender -b --factory-startup -P scripts/blender/hive.py -- --out $W/hive
+/usr/bin/python3 scripts/blender/pack_atlas.py $W/hive enemies 192 fade
+for t in drone skitter mender colossus phantom titan; do node scripts/blender/squeeze.mjs enemies $t; done
+```
+
+- 405 frames. Render several at once with `--unit drone,skitter` and so on, and wait for all of them before packing.
+- Squeeze by name as above: the brute's sheets are in the same folder and must not be squeezed again.
+- `PPU` in `hive.py` sets each size. Change it there, not with `scale` in the game, or the ink line changes width. Then update that enemy's `stride`, `body` and `ground` in `src/data/enemyArt.js`.
+- `fade` dissolves the corpse over its last two frames. The phantom has no attack, because nothing can block a flyer.
 
 ## Brute and map 0
 
