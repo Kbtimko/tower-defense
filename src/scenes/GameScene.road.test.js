@@ -20,9 +20,10 @@ import { MAPS } from '../data/maps.js';
 import { BLOCKER_TYPES } from '../data/blockerTypes.js';
 import { WORLD_WIDTH, WORLD_HEIGHT, CANVAS_WIDTH } from '../data/layout.js';
 
-// Map 0's road is painted into its backdrop; these tests draw one, so they use the next map.
-// Any map whose road the game still draws itself.
-const map = { ...MAPS.find(m => m.roadRenderer !== 'painted'), blockerSeed: 7 };
+// Every shipped road is painted into its backdrop. These tests cover the road the game draws
+// itself, so one map is switched to it (GameScene also looks the map up in MAPS).
+MAPS[2].roadRenderer = 'procedural';
+const map = { ...MAPS[2], blockerSeed: 7 };
 const makeScene = (textures = new Set()) => {
   const image = { setDepth: vi.fn().mockReturnThis(), setDisplaySize: vi.fn().mockReturnThis(), destroy: vi.fn() };
   const ctx = Object.create(GameScene.prototype);

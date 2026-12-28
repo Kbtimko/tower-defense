@@ -44,7 +44,7 @@ vi.mock('../data/soldiers.js', async (importOriginal) => {
   return { ...real, RALLY_FLAG: Object.freeze({ ...real.RALLY_FLAG, lineWidth: real.RALLY_FLAG.routeDotRadius + 1 }) };
 });
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { loadShippedDOM, liveScene, startLevel } from './gameSceneHarness.js';
 import { MAPS } from '../data/maps.js';
 import { RALLY_FLAG } from '../data/soldiers.js';
@@ -222,12 +222,14 @@ describe('reposition overlay (#63, map 0)', () => {
   });
 
   it('the old cyan ring and path dots are gone', () => {
-    const s = level(MAPS.find(m => m.roadRenderer !== 'painted').id); // painted pads draw nothing here, which would pass vacuously
+    const shipped = MAPS[2].roadRenderer;
+    MAPS[2].roadRenderer = 'procedural'; // painted pads draw nothing here, which would pass vacuously
+    const s = level(2);
     const b = buildBarracks(s);
     enterMove(s, b);
     expect(s.repositionMode).toBe(true);
     s.gfx.calls.length = 0;
-    s._drawZones();
+    try { s._drawZones(); } finally { MAPS[2].roadRenderer = shipped; }
     expect(s.gfx.calls.some(c => c[0] === 'lineStyle')).toBe(true);
     expect(s.gfx.calls.filter(c => c[0] === 'lineStyle' && c[2] === 0x4fc3f7)).toEqual([]);
     expect(s.gfx.calls.filter(c => c[0] === 'fillStyle' && c[1] === 0x4fc3f7)).toEqual([]);
@@ -245,12 +247,18 @@ describe('reposition overlay (#63, map 0)', () => {
   });
 });
 
-// Backlog #89: on map 5 pad 10 is 33.3 px from pad 6, inside the 60 px snap, so a tap
+// Backlog #89: with two pads 33 px apart, inside the 60 px snap, a tap
 // on the barracks used to move it. A tap within TAP_TOWER_RADIUS now cancels, as rally does.
-describe('move-mode tap on the barracks cancels (#89, map 5)', () => {
+describe('move-mode tap on the barracks cancels (#89, pads close together)', () => {
   const HOME = 6;
   const NEIGHBOUR = 10;
-  beforeEach(() => { localStorage.clear(); loadShippedDOM(); });
+  const shipped = MAPS[5].towerSlots;
+  beforeEach(() => {
+    localStorage.clear(); loadShippedDOM();
+    const [x, y] = shipped[HOME]; // no shipped map has pads this close any more
+    MAPS[5].towerSlots = shipped.map((p, i) => (i === NEIGHBOUR ? [x + 0.02, y + 0.03] : p));
+  });
+  afterEach(() => { MAPS[5].towerSlots = shipped; });
 
   function fixture() {
     const s = level(5);

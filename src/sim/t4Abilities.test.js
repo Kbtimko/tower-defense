@@ -39,11 +39,11 @@ describe('below tier 4 is unchanged', () => {
           "wavesSurvived": 14,
         },
         "map8": {
-          "goldFinal": 142,
-          "kills": 197,
-          "leaked": 12,
-          "livesRemaining": 0,
-          "wavesSurvived": 10,
+          "goldFinal": 377,
+          "kills": 335,
+          "leaked": 8,
+          "livesRemaining": 4,
+          "wavesSurvived": 16,
         },
       }
     `);

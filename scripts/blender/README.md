@@ -1,7 +1,7 @@
 # Blender art
 
 3D models scripted in Python, rendered headless to 2D sheets. Covers all six towers
-(five looks each), the four heroes, all five soldier tiers, the sentry, all seven enemies and seven maps (0-4, 6, 7). Needs Blender 5.2 LTS (`brew install --cask blender@lts`),
+(five looks each), the four heroes, all five soldier tiers, the sentry, all seven enemies and all ten maps. Needs Blender 5.2 LTS (`brew install --cask blender@lts`),
 and Pillow for `/usr/bin/python3`.
 
 See it in a dev build: `?debug=1&map=0&wave=5&build=archer@0:3,mage@1:4a,cannon@2:4b&autosend=1`.
@@ -58,8 +58,8 @@ blender -b --factory-startup -P scripts/blender/terrain.py -- --layout $W/layout
 npm run optimize-assets
 ```
 
-- Maps 0-4, 6 and 7 are painted: the road and pads are part of the picture. Moving either in `src/data/maps.js` means rendering that map again, and `src/data/paintedBackdrop.test.js` fails until you do.
-- `SITES` in `terrain.py` holds each map's colours, seed and props. A new map needs an entry there. `deck=True` draws a station deck (floor plates, hull modules, walkway) instead of a landscape; `core` puts a reactor at the end of the road and `breaches` cuts holes to space. A theme with a `void` entry floats the land in a starfield, with `crystals` (colour, clusters) growing on it. `hole` (x0, y0, x1, y1) opens the ground inside a lap. The burrow and gate follow the side the road starts and ends on.
+- Every map is painted: the road and pads are part of the picture. Moving either in `src/data/maps.js` means rendering that map again, and `src/data/paintedBackdrop.test.js` fails until you do.
+- `SITES` in `terrain.py` holds each map's colours, seed and props. A new map needs an entry there. `deck=True` draws a station deck (floor plates, hull modules, walkway) instead of a landscape; `core` puts a reactor at the end of the road and `breaches` cuts holes to space. A theme with a `void` entry floats the land in a starfield, with `crystals` (colour, clusters) growing on it. `hole` (x0, y0, x1, y1) opens the ground inside a lap. A theme with a `pool` entry fills low ground with liquid. `nest` starts the road at a hive inside the map; `growth`, `ruins` and `light` add hive growths, broken city blocks and a lighthouse. The burrow and gate follow the side the road starts and ends on.
 - Balance the layout before rendering: `npm run balance -- --map 1`, then `npm run calibrate:autosend -- --map 1`.
 
 ## Shared
