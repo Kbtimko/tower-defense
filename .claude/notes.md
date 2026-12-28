@@ -3,9 +3,17 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-28, Blender open-space maps)
+## Current Status (2026-12-28, distinct roads)
 
-**2026-12-28: PR open from `visual/blender-maps-3` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-blender-space-maps-design.md`.
+**2026-12-28: PR open from `visual/blender-maps-4` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-distinct-roads-design.md`.
+- **Why:** maps 2, 5 and 8 had nearly the same S-shaped road. The user approved five new shapes (`docs/art-pilot/ten-roads.jpg`).
+- **What it ships:** new roads, pads and backdrops for maps 5 (two loops) and 8 (round a hole, entering from the right). Both keep 67% of lives in the simulator.
+- **Bug fixed:** enemies now face the way they walk on tight loops.
+- **Next:** maps 6 (lightning bolt), 9 (winds outward) and 10 (crossroads) with the approved shapes, then icons. Homeworld's sketch is not winnable yet and needs tuning.
+
+## Earlier Status (2026-12-28, Blender open-space maps)
+
+**2026-12-28: #198 merged into `visual/integration`, not released to `main`. Its roads for maps 5 and 8 are replaced by the status above.** Spec: `docs/superpowers/specs/2026-12-28-blender-space-maps-design.md`.
 - **What it ships:** maps 5 (Asteroid Belt) and 8 (The Void Frontier) have new roads, new pads and Blender backdrops of land floating in space.
 - **Difficulty (simulator, lives kept):** Asteroid Belt 50% to 67%; Void Frontier from unwinnable to 42%. `waveCountdownSec` 34 to 50 and 46 to 62.
 - **Tests:** the simulator's original numbers are frozen with old layouts in `preRefactorMaps.json`; never re-record that file.
