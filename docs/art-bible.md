@@ -202,12 +202,12 @@ checked after scaling.
 
 | Entity | Target (Appendix A) | Today (measured W×H) | Gap |
 |---|---|---|---|
-| drone | 44 | 31×29 | −30 % |
-| skitter | 38 | 23×28 | −26 % |
+| drone | 44 | 49×45 | +11 % (Blender art, 2026-12-27) |
+| skitter | 38 | 39×42 | +11 % (Blender art, 2026-12-27) |
 | brute | 54 | 30×48 | −11 % |
-| colossus | 72 | 39×44 | **−39 %, and shorter than the brute** — breaks the size hierarchy |
-| phantom | 46 | 29×21 | −37 % |
-| titan | 104 | 53×112 | +8 % (fine) |
+| colossus | 72 | 76×66 | +6 % (Blender art, 2026-12-27) |
+| phantom | 46 | 42×40, wings 56 across | −9 % (Blender art, 2026-12-27) |
+| titan | 104 | 111×76 | +7 % (Blender art, 2026-12-27) |
 | towers | ~80 | one 51 px wide platform for all; weapons 45–85 tall | none (Blender art, 2026-12-27) |
 | heroes | ~56 | 45–48 × 59–60 | none (Blender art, 2026-12-27) |
 | soldiers | ~36 | 37–41 × 44–47 | none (Blender art, 2026-12-27) |

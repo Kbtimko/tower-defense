@@ -3,13 +3,21 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-27, Blender heroes and soldiers)
+## Current Status (2026-12-27, Blender enemies)
 
-**2026-12-27: PR open from `visual/blender-units` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-27-blender-units-design.md`.
+**2026-12-27: PR open from `visual/blender-enemies` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-27-blender-enemies-design.md`.
+- **What it ships:** Drone, Skitter, Mender (its own creature now), Colossus, Phantom and Titan in Blender: walk, attack and fall, seen from side, front and back. Every tower, unit and enemy is now Blender art. Rebuild steps: `scripts/blender/README.md`; sizes and strides: `src/data/enemyArt.js`.
+- **Enemies are bigger than before,** at the art bible sizes. Hit radius, speed and health are unchanged.
+- **Removed:** the old enemy sheets and the pre-4.3 footprint test that held enemies at the old sizes.
+- **Known gaps:** maps 2-10 and the icons keep the old style. `npm run art` has no flat sprites left to restyle; whether to delete it is part of item 124. Not checked: a real phone, `npm run perf`. Crowded waves on maps 7-9 were looked at and stay readable.
+- **Next:** maps 2-10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-27, Blender heroes and soldiers)
+
+**2026-12-27: #194 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-27-blender-units-design.md`.
 - **What it ships:** four heroes, five soldier tiers and the sentry in Blender: idle, walk, attack and fall, seen from side, front and back. They face the road while walking and their enemy while fighting. Rebuild steps: `scripts/blender/README.md`; sizes and speeds: `src/data/unitArt.js`.
 - **Removed:** boot-time soldier recolouring, soldier tier scaling, the drawn 4A shield, and the old hero, soldier and sentry sheets.
 - **Known gaps:** the other enemies, maps 2-10 and the icons keep the old style; the Mender still uses the old brute sheets. Not checked: a real phone, `npm run perf`.
-- **Next:** the other enemies (with a Mender of its own), then maps 2-10, then icons. Item 124 has a ready prompt for the clean-up.
 
 ## Earlier Status (2026-12-27, Blender towers)
 

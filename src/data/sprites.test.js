@@ -78,37 +78,23 @@ describe('SPRITE_VARIANTS contract', () => {
 describe('getSpriteConfig by render scale', () => {
   afterEach(() => setRenderScale(1));
 
-  it('at k=2 resolves the drone to its @2x art at half the scale', () => {
-    const base = getSpriteConfig('enemy', 'drone');
+  it('at k=2 resolves a flat sheet to its @2x art at half the scale', () => {
+    const base = getSpriteConfig('enemy', 'brute');
     setRenderScale(2);
-    const at2 = getSpriteConfig('enemy', 'drone');
+    const at2 = getSpriteConfig('enemy', 'brute');
     expect(at2.scale).toBeCloseTo(base.scale / 2, 6);
     expect(at2.states.move.path.endsWith('@2x.png')).toBe(true);
   });
 });
 
 describe('mender art (#101)', () => {
-  afterEach(() => setRenderScale(1));
-
   it('every enemy has art under its runtime id', () => {
     for (const t of Object.keys(ENEMY_DEFS)) expect(getSpriteConfig('enemy', t), t).not.toBeNull();
   });
 
-  // The brute moved to Blender art; the mender keeps the old flat sheets until it has its own.
-  it('keeps the old brute sheets, smaller and tinted', () => {
+  it('is its own art, untinted, and not the brute\'s', () => {
     const mender = getSpriteConfig('enemy', 'mender');
-    expect(mender.states.move.path).toBe('assets/sprites/enemies/brute_move.png');
-    expect(mender.states.death.path).toBe('assets/sprites/enemies/brute_death.png');
-    expect(mender.directions).toBeUndefined();
-    expect(mender.scale).toBe(0.75);
-    expect(mender.tint).toBe(0x6effaa);
-  });
-
-  it('gets the @2x sheets and keeps its tint at render scale 2', () => {
-    setRenderScale(2);
-    const mender = getSpriteConfig('enemy', 'mender');
-    expect(mender.states.move.path.endsWith('@2x.png')).toBe(true);
-    expect(mender.scale).toBeCloseTo(0.375, 6);
-    expect(mender.tint).toBe(0x6effaa);
+    expect(mender.atlas.path).toBe('assets/sprites/enemies/mender.png');
+    expect(mender.tint).toBeUndefined();
   });
 });

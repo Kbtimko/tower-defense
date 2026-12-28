@@ -3,11 +3,13 @@ plus the towers' shared platform image when there is one.
 
 /usr/bin/python3 scripts/blender/pack_atlas.py FRAMES_DIR towers 128
 /usr/bin/python3 scripts/blender/pack_atlas.py FRAMES_DIR units 160
+/usr/bin/python3 scripts/blender/pack_atlas.py FRAMES_DIR enemies 192 fade      corpses dissolve over their last two frames
 """
 import sys, json, pathlib
 from PIL import Image
 
 SRC = pathlib.Path(sys.argv[1]); OUT = pathlib.Path('public/assets/sprites') / sys.argv[2]; CELL = int(sys.argv[3]); GAP = 2
+FADE = {1: .66, 0: .33} if 'fade' in sys.argv[4:] else {}   # by frames left
 TYPES = sorted(d.name for d in SRC.iterdir() if d.is_dir())
 OUT.mkdir(exist_ok=True)
 
@@ -17,6 +19,15 @@ def load(f, cell):
     b = im.getchannel('A').point(lambda a: 255 * (a > 16)).getbbox()
     if min(b[:2]) < 2 or max(b[2:]) > im.width - 2: sys.exit(f'{f}: art touches the cell edge {b}')
     return im.resize((cell, cell), Image.LANCZOS)
+
+
+def fade(art):
+    for n, im in art.items():
+        stem, i = n.rsplit('_', 1)
+        if '_death_' not in n: continue
+        left = sum(m.startswith(stem + '_') for m in art) - 1 - int(i)
+        if left in FADE: im.putalpha(im.getchannel('A').point(lambda a, k=FADE[left]: round(a * k)))
+    return art
 
 
 def shelves(sizes, width):
@@ -32,7 +43,7 @@ for px, cell in ((1, CELL), (2, CELL * 2)):
     tag = '@2x' if px == 2 else ''
     if (SRC / 'platform.png').exists(): load(SRC / 'platform.png', cell).save(OUT / f'platform{tag}.png')
     for t in TYPES:
-        art = {f.stem: load(f, cell) for f in sorted((SRC / t).glob('*.png'))}
+        art = fade({f.stem: load(f, cell) for f in sorted((SRC / t).glob('*.png'))})
         boxes = {n: im.getchannel('A').getbbox() for n, im in art.items()}
         sizes = {n: (b[2] - b[0], b[3] - b[1]) for n, b in boxes.items()}
         W, (pos, H) = min(((w, shelves(sizes, w)) for w in range(256 * px, 1024 * px + 1, 32)), key=lambda c: (max(c[0], c[1][1]) > 2048, c[0] * c[1][1]))
