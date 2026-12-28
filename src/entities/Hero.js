@@ -113,7 +113,7 @@ export class Hero extends Phaser.GameObjects.Container {
       this.dead         = true;
       this.respawnTimer = this._respawnTime;
       this._body.setVisible(false);
-      if (this._sprite?.active) this._sprite.sprite.setVisible(false);
+      this._sprite?.die?.();
       this._hpBar.clear();
       this._attackDamageMult = 1.0;
       if (this._attackDmgRevertEvt) {
@@ -140,7 +140,7 @@ export class Hero extends Phaser.GameObjects.Container {
     this._attackTimer        = 1 / this.def.stats.attackRate;
     this._timeSinceDamage    = HERO_REGEN_DELAY;
     this.setPathPosition(0);
-    if (this._sprite?.active) this._sprite.sprite.setVisible(true);
+    if (this._sprite?.active) this._sprite.revive();
     else this._body.setVisible(true);
     this._redrawHpBar();
     const am = this.scene.game?.registry?.get('audio');
@@ -265,9 +265,11 @@ export class Hero extends Phaser.GameObjects.Container {
       } else {
         this.pathProgress += Math.sign(remaining) * deltaProgress;
       }
+      const from = { x: this.x, y: this.y };
       this.setPathPosition(this.pathProgress);
       this._sprite?.setState('move');
       this._sprite?.setFacing(this._facingX);
+      if (!this._sprite?.acting) this._sprite?.setHeading?.(this.x - from.x, this.y - from.y);
     }
     if (!this.moving) this._sprite?.setState('idle');
 
@@ -288,6 +290,7 @@ export class Hero extends Phaser.GameObjects.Container {
         this._registerDamage(dealt);
         const am = this.scene.game?.registry?.get('audio');
         if (am) am.playSfx('hero-attack');
+        this._sprite?.setHeading?.(nearest.x - this.x, nearest.y - this.y);
         this._sprite?.setState('attack');
         this._attackTimer = 1 / this.def.stats.attackRate;
       }

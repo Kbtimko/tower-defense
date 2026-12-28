@@ -103,3 +103,27 @@ describe('SentryTurret', () => {
     expect(scene.projectiles.length).toBe(1);
   });
 });
+
+describe('SentryTurret aiming', () => {
+  const spied = () => {
+    const scene = makeScene();
+    const s = new SentryTurret(scene, { x: 100, y: 100, ownerHeroId: 'engineer' });
+    s._sprite = { turnToward: vi.fn(), setHeading: vi.fn(), setState: vi.fn(), muzzleOffset: () => ({ x: 16, y: -3 }) };
+    return { scene, s };
+  };
+
+  it('fires from its barrel tip, pointing at the target', () => {
+    const { scene, s } = spied();
+    s.update(0.1, [makeEnemy(130, 100)]);
+    expect(s._sprite.setHeading).toHaveBeenCalledWith(30, 0);
+    expect(scene.projectiles[0]).toMatchObject({ x: 116, y: 97 });
+  });
+
+  it('keeps tracking between shots', () => {
+    const { scene, s } = spied();
+    s.update(0.1, [makeEnemy(130, 100)]);
+    s.update(0.1, [makeEnemy(100, 140)]);
+    expect(scene.projectiles).toHaveLength(1);
+    expect(s._sprite.turnToward).toHaveBeenLastCalledWith(0, 40, expect.any(Number), 0.1);
+  });
+});

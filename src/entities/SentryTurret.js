@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Projectile } from './Projectile.js';
 import { EntitySprite } from '../systems/EntitySprite.js';
+import { TOWER_TURN_RATE } from '../data/towers.js';
 import { unitDepth } from '../systems/grounding.js';
 
 const RANGE     = 100;
@@ -55,12 +56,15 @@ export class SentryTurret extends Phaser.GameObjects.Container {
     this.lifespan -= dt;
     if (this.lifespan <= 0) { this.destroy(); return false; }
     this._cooldown -= dt;
+    const target = this._nearestEnemyInRange(enemies);
+    if (target) this._sprite?.turnToward?.(target.x - this.x, target.y - this.y, TOWER_TURN_RATE, dt);
     if (this._cooldown <= 0) {
-      const target = this._nearestEnemyInRange(enemies);
       if (target) {
         // towerType stays 'archer' (damage source for matchups); fxType is visual only.
+        this._sprite?.setHeading?.(target.x - this.x, target.y - this.y);
+        const tip = this._sprite?.muzzleOffset?.() ?? { x: 0, y: 0 };
         const shot = {
-          x: this.x, y: this.y, target,
+          x: this.x + tip.x, y: this.y + tip.y, target,
           damage: this.damage, splashRadius: 0, pierce: false, slowFactor: 0,
           color: COLOR, towerType: 'archer', fxType: 'sentry', tier: 1, branch: null,
         };

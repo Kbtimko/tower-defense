@@ -671,10 +671,10 @@ describe('Review Focus 3: leaving in rally mode', () => {
   });
 });
 
-describe('Review Focus 5: the muzzle flash lands on the drawn soldier', () => {
+describe('Review Focus 5: the clash spark lands between the drawn soldier and its enemy', () => {
   beforeEach(() => { localStorage.clear(); loadShippedDOM(); });
 
-  it('spawns at drawnPosition(), not the logical road point', () => {
+  it('is measured from drawnPosition(), not the logical road point', () => {
     const s = level();
     const b = buildBarracks(s);
     frame(s); // lays the formation out
@@ -683,10 +683,10 @@ describe('Review Focus 5: the muzzle flash lands on the drawn soldier', () => {
     expect(Math.hypot(drawn.x - lead.x, drawn.y - lead.y)).toBeGreaterThan(1);
     const seen = [];
     s.particleSpawner.spawnMuzzleFlash = vi.fn((x, y) => seen.push({ x, y, drawn: lead.drawnPosition() }));
-    enemyNear(s, lead);
+    const enemy = enemyNear(s, lead);
     frame(s);
     expect(seen).toHaveLength(1);
-    expect({ x: seen[0].x, y: seen[0].y }).toEqual(seen[0].drawn);
+    expect({ x: seen[0].x, y: seen[0].y }).toEqual({ x: (seen[0].drawn.x + enemy.x) / 2, y: (seen[0].drawn.y + enemy.y) / 2 });
   });
 });
 

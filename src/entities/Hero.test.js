@@ -614,3 +614,41 @@ describe('Hero.xpProgress', () => {
     expect(after.level).toBe(before.level);
   });
 });
+
+describe('Hero facing', () => {
+  function spied() {
+    const hero = new Hero(makeScene(), { x: 0, y: 0, pathPoints: [{ x: 0, y: 0 }, { x: 0, y: 400 }] });
+    const headings = [];
+    hero._sprite = {
+      active: true, acting: false, setState: vi.fn(), setFacing() {}, getDisplaySize: () => null,
+      setHeading: (x, y) => headings.push([Math.sign(x), Math.sign(y)]), die: vi.fn(), revive: vi.fn(),
+    };
+    return { hero, headings };
+  }
+
+  it('faces the way the road runs, and back when walking back', () => {
+    const { hero, headings } = spied();
+    hero.moveToProgress(0.5); hero.update(0.1, []);
+    expect(headings.at(-1)).toEqual([0, 1]);
+    hero.moveToProgress(0); hero.update(0.05, []);
+    expect(headings.at(-1)).toEqual([0, -1]);
+  });
+
+  it('turns to the enemy it strikes, and does not turn away mid-swing', () => {
+    const { hero, headings } = spied();
+    const enemy = makeEnemy(20, 0, 9999);
+    hero.update(0.1, [enemy]);
+    expect(headings.at(-1)).toEqual([1, 0]);
+    hero._sprite.acting = true;
+    hero.moveToProgress(0.5); hero.update(0.01, []);
+    expect(headings).toHaveLength(1);
+  });
+
+  it('falls on death and gets up on respawn', () => {
+    const { hero } = spied();
+    hero.takeDamage(99999);
+    expect(hero._sprite.die).toHaveBeenCalledTimes(1);
+    hero.respawn();
+    expect(hero._sprite.revive).toHaveBeenCalledTimes(1);
+  });
+});

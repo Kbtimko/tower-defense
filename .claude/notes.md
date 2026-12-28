@@ -3,15 +3,22 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-27, Blender towers)
+## Current Status (2026-12-27, Blender heroes and soldiers)
+
+**2026-12-27: PR open from `visual/blender-units` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-27-blender-units-design.md`.
+- **What it ships:** four heroes, five soldier tiers and the sentry in Blender: idle, walk, attack and fall, seen from side, front and back. They face the road while walking and their enemy while fighting. Rebuild steps: `scripts/blender/README.md`; sizes and speeds: `src/data/unitArt.js`.
+- **Removed:** boot-time soldier recolouring, soldier tier scaling, the drawn 4A shield, and the old hero, soldier and sentry sheets.
+- **Known gaps:** the other enemies, maps 2-10 and the icons keep the old style; the Mender still uses the old brute sheets. Not checked: a real phone, `npm run perf`.
+- **Next:** the other enemies (with a Mender of its own), then maps 2-10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-27, Blender towers)
 
 **2026-12-27: the user approved the pilot ("pilot is a go") and asked for all tiers of all weapons on the same platform. #192 and #193 are merged into `visual/integration`, not released to `main`.**
 - **What shipped:** 30 tower looks (6 weapons x T1, T2, T3, 4A, 4B) in Blender on one shared platform image. Blender art is now the game's art: `?art=new` and `src/data/pilotArt.js` are gone. Rebuild steps: `scripts/blender/README.md`.
 - **Tier marks:** pips, badge and T4 ring stay. Size scaling and embers are off for this art, because each tier is modelled at its own size.
 - **Pads moved on maps 3, 5, 8 and 9** (ids) so no platforms overlap. Moves were searched to keep the simulator's lives the same: 18 px on one pad can swing a map a lot, so re-run `npm run balance` after any pad move.
 - **FLUX pipeline** (`npm run art`, `art:apply`) refuses Blender art; its tests use `scripts/art/__fixtures__/flatSprites.js`.
-- **Known gaps:** soldiers, hero and the other enemies keep the old style. The Mender keeps the old brute sheets. A tall T4 can cover the badge of the tower behind it on tight spots. Not checked: a real phone, `npm run perf`.
-- **Next:** soldiers and hero, then the other enemies, then maps 2-10.
+- **Known gaps:** a tall T4 can cover the badge of the tower behind it on tight spots. Not checked: a real phone, `npm run perf`.
 
 ## Earlier Status (2026-12-26, Blender art pilot: approved 2026-12-27)
 

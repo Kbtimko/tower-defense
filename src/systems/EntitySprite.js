@@ -58,6 +58,7 @@ export class EntitySprite {
     this.shadow   = null;
     this.platform = null; // still image under art that stands on a shared base
     this._busy    = false; // true while a one-shot (attack/death) anim is playing
+    this._down    = false; // fallen; stays off the field until revive()
     this._flashed = false;
     this._squashX = 1;
     this._squashY = 1;
@@ -166,15 +167,13 @@ export class EntitySprite {
   }
 
   _directional(def) {
-    return def?.rows > 1 || Boolean(def?.atlasPrefix && this.turns);
+    return def?.rows > 1 || Boolean(def?.atlasPrefix && this._config.directions);
   }
 
-  // Direction rows that exist as art: an atlas stores the right half of the ring only.
+  // Direction rows that exist as art: a full ring stores its right half only.
   _rows(def) {
-    if (!def.atlasPrefix) return Array.from({ length: def.rows ?? 1 }, (_, r) => r);
-    const n = this._config.directions;
-    if (!n) return [0];
-    return Array.from({ length: n }, (_, r) => r).filter(r => !mirrorHeading(r, n).flip);
+    const n = def.atlasPrefix ? this._config.directions ?? 1 : def.rows ?? 1;
+    return Array.from({ length: n }, (_, r) => r).filter(r => !this.turns || !mirrorHeading(r, n).flip);
   }
 
   _frameName(def, row, i) {
@@ -266,7 +265,7 @@ export class EntitySprite {
   }
 
   setState(name) {
-    if (!this.active || !this._states.has(name)) return;
+    if (!this.active || this._down || !this._states.has(name)) return;
     const oneShot = !LOOPING.has(name);
     if (this._busy && !oneShot) return; // don't interrupt a one-shot (attack) with a loop
     this._lastState = name;
@@ -285,6 +284,37 @@ export class EntitySprite {
     const key = this._animKey(name);
     this.sprite.once('animationcomplete', () => onComplete?.());
     this.sprite.play({ key, repeat: 0 }, true);
+  }
+
+  // Falls where it stood, then leaves the field, shadow and all, until revive().
+  die() {
+    if (!this.active) return;
+    // A revive during the fall must not be hidden when the fall would have ended.
+    const hide = () => { if (this._down) this._setVisible(false); };
+    if (this._states.has('death')) {
+      this._lastState = 'death'; // so a turn mid-fall carries on falling
+      this.playOnce('death', hide);
+    }
+    this._down = true;
+    if (!this._states.has('death')) hide();
+  }
+
+  revive() {
+    if (!this.active) return;
+    this._down = false;
+    this._busy = false;
+    this._setVisible(true);
+    this.setState(this._defaultState);
+  }
+
+  _setVisible(on) {
+    this.sprite.setVisible(on);
+    this.shadow?.setVisible(on);
+  }
+
+  // Mid-swing or fallen: callers leave the facing alone until it is over.
+  get acting() {
+    return this._busy || this._down;
   }
 
   // Solid-white silhouette for a hit flash. The sprite is this component's to

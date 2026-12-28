@@ -1,7 +1,7 @@
 # Blender art
 
 3D models scripted in Python, rendered headless to 2D sheets. Covers all six towers
-(five looks each), the brute and map 0. Needs Blender 5.2 LTS (`brew install --cask blender@lts`),
+(five looks each), the four heroes, all five soldier tiers, the sentry, the brute and map 0. Needs Blender 5.2 LTS (`brew install --cask blender@lts`),
 and Pillow for `/usr/bin/python3`.
 
 See it in a dev build: `?debug=1&map=0&wave=5&build=archer@0:3,mage@1:4a,cannon@2:4b&autosend=1`.
@@ -13,20 +13,33 @@ With `W` as any scratch folder:
 
 ```
 blender -b --factory-startup -P scripts/blender/towers.py -- --out $W/towers
-/usr/bin/python3 scripts/blender/pack_towers.py $W/towers
-node scripts/blender/squeeze.mjs
+/usr/bin/python3 scripts/blender/pack_atlas.py $W/towers towers 128
+node scripts/blender/squeeze.mjs towers
 ```
 
 - Quick look at one weapon: add `--type ice --tier t3 --preview 1`.
 - Sizes, frame counts and muzzle points the game uses are in `src/data/towerArt.js`.
 - Archer, cannon and sniper store 9 headings, straight down through right to straight up. The game mirrors them for the left.
 
+## Heroes, soldiers and the sentry
+
+```
+blender -b --factory-startup -P scripts/blender/people.py -- --out $W/units
+/usr/bin/python3 scripts/blender/pack_atlas.py $W/units units 160
+node scripts/blender/squeeze.mjs units
+```
+
+- 648 frames. Render several at once with `--unit rael,engineer` and so on (heroes by name, soldiers `t1` to `t4b`, `sentry`), and wait for all of them before packing.
+- Everyone shares one rig (`Rig`) and one set of moves (`Mover`), so a new character is a costume, a weapon and an attack.
+- Three views: side, front and back. The game mirrors the side view for walking left.
+- Frame counts, speeds and ground lines the game uses are in `src/data/unitArt.js`.
+
 ## Brute and map 0
 
 ```
 blender -b --factory-startup -P scripts/blender/brute.py -- --out $W/brute
 /usr/bin/python3 scripts/blender/pack.py $W/brute
-node scripts/blender/squeeze.mjs
+node scripts/blender/squeeze.mjs enemies brute3d
 node scripts/blender/layout.mjs > $W/layout.json
 blender -b --factory-startup -P scripts/blender/terrain.py -- --layout $W/layout.json --scale 1.2961 --out assets-src/backgrounds/map_0_outpost_sigma_v2.png
 npm run optimize-assets
@@ -36,6 +49,7 @@ npm run optimize-assets
 
 ## Shared
 
+- Run `squeeze.mjs` once per pack. It is lossy, so a second run on the same files costs quality.
 - `lastlight.py`: camera (50 degrees), light, toon materials and ink outline. The camera angle is repeated in `src/systems/spriteHeading.js`.
 - `npm run art` and `art:apply` handle flat sheets only and refuse Blender art.
 - Pads must be at least 52 px apart sideways or 40 px up and down, or two platforms overlap. `tierLookPadFit.test.js` checks every map.

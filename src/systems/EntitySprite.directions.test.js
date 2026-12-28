@@ -19,6 +19,10 @@ const CONFIGS = {
       attack: { atlasPrefix: 't2_attack', frameWidth: 8, frameHeight: 8, frames: 2, frameRate: 12 },
     } } },
   },
+  person: {
+    directions: 3, scale: 1, ground: { footY: 10, width: 20 }, atlas: { key: 'ppl', path: 'p.png' },
+    states: Object.fromEntries(['idle', 'attack', 'death'].map(s => [s, { atlasPrefix: `t1_${s}`, frameWidth: 8, frameHeight: 8, frames: 4, frameRate: 8 }])),
+  },
   plain: { scale: 1, states: { move: sheet(4), attack: sheet(4) } },
 };
 vi.mock('../data/sprites.js', () => ({ getSpriteConfig: (_c, type) => CONFIGS[type] ?? null }));
@@ -29,13 +33,14 @@ function make(type) {
   const keys = [...Object.keys(cfg.states).map(s => `sprite-x-${type}-${s}`),
     ...Object.entries(cfg.variants ?? {}).flatMap(([v, d]) => Object.keys(d.states).map(s => `sprite-x-${type}-${s}-${v}`))];
   const sprite = { flipX: false, anims: { currentFrame: null, stop: vi.fn() }, destroy: vi.fn(), displayWidth: 96, displayHeight: 96, y: 0 };
-  for (const m of ['setOrigin', 'setScale', 'on', 'once', 'clearTint']) sprite[m] = vi.fn(() => sprite);
+  for (const m of ['setOrigin', 'setScale', 'on', 'once', 'clearTint', 'setVisible']) sprite[m] = vi.fn(() => sprite);
   sprite.setFlipX = vi.fn(v => { sprite.flipX = v; return sprite; });
   sprite.setTexture = vi.fn(() => sprite);
   sprite.play = vi.fn(() => sprite);
   const created = [];
   const image = { destroy: vi.fn(), setPosition: () => image, setDisplaySize: () => image, setAlpha: () => image, setOrigin: () => image };
   image.setScale = vi.fn(() => image);
+  image.setVisible = vi.fn(() => image);
   const images = [];
   const scene = {
     add: { sprite: () => sprite, image: (x, y, key) => { images.push(key); return image; } },
@@ -139,5 +144,55 @@ describe('atlas art on a shared platform', () => {
     e.destroy();
     expect(image.destroy).toHaveBeenCalled();
     expect(e.platform).toBeNull();
+  });
+});
+
+describe('people: three views from an atlas', () => {
+  it('cuts all three views, with none mistaken for a mirrored heading', () => {
+    const { created } = make('person');
+    expect(created.map(a => a.key).filter(k => k.includes('idle'))).toEqual(['sprite-x-person-idle', 'sprite-x-person-idle#1', 'sprite-x-person-idle#2']);
+    expect(created.find(a => a.key.endsWith('idle#2')).frames[3]).toEqual({ key: 'ppl', frame: 't1_idle_2_3' });
+  });
+  it('walks away in the back view and left as the side view mirrored', () => {
+    const { e, sprite } = make('person');
+    e.setHeading(0, -5);
+    expect(lastPlay(sprite).key).toBe('sprite-x-person-idle#2');
+    e.setHeading(-5, 0);
+    expect(lastPlay(sprite).key).toBe('sprite-x-person-idle');
+    expect(sprite.flipX).toBe(true);
+  });
+});
+
+describe('falling and getting up', () => {
+  const finish = sprite => sprite.once.mock.calls.at(-1)[1]();
+
+  it('plays the fall in the direction faced, then hides the body and its shadow', () => {
+    const { e, sprite, image } = make('person');
+    e.setHeading(0, 5);
+    e.die();
+    expect(lastPlay(sprite)).toEqual({ key: 'sprite-x-person-death#1', repeat: 0 });
+    expect(sprite.setVisible).not.toHaveBeenCalled();
+    finish(sprite);
+    expect(sprite.setVisible).toHaveBeenLastCalledWith(false);
+    expect(image.setVisible).toHaveBeenLastCalledWith(false);
+  });
+  it('ignores walk and attack orders while down', () => {
+    const { e, sprite } = make('person');
+    e.die(); sprite.play.mockClear();
+    e.setState('idle'); e.setState('attack');
+    expect(sprite.play).not.toHaveBeenCalled();
+    expect(e.acting).toBe(true);
+  });
+  it('a revive during the fall is not undone when the fall would have ended', () => {
+    const { e, sprite } = make('person');
+    e.die(); e.revive(); finish(sprite);
+    expect(sprite.setVisible).toHaveBeenLastCalledWith(true);
+    expect(lastPlay(sprite).key).toBe('sprite-x-person-idle');
+    expect(e.acting).toBe(false);
+  });
+  it('art with no fall just disappears', () => {
+    const { e, sprite } = make('plain');
+    e.die();
+    expect(sprite.setVisible).toHaveBeenLastCalledWith(false);
   });
 });

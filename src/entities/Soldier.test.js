@@ -29,7 +29,6 @@ vi.mock('../data/sprites.js', async (importOriginal) => {
 
 import { Soldier } from './Soldier.js';
 import { SPRITE_MANIFEST } from '../data/sprites.js';
-import { SOLDIER_SHIELD } from '../data/tierLooks.js';
 
 // Derived so a future soldier resize doesn't strand hardcoded 0.36-era numbers.
 const SOLDIER_ART = SPRITE_MANIFEST.find((m) => m.category === 'soldier' && m.type === 'default');
@@ -340,11 +339,11 @@ describe('Soldier tier look (R16, R16b, S9, S10)', () => {
   }
   const lastFill = (g) => g.calls.filter(c => c[0] === 'fillStyle').at(-1)[1];
 
-  it('takes the tier variant key and the tier scale on the art', () => {
+  it('takes the art of its tier at its own size', () => {
     const { s } = squad({ level: 3, keys: [...BASE_KEYS, 'sprite-soldier-default-idle-t3'] });
     expect(s._sprite.active).toBe(true);
     expect(s._sprite.resolvedKey('idle')).toMatch(/-t3$/);
-    expect(s._sprite.sprite.scaleX).toBeCloseTo(SOLDIER_SCALE * 1.2, 9);
+    expect(s._sprite.sprite.scaleX).toBe(SOLDIER_SCALE);
   });
 
   it('E12: with no art the fallback body takes the tier colour and grows from its foot', () => {
@@ -363,87 +362,6 @@ describe('Soldier tier look (R16, R16b, S9, S10)', () => {
     expect(s._body.y).toBeCloseTo(0, 9);
   });
 
-  describe('S9: the 4A shield', () => {
-    it('only Vanguard (4A) carries one', () => {
-      expect(squad({ level: 4, branch: 'A' }).s._shield).not.toBeNull();
-      expect(squad({ level: 4, branch: 'A', keys: BASE_KEYS }).s._shield).not.toBeNull();
-      expect(squad({ level: 4, branch: 'B' }).s._shield).toBeNull();
-      expect(squad({ level: 3 }).s._shield).toBeNull();
-    });
-
-    it('is left to the art when the manifest declares real 4A art', () => {
-      const real = getSpriteConfig.getMockImplementation();
-      getSpriteConfig.mockImplementation((c, t) => {
-        const cfg = real(c, t);
-        return c === 'soldier' ? { ...cfg, variants: { t4a: {} } } : cfg;
-      });
-      try {
-        expect(squad({ level: 4, branch: 'A' }).s._shield).toBeNull();
-      } finally {
-        getSpriteConfig.mockImplementation(real);
-      }
-    });
-
-    it('draws in _view above the sprite and body, below the HP bar', () => {
-      const { s } = squad({ level: 4, branch: 'A', keys: BASE_KEYS });
-      const at = (o) => s._view.list.indexOf(o);
-      expect(at(s._shield)).toBeGreaterThan(at(s._sprite.sprite));
-      expect(at(s._shield)).toBeGreaterThan(at(s._body));
-      expect(at(s._shield)).toBe(at(s._hpBar) - 1);
-    });
-
-    it('stands on the foot (art ground line, or the fallback body bottom), scaled by the tier', () => {
-      const art = squad({ level: 4, branch: 'A', keys: BASE_KEYS }).s;
-      expect(art._shield.y).toBeCloseTo(SOLDIER_ART.ground.footY - SOLDIER_SHIELD.footLiftPx, 9);
-      expect(art._shield.x).toBeCloseTo(SOLDIER_SHIELD.dx, 9);
-      expect(art._shield.scaleX).toBeCloseTo(1.3, 9);
-      expect(art._shield.scaleY).toBeCloseTo(1.3, 9);
-      const fallback = squad({ level: 4, branch: 'A' }).s;
-      expect(fallback._shield.y).toBeCloseTo(4 - SOLDIER_SHIELD.footLiftPx, 9);
-    });
-
-    it('is a gradient kite drawn with its bottom on its own origin', () => {
-      const { s } = squad({ level: 4, branch: 'A' });
-      const ys = s._shield.calls.filter(c => c[0] === 'fillTriangle').flatMap(c => [c[2], c[4], c[6]]);
-      expect(ys.length).toBeGreaterThan(0);
-      expect(Math.max(...ys)).toBeCloseTo(0, 9);
-      expect(Math.min(...ys)).toBeCloseTo(-SOLDIER_SHIELD.h, 9);
-      const grads = s._shield.calls.filter(c => c[0] === 'fillGradientStyle');
-      const colours = new Set(grads.flatMap(c => c.slice(1, 5)));
-      expect(colours.has(0xcfe8ff)).toBe(true); // top
-      expect(colours.has(0x6fb6ff)).toBe(true); // bottom
-      expect(s._shield.calls.some(c => c[0] === 'strokePoints')).toBe(true);
-    });
-  });
-
-  for (const keys of [BASE_KEYS, null]) {
-    const label = keys ? 'with art' : 'in the fallback';
-    it(`E19/E20: the shield mirrors to the front ${label}, and a deadzone frame keeps the side`, () => {
-      // Road runs left then turns straight down: x=600 -> 0 at y=0, then y=0 -> 600 at x=0.
-      const L = [{ x: 600, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 600 }];
-      const { barracks, s } = squad({ level: 4, branch: 'A', keys, path: L, at: 0.25 });
-      expect(s._shield.x).toBeGreaterThan(0); // default: faces right
-      barracks.soldierPathProgress = 0.75;
-      s.update(0.1); // marching left
-      expect(s._shield.scaleX).toBeLessThan(0);
-      expect(s._shield.x).toBeLessThan(0);
-      s.setPathProgress(0.6, L); // on the vertical leg: facingDirX gives 0
-      s.update(0.1);
-      expect(s._shield.scaleX).toBeCloseTo(-1.3, 9);
-      expect(s._shield.x).toBeCloseTo(-SOLDIER_SHIELD.dx, 9);
-    });
-
-    it(`E41: the shield hides on death and shows on respawn ${label}`, () => {
-      const { s } = squad({ level: 4, branch: 'A', keys });
-      s.takeDamage(999);
-      expect(s._shield.visible).toBe(false);
-      expect(s.lookSnapshot()).toMatchObject({ shield: false, dead: true });
-      s.respawn();
-      expect(s._shield.visible).toBe(true);
-      expect(s.lookSnapshot()).toMatchObject({ shield: true, dead: false });
-    });
-  }
-
   it('E17: dying and respawning keeps the look built for the barracks tier', () => {
     const { barracks, s } = squad({ level: 3, keys: [...BASE_KEYS, 'sprite-soldier-default-idle-t3'] });
     // A barracks change that did not rebuild this soldier must not restyle it.
@@ -452,39 +370,73 @@ describe('Soldier tier look (R16, R16b, S9, S10)', () => {
     s.respawn();
     s.update(0.016);
     expect(s._variant).toBe('t3');
-    expect(s._sprite.tierScale()).toBe(1.2);
-    expect(s._sprite.sprite.scaleX).toBeCloseTo(SOLDIER_SCALE * 1.2, 9);
+    expect(s._sprite.tierScale()).toBe(1);
+    expect(s._sprite.sprite.scaleX).toBe(SOLDIER_SCALE);
     expect(s._sprite.resolvedKey('idle')).toBe('sprite-soldier-default-idle-t3');
     expect(s.lookSnapshot().key).toBe('sprite-soldier-default-idle-t3');
   });
 
-  it('lookSnapshot reports the tier, key, scale and shield', () => {
+  it('lookSnapshot reports the tier, key and scale', () => {
     const { s } = squad({ level: 4, branch: 'A', keys: BASE_KEYS });
     expect(s.lookSnapshot()).toEqual({
-      level: 4, branch: 'A', key: 'sprite-soldier-default-idle', scale: 1.3, shield: true, dead: false,
+      level: 4, branch: 'A', key: 'sprite-soldier-default-idle', scale: 1, dead: false, drawnTier: null,
     });
-  });
-
-  it('E16: formation spacing grows with the tier display width', () => {
-    const t1 = squad({ keys: BASE_KEYS }).s;
-    const t4 = squad({ level: 4, branch: 'B', keys: BASE_KEYS }).s;
-    const t1Width = t1._sprite.getDisplaySize().width;
-    expect(t1Width).toBeCloseTo(CELL * SOLDIER_SCALE, 9);
-    expect(t4._targetLayout().spacing).toBeCloseTo(SOLDIER_FORMATION.spacingFrac * 1.3 * t1Width, 9);
+    s._sprite.sprite.frame = { name: 't4a_idle_2_0' };
+    expect(s.lookSnapshot().drawnTier).toBe('t4a');
   });
 });
 
-describe('4A shield proportion (4.5)', () => {
-  const drawn = SOLDIER_ART.states.idle.frameWidth * SOLDIER_ART.scale;
-  // Pre-4.5 ratios: shield tuned for the 48px frame drawn at scale 0.36.
-  const PRE_W = 6.5 / (48 * 0.36);
-  const PRE_DX = 3.6 / (48 * 0.36);
-  it('keeps the shield width in proportion to the drawn soldier', () => {
-    expect(SOLDIER_SHIELD.w / drawn).toBeGreaterThan(PRE_W * 0.95);
-    expect(SOLDIER_SHIELD.w / drawn).toBeLessThan(PRE_W * 1.05);
+describe('Soldier in a fight', () => {
+  const ROAD_UP = [{ x: 100, y: 600 }, { x: 100, y: 0 }];
+  function fighter(states = ['idle', 'move', 'attack', 'death']) {
+    const s = makeSquad({ count: 1, path: ROAD_UP }).soldiers[0];
+    const log = { headings: [], states: [] };
+    s._sprite = {
+      active: true, acting: false,
+      hasState: n => states.includes(n),
+      getDisplaySize: () => ({ width: 30, height: 46 }),
+      setState: n => log.states.push(n), setFacing() {}, setHeading: (x, y) => log.headings.push([Math.sign(Math.round(x)), Math.sign(Math.round(y))]),
+      die: vi.fn(), revive: vi.fn(),
+    };
+    return { s, log };
+  }
+
+  it('turns to the enemy it strikes and keeps facing it until the next swing is due', () => {
+    const { s, log } = fighter();
+    s.update(0.016);
+    expect(log.headings.at(-1)).toEqual([0, 1]); // upstream, where enemies come from
+    s.strike({ x: s.drawnPosition().x + 40, y: s.drawnPosition().y });
+    expect(log.headings.at(-1)).toEqual([1, 0]);
+    expect(log.states.at(-1)).toBe('attack');
+    s.update(1 / s.attackRate);
+    expect(log.headings.at(-1)).toEqual([1, 0]);
+    s.update(1 / s.attackRate);
+    expect(log.headings.at(-1)).toEqual([0, 1]);
   });
-  it('keeps the shield offset in proportion to the drawn soldier', () => {
-    expect(SOLDIER_SHIELD.dx / drawn).toBeGreaterThan(PRE_DX * 0.95);
-    expect(SOLDIER_SHIELD.dx / drawn).toBeLessThan(PRE_DX * 1.05);
+
+  it('does not turn mid-swing', () => {
+    const { s, log } = fighter();
+    s._sprite.acting = true;
+    s.update(0.016);
+    expect(log.headings).toEqual([]);
+  });
+
+  it('a drawn walk brings its own bounce; without one the bob stays', () => {
+    const lift = (states) => {
+      const { s } = fighter(states);
+      s.barracks.soldierPathProgress = 0.9;
+      s.update(0.0625);
+      return Math.abs(s._view.y - s._offset.dy);
+    };
+    expect(lift(['idle', 'move'])).toBe(0);
+    expect(lift(['idle'])).toBeGreaterThan(1);
+  });
+
+  it('falls on death and gets up on respawn', () => {
+    const { s } = fighter();
+    s.takeDamage(999);
+    expect(s._sprite.die).toHaveBeenCalledTimes(1);
+    s.respawn();
+    expect(s._sprite.revive).toHaveBeenCalledTimes(1);
   });
 });

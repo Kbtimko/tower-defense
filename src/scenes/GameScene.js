@@ -1005,11 +1005,12 @@ export default class GameScene extends Phaser.Scene {
         if (blocker.attackTimer <= 0) {
           this._dealDamage(enemy, blocker.damage, false, { source: soldierSource(blocker) });
           blocker.attackTimer = 1 / blocker.attackRate;
-          blocker._sprite?.setState('attack');
-          // At the drawn soldier: the formation offset moves the picture off the road point.
+          blocker.strike?.(enemy);
+          // Sparks where blade meets enemy, measured from the drawn soldier: the formation
+          // offset moves the picture off the road point.
           if (this.particleSpawner) {
             const at = blocker.drawnPosition();
-            this.particleSpawner.spawnMuzzleFlash(at.x, at.y, SOLDIER_MUZZLE);
+            this.particleSpawner.spawnMuzzleFlash((at.x + enemy.x) / 2, (at.y + enemy.y) / 2, SOLDIER_MUZZLE);
           }
         }
         if (enemy.dead) continue;
@@ -2681,10 +2682,7 @@ export default class GameScene extends Phaser.Scene {
         const ringPhase = pose ? (pose.ring === 'solid' ? pose.k : pose.phase) : null;
         return { ...t.lookSnapshot(), ring: pose?.ring ?? null, ringPhase };
       }),
-      soldiers: towers.filter(t => t.type === 'barracks').flatMap(b => b.soldiers.map(s => {
-        const l = s.lookSnapshot();
-        return { ...l, keyExists: l.key != null && this.textures.exists(l.key) };
-      })),
+      soldiers: towers.filter(t => t.type === 'barracks').flatMap(b => b.soldiers.map(s => s.lookSnapshot())),
     };
   }
 

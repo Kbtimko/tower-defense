@@ -53,7 +53,7 @@ describe('2x sprite sheets', () => {
   const sprites = () => requiredAssets().filter(a => a.kind === 'sprite');
 
   it('lists each @2x sheet at twice its 1x size', () => {
-    const one = sprites().find(a => a.id === 'soldier/default idle');
+    const one = sprites().find(a => a.id === 'enemy/skitter move');
     const two = sprites().find(a => a.path === one.path.replace('.png', '@2x.png'));
     expect(two).toBeDefined();
     expect(two.expected).toEqual({ width: one.expected.width * 2, height: one.expected.height * 2 });

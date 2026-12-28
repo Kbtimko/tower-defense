@@ -209,9 +209,9 @@ checked after scaling.
 | phantom | 46 | 29×21 | −37 % |
 | titan | 104 | 53×112 | +8 % (fine) |
 | towers | ~80 | one 51 px wide platform for all; weapons 45–85 tall | none (Blender art, 2026-12-27) |
-| heroes | ~56 | 23–30 × 40–41 | −27 % |
-| soldiers | ~36 | 9×14 | **−61 %, barely visible** |
-| sentries | ~36 | 13×23 | −36 % |
+| heroes | ~56 | 45–48 × 59–60 | none (Blender art, 2026-12-27) |
+| soldiers | ~36 | 37–41 × 44–47 | none (Blender art, 2026-12-27) |
+| sentries | ~36 | 34×29 | none (Blender art, 2026-12-27) |
 
 Hierarchy rule (must hold whatever the final numbers are):
 skitter < drone ≈ phantom < brute < colossus < titan, and soldier < hero < tower.

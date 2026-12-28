@@ -1,5 +1,5 @@
 // Tower art: 30 Blender-rendered weapons (six types x T1-T3, T4A, T4B) that all stand on
-// one shared platform image. Built by scripts/blender/towers.py + pack_towers.py; each type
+// one shared platform image. Built by scripts/blender/towers.py + pack_atlas.py; each type
 // is one trimmed atlas whose frames are named `<tier>_<state>_<heading>_<frame>`.
 const DIR = 'assets/sprites/towers';
 const CELL = 128;
