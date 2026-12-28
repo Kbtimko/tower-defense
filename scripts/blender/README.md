@@ -1,23 +1,41 @@
-# Blender art pilot
+# Blender art
 
-3D models scripted in Python, rendered headless to 2D sheets. Needs Blender 5.2 LTS
-(`brew install --cask blender@lts`), and Pillow for `/usr/bin/python3`.
+3D models scripted in Python, rendered headless to 2D sheets. Covers all six towers
+(five looks each), the brute and map 0. Needs Blender 5.2 LTS (`brew install --cask blender@lts`),
+and Pillow for `/usr/bin/python3`.
 
-See it: open the game with `?art=new` (any build, including Vercel previews).
-Dev build, straight into a fight: `?debug=1&art=new&map=0&wave=5&build=barracks@0:1,cannon@2:2,cannon@5:3&autosend=1`.
+See it in a dev build: `?debug=1&map=0&wave=5&build=archer@0:3,mage@1:4a,cannon@2:4b&autosend=1`.
 
-Rebuild, with `W` as any scratch folder:
+## Towers
+
+Every tier of every weapon stands on the same platform image; only the weapon is rendered per tier.
+With `W` as any scratch folder:
+
+```
+blender -b --factory-startup -P scripts/blender/towers.py -- --out $W/towers
+/usr/bin/python3 scripts/blender/pack_towers.py $W/towers
+node scripts/blender/squeeze.mjs
+```
+
+- Quick look at one weapon: add `--type ice --tier t3 --preview 1`.
+- Sizes, frame counts and muzzle points the game uses are in `src/data/towerArt.js`.
+- Archer, cannon and sniper store 9 headings, straight down through right to straight up. The game mirrors them for the left.
+
+## Brute and map 0
 
 ```
 blender -b --factory-startup -P scripts/blender/brute.py -- --out $W/brute
-blender -b --factory-startup -P scripts/blender/cannon.py -- --out $W/cannon
-/usr/bin/python3 scripts/blender/pack.py $W/brute $W/cannon
+/usr/bin/python3 scripts/blender/pack.py $W/brute
 node scripts/blender/squeeze.mjs
 node scripts/blender/layout.mjs > $W/layout.json
-blender -b --factory-startup -P scripts/blender/terrain.py -- --layout $W/layout.json --scale 1.2961 --out assets-src/backgrounds/map_0_outpost_sigma_pilot.png
-ART=new npm run optimize-assets
+blender -b --factory-startup -P scripts/blender/terrain.py -- --layout $W/layout.json --scale 1.2961 --out assets-src/backgrounds/map_0_outpost_sigma_v2.png
+npm run optimize-assets
 ```
 
-- `lastlight.py`: camera (50 degrees), light, toon materials and ink outline shared by everything.
-- Sheets have one row per direction. The camera angle is repeated in `src/systems/spriteHeading.js`.
-- Moving a road point or pad in `src/data/pilotArt.js` means re-rendering the terrain: both are painted in.
+- Map 0's road and pads are painted into its backdrop: moving either in `src/data/maps.js` means rendering the terrain again.
+
+## Shared
+
+- `lastlight.py`: camera (50 degrees), light, toon materials and ink outline. The camera angle is repeated in `src/systems/spriteHeading.js`.
+- `npm run art` and `art:apply` handle flat sheets only and refuse Blender art.
+- Pads must be at least 52 px apart sideways or 40 px up and down, or two platforms overlap. `tierLookPadFit.test.js` checks every map.

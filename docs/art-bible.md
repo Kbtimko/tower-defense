@@ -184,6 +184,8 @@ States stack in that order: disabled beats armed beats selected beats pressed be
   what keeps a dark sprite readable on map 9 lava or map 7 void.
 - The outline is applied by `scripts/art/normalize.py` (1.3), not drawn by the
   generator. Prompts ask for "no outline".
+- Blender art (towers, brute, map 0) gets its ink outline in the render instead
+  (`scripts/blender/lastlight.py`).
 - **[G1 ✓] Plain navy for every unit**, enemies included. Faction is carried
   by the emissive colours, not the outline.
 
@@ -206,7 +208,7 @@ checked after scaling.
 | colossus | 72 | 39×44 | **−39 %, and shorter than the brute** — breaks the size hierarchy |
 | phantom | 46 | 29×21 | −37 % |
 | titan | 104 | 53×112 | +8 % (fine) |
-| towers | ~80 | archer 36×81; others 31–33 × 43–67 | archer is tall; the other five are ~45 px |
+| towers | ~80 | one 51 px wide platform for all; weapons 45–85 tall | none (Blender art, 2026-12-27) |
 | heroes | ~56 | 23–30 × 40–41 | −27 % |
 | soldiers | ~36 | 9×14 | **−61 %, barely visible** |
 | sentries | ~36 | 13×23 | −36 % |
