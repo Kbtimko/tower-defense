@@ -134,7 +134,7 @@ export const MAPS = [
     name: 'Asteroid Belt',
     background: 0x1a1208,
     pathColor: 0x7a5a2a,
-    waypoints: [[0,.351],[.06,.396],[.045,.468],[.07,.523],[.106,.459],[.206,.541],[.221,.649],[.286,.73],[.452,.757],[.467,.721],[.578,.685],[.568,.604],[.588,.541],[.638,.477],[.653,.505],[.673,.468],[.724,.468],[.759,.351],[.789,.396],[.849,.369],[.869,.45],[.884,.432],[.93,.514],[.97,.532],[.97,.595],[1,.622]],
+    waypoints: [[0,0.3778],[0.1016,0.2736],[0.2734,0.225],[0.5469,0.2222],[0.7422,0.2458],[0.8125,0.3447],[0.75,0.4375],[0.5469,0.5],[0.3516,0.5556],[0.2344,0.6319],[0.2227,0.7208],[0.3125,0.7889],[0.5469,0.7917],[0.7813,0.7611],[0.8906,0.6806],[1,0.6111]],
     // Economy derived, not hand-picked -- see
     // docs/superpowers/specs/2026-09-22-campaign-economy-ramp-design.md
     // 13 slots: cheap board 780, fully-upgraded board 4030 (tier-4 cap).
@@ -146,25 +146,22 @@ export const MAPS = [
     overworldArt: 'overworld_4_asteroid_belt.png',
     rewardMult: 0.47,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 34,
+    waveCountdownSec: 50,
     unlockCost: 0,
     waveCount: 14,
     maxTierAllowed: 4,
     storyKey: 'asteroid_belt',
     blurb: 'Mining platforms in the asteroid belt are now frontline battlefields.',
-    backgroundImage: 'map_4_asteroid_belt.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): neutral, dark edges.
-    grade: { tint: [1.00, 1.00, 1.02], contrast: 1.05, saturation: 0.90, brightness: 0.97, vignette: 0.45 },
+    backgroundImage: 'map_4_asteroid_belt_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): neutral, dark edges. Softened: the
+    // painted backdrop already carries the mood.
+    grade: { tint: [1.01, 1.00, 1.01], contrast: 1.04, saturation: 1.00, brightness: 1.01, vignette: 0.26 },
     pathRenderStyle: 'space-lane',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 6453,
     ambientFx: { family: 'stars', seed: 6453 },
-    towerSlots: [
-      [0.094, 0.411], [0.64, 0.552], [0.71, 0.404], [0.785, 0.322],
-      [0.29, 0.67], [0.481, 0.774], [0.248, 0.619], [0.502, 0.656],
-      [0.173, 0.456], [0.41, 0.804], [0.56, 0.522], [0.319, 0.789],
-      [0.385, 0.693],
-    ],
+    towerSlots: [[0.3516,0.3708],[0.4453,0.3625],[0.5391,0.3583],[0.6328,0.3486],[0.7188,0.3444],[0.3203,0.6681],[0.4141,0.6625],[0.5078,0.6542],[0.6016,0.6458],[0.6953,0.6347],[0.7891,0.6111],[0.8828,0.4583],[0.1289,0.3958]],
   },
   {
     id: 5,
@@ -249,7 +246,7 @@ export const MAPS = [
     name: 'The Void Frontier',
     background: 0x030308,
     pathColor: 0x2a2a4a,
-    waypoints: [[0,.198],[.111,.171],[.161,.279],[.176,.261],[.206,.306],[.246,.225],[.291,.342],[.347,.387],[.392,.36],[.467,.387],[.503,.324],[.533,.351],[.533,.405],[.578,.486],[.613,.468],[.658,.514],[.724,.514],[.739,.568],[.799,.559],[.829,.604],[.824,.667],[.854,.739],[.889,.748],[.94,.631],[1,.595]],
+    waypoints: [[0,0.7125],[0.125,0.7639],[0.3125,0.775],[0.5469,0.7722],[0.7031,0.7333],[0.7617,0.6458],[0.6953,0.5417],[0.5078,0.5111],[0.3125,0.5111],[0.2031,0.4611],[0.1836,0.3681],[0.2578,0.2833],[0.4688,0.2472],[0.7031,0.2472],[0.8672,0.3028],[0.918,0.4292],[0.9375,0.5528],[1,0.6083]],
     // Economy derived, not hand-picked -- see
     // docs/superpowers/specs/2026-09-22-campaign-economy-ramp-design.md
     // 16 slots: cheap board 960, fully-upgraded board 4960 (tier-4 cap).
@@ -261,25 +258,22 @@ export const MAPS = [
     overworldArt: 'overworld_7_the_void_frontier.png',
     rewardMult: 0.44,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 46,
+    waveCountdownSec: 62,
     unlockCost: 0,
     waveCount: 15,
     maxTierAllowed: 4,
     storyKey: 'the_void_frontier',
     blurb: 'Beyond the frontier, all navigation beacons are dark. We are alone out here.',
-    backgroundImage: 'map_7_the_void_frontier.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): near-black, cold — 0.6 vignette crushed the nebula and dimmed edge pads.
-    grade: { tint: [0.95, 0.97, 1.04], contrast: 1.08, saturation: 0.95, brightness: 0.97, vignette: 0.45 },
+    backgroundImage: 'map_7_the_void_frontier_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): near-black, cold — 0.6 vignette crushed the nebula and dimmed edge pads. Softened: the
+    // painted backdrop already carries the mood.
+    grade: { tint: [0.99, 0.99, 1.03], contrast: 1.05, saturation: 1.00, brightness: 1.03, vignette: 0.30 },
     pathRenderStyle: 'space-lane',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 3217,
     ambientFx: { family: 'stars', seed: 3217 },
-    towerSlots: [
-      [0.902, 0.633], [0.915, 0.774], [0.798, 0.626], [0.152, 0.33],
-      [0.015, 0.248], [0.348, 0.33], [0.206, 0.359], [0.248, 0.322],
-      [0.635, 0.552], [0.823, 0.752], [0.785, 0.507], [0.123, 0.122],
-      [0.323, 0.426], [0.206, 0.226], [0.835, 0.544], [0.077, 0.233],
-    ],
+    towerSlots: [[0.2109,0.6431],[0.3047,0.6431],[0.3984,0.6431],[0.4922,0.6431],[0.5859,0.6403],[0.6797,0.6389],[0.2656,0.3875],[0.3594,0.3792],[0.4531,0.3792],[0.5469,0.3792],[0.6406,0.3833],[0.7344,0.3917],[0.8242,0.4208],[0.8438,0.5472],[0.1172,0.6361],[0.7695,0.5069]],
   },
   {
     id: 8,

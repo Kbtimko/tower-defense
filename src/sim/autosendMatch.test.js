@@ -29,9 +29,10 @@ describe('matchesBefore', () => {
 // The calibration invariant (scripts/balance.mjs), held on the one map whose
 // menders broke it: with them, auto-send at the old 29 s was far harder than
 // send-on-clear. Its wave table and countdown have to move together.
-describe('map 3 countdown calibration (#101)', () => {
-  it('leaves auto-send no harder than send-on-clear, for both strategies', () => {
-    const map = MAPS[3], waves = MAP_WAVES[3];
+describe('countdown calibration (#101)', () => {
+  // Map 3 first showed the problem; 4, 6 and 7 were re-tuned with it when their roads were redrawn.
+  it.each([3, 4, 6, 7])('map %i: auto-send is no harder than send-on-clear, for both strategies', (id) => {
+    const map = MAPS[id], waves = MAP_WAVES[id];
     const before = bestStrategy(map, waves, { waveTiming: 'onClear' }).best;
     const after = bestStrategy(map, waves, { waveTiming: 'countdown' }).best;
     expect(matchesBefore(before, after, map.startLives), 'best strategy').toBe(true);

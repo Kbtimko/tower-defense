@@ -1,0 +1,1827 @@
+{
+ "maps": [
+  {
+   "id": 4,
+   "name": "Asteroid Belt",
+   "startGold": 200,
+   "startLives": 18,
+   "rewardMult": 0.47,
+   "maxTierAllowed": 4,
+   "waypoints": [
+    [
+     0,
+     0.351
+    ],
+    [
+     0.06,
+     0.396
+    ],
+    [
+     0.045,
+     0.468
+    ],
+    [
+     0.07,
+     0.523
+    ],
+    [
+     0.106,
+     0.459
+    ],
+    [
+     0.206,
+     0.541
+    ],
+    [
+     0.221,
+     0.649
+    ],
+    [
+     0.286,
+     0.73
+    ],
+    [
+     0.452,
+     0.757
+    ],
+    [
+     0.467,
+     0.721
+    ],
+    [
+     0.578,
+     0.685
+    ],
+    [
+     0.568,
+     0.604
+    ],
+    [
+     0.588,
+     0.541
+    ],
+    [
+     0.638,
+     0.477
+    ],
+    [
+     0.653,
+     0.505
+    ],
+    [
+     0.673,
+     0.468
+    ],
+    [
+     0.724,
+     0.468
+    ],
+    [
+     0.759,
+     0.351
+    ],
+    [
+     0.789,
+     0.396
+    ],
+    [
+     0.849,
+     0.369
+    ],
+    [
+     0.869,
+     0.45
+    ],
+    [
+     0.884,
+     0.432
+    ],
+    [
+     0.93,
+     0.514
+    ],
+    [
+     0.97,
+     0.532
+    ],
+    [
+     0.97,
+     0.595
+    ],
+    [
+     1,
+     0.622
+    ]
+   ],
+   "towerSlots": [
+    [
+     0.094,
+     0.411
+    ],
+    [
+     0.64,
+     0.552
+    ],
+    [
+     0.71,
+     0.404
+    ],
+    [
+     0.785,
+     0.322
+    ],
+    [
+     0.29,
+     0.67
+    ],
+    [
+     0.481,
+     0.774
+    ],
+    [
+     0.248,
+     0.619
+    ],
+    [
+     0.502,
+     0.656
+    ],
+    [
+     0.173,
+     0.456
+    ],
+    [
+     0.41,
+     0.804
+    ],
+    [
+     0.56,
+     0.522
+    ],
+    [
+     0.319,
+     0.789
+    ],
+    [
+     0.385,
+     0.693
+    ]
+   ],
+   "waveCountdownSec": 34
+  },
+  {
+   "id": 7,
+   "name": "The Void Frontier",
+   "startGold": 240,
+   "startLives": 12,
+   "rewardMult": 0.44,
+   "maxTierAllowed": 4,
+   "waypoints": [
+    [
+     0,
+     0.198
+    ],
+    [
+     0.111,
+     0.171
+    ],
+    [
+     0.161,
+     0.279
+    ],
+    [
+     0.176,
+     0.261
+    ],
+    [
+     0.206,
+     0.306
+    ],
+    [
+     0.246,
+     0.225
+    ],
+    [
+     0.291,
+     0.342
+    ],
+    [
+     0.347,
+     0.387
+    ],
+    [
+     0.392,
+     0.36
+    ],
+    [
+     0.467,
+     0.387
+    ],
+    [
+     0.503,
+     0.324
+    ],
+    [
+     0.533,
+     0.351
+    ],
+    [
+     0.533,
+     0.405
+    ],
+    [
+     0.578,
+     0.486
+    ],
+    [
+     0.613,
+     0.468
+    ],
+    [
+     0.658,
+     0.514
+    ],
+    [
+     0.724,
+     0.514
+    ],
+    [
+     0.739,
+     0.568
+    ],
+    [
+     0.799,
+     0.559
+    ],
+    [
+     0.829,
+     0.604
+    ],
+    [
+     0.824,
+     0.667
+    ],
+    [
+     0.854,
+     0.739
+    ],
+    [
+     0.889,
+     0.748
+    ],
+    [
+     0.94,
+     0.631
+    ],
+    [
+     1,
+     0.595
+    ]
+   ],
+   "towerSlots": [
+    [
+     0.902,
+     0.633
+    ],
+    [
+     0.915,
+     0.774
+    ],
+    [
+     0.798,
+     0.626
+    ],
+    [
+     0.152,
+     0.33
+    ],
+    [
+     0.015,
+     0.248
+    ],
+    [
+     0.348,
+     0.33
+    ],
+    [
+     0.206,
+     0.359
+    ],
+    [
+     0.248,
+     0.322
+    ],
+    [
+     0.635,
+     0.552
+    ],
+    [
+     0.823,
+     0.752
+    ],
+    [
+     0.785,
+     0.507
+    ],
+    [
+     0.123,
+     0.122
+    ],
+    [
+     0.323,
+     0.426
+    ],
+    [
+     0.206,
+     0.226
+    ],
+    [
+     0.835,
+     0.544
+    ],
+    [
+     0.077,
+     0.233
+    ]
+   ],
+   "waveCountdownSec": 46
+  }
+ ],
+ "golden": {
+  "4:start/T1": {
+   "map": 4,
+   "name": "Asteroid Belt",
+   "won": true,
+   "wavesSurvived": 14,
+   "totalWaves": 14,
+   "livesRemaining": 10,
+   "livesLost": 8,
+   "goldFinal": 334,
+   "towersBuilt": 13,
+   "kills": 227,
+   "leaked": 8,
+   "blockedSeconds": 85.3,
+   "soldierDeaths": 67,
+   "heroBlockedSeconds": 172.6,
+   "heroDeaths": 9,
+   "heroDamageDealt": 5134,
+   "heroLevel": 4,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 10,
+     "goldAfter": 98,
+     "towersBuilt": 2,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 306,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 8,
+     "goldAfter": 56,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 414,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 56,
+     "goldAfter": 135,
+     "towersBuilt": 3,
+     "livesLost": 3,
+     "livesRemaining": 15,
+     "heroDamageDealt": 612,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 45,
+     "goldAfter": 113,
+     "towersBuilt": 4,
+     "livesLost": 1,
+     "livesRemaining": 14,
+     "heroDamageDealt": 812,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 23,
+     "goldAfter": 149,
+     "towersBuilt": 5,
+     "livesLost": 1,
+     "livesRemaining": 13,
+     "heroDamageDealt": 1136,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 59,
+     "goldAfter": 190,
+     "towersBuilt": 6,
+     "livesLost": 0,
+     "livesRemaining": 13,
+     "heroDamageDealt": 1504,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 10,
+     "goldAfter": 146,
+     "towersBuilt": 8,
+     "livesLost": 0,
+     "livesRemaining": 13,
+     "heroDamageDealt": 2159,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 56,
+     "goldAfter": 176,
+     "towersBuilt": 9,
+     "livesLost": 2,
+     "livesRemaining": 11,
+     "heroDamageDealt": 2263,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 26,
+     "goldAfter": 172,
+     "towersBuilt": 11,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 2395,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 22,
+     "goldAfter": 198,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 3001,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 11,
+     "goldAtWaveStart": 48,
+     "goldAfter": 184,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 3586,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 12,
+     "goldAtWaveStart": 34,
+     "goldAfter": 224,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 3786,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 13,
+     "goldAtWaveStart": 14,
+     "goldAfter": 242,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 4757,
+     "heroLevel": 4,
+     "timedOut": false
+    },
+    {
+     "wave": 14,
+     "goldAtWaveStart": 2,
+     "goldAfter": 334,
+     "towersBuilt": 13,
+     "livesLost": 1,
+     "livesRemaining": 10,
+     "heroDamageDealt": 5134,
+     "heroLevel": 4,
+     "timedOut": false
+    }
+   ]
+  },
+  "4:start/T3": {
+   "map": 4,
+   "name": "Asteroid Belt",
+   "won": true,
+   "wavesSurvived": 14,
+   "totalWaves": 14,
+   "livesRemaining": 7,
+   "livesLost": 11,
+   "goldFinal": 369,
+   "towersBuilt": 13,
+   "kills": 224,
+   "leaked": 11,
+   "blockedSeconds": 158.8,
+   "soldierDeaths": 54,
+   "heroBlockedSeconds": 158.8,
+   "heroDeaths": 8,
+   "heroDamageDealt": 4709,
+   "heroLevel": 4,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 10,
+     "goldAfter": 98,
+     "towersBuilt": 2,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 306,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 33,
+     "goldAfter": 75,
+     "towersBuilt": 2,
+     "livesLost": 1,
+     "livesRemaining": 17,
+     "heroDamageDealt": 441,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 15,
+     "goldAfter": 95,
+     "towersBuilt": 3,
+     "livesLost": 3,
+     "livesRemaining": 14,
+     "heroDamageDealt": 639,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 0,
+     "goldAfter": 78,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 14,
+     "heroDamageDealt": 829,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 18,
+     "goldAfter": 126,
+     "towersBuilt": 4,
+     "livesLost": 4,
+     "livesRemaining": 10,
+     "heroDamageDealt": 883,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 36,
+     "goldAfter": 167,
+     "towersBuilt": 5,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1169,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 17,
+     "goldAfter": 153,
+     "towersBuilt": 7,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1799,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 3,
+     "goldAfter": 143,
+     "towersBuilt": 9,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1942,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 3,
+     "goldAfter": 149,
+     "towersBuilt": 10,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 2074,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 9,
+     "goldAfter": 185,
+     "towersBuilt": 11,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 2595,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 11,
+     "goldAtWaveStart": 5,
+     "goldAfter": 141,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 3180,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 12,
+     "goldAtWaveStart": 21,
+     "goldAfter": 211,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 3380,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 13,
+     "goldAtWaveStart": 31,
+     "goldAfter": 259,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 4332,
+     "heroLevel": 4,
+     "timedOut": false
+    },
+    {
+     "wave": 14,
+     "goldAtWaveStart": 49,
+     "goldAfter": 369,
+     "towersBuilt": 13,
+     "livesLost": 3,
+     "livesRemaining": 7,
+     "heroDamageDealt": 4709,
+     "heroLevel": 4,
+     "timedOut": false
+    }
+   ]
+  },
+  "4:ground/T1": {
+   "map": 4,
+   "name": "Asteroid Belt",
+   "won": true,
+   "wavesSurvived": 14,
+   "totalWaves": 14,
+   "livesRemaining": 10,
+   "livesLost": 8,
+   "goldFinal": 334,
+   "towersBuilt": 13,
+   "kills": 227,
+   "leaked": 8,
+   "blockedSeconds": 85.3,
+   "soldierDeaths": 67,
+   "heroBlockedSeconds": 172.6,
+   "heroDeaths": 9,
+   "heroDamageDealt": 5134,
+   "heroLevel": 4,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 10,
+     "goldAfter": 98,
+     "towersBuilt": 2,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 306,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 8,
+     "goldAfter": 56,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 414,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 56,
+     "goldAfter": 135,
+     "towersBuilt": 3,
+     "livesLost": 3,
+     "livesRemaining": 15,
+     "heroDamageDealt": 612,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 45,
+     "goldAfter": 113,
+     "towersBuilt": 4,
+     "livesLost": 1,
+     "livesRemaining": 14,
+     "heroDamageDealt": 812,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 23,
+     "goldAfter": 149,
+     "towersBuilt": 5,
+     "livesLost": 1,
+     "livesRemaining": 13,
+     "heroDamageDealt": 1136,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 59,
+     "goldAfter": 190,
+     "towersBuilt": 6,
+     "livesLost": 0,
+     "livesRemaining": 13,
+     "heroDamageDealt": 1504,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 10,
+     "goldAfter": 146,
+     "towersBuilt": 8,
+     "livesLost": 0,
+     "livesRemaining": 13,
+     "heroDamageDealt": 2159,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 56,
+     "goldAfter": 176,
+     "towersBuilt": 9,
+     "livesLost": 2,
+     "livesRemaining": 11,
+     "heroDamageDealt": 2263,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 26,
+     "goldAfter": 172,
+     "towersBuilt": 11,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 2395,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 22,
+     "goldAfter": 198,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 3001,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 11,
+     "goldAtWaveStart": 48,
+     "goldAfter": 184,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 3586,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 12,
+     "goldAtWaveStart": 34,
+     "goldAfter": 224,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 3786,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 13,
+     "goldAtWaveStart": 14,
+     "goldAfter": 242,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 11,
+     "heroDamageDealt": 4757,
+     "heroLevel": 4,
+     "timedOut": false
+    },
+    {
+     "wave": 14,
+     "goldAtWaveStart": 2,
+     "goldAfter": 334,
+     "towersBuilt": 13,
+     "livesLost": 1,
+     "livesRemaining": 10,
+     "heroDamageDealt": 5134,
+     "heroLevel": 4,
+     "timedOut": false
+    }
+   ]
+  },
+  "4:ground/T3": {
+   "map": 4,
+   "name": "Asteroid Belt",
+   "won": true,
+   "wavesSurvived": 14,
+   "totalWaves": 14,
+   "livesRemaining": 7,
+   "livesLost": 11,
+   "goldFinal": 369,
+   "towersBuilt": 13,
+   "kills": 224,
+   "leaked": 11,
+   "blockedSeconds": 158.8,
+   "soldierDeaths": 54,
+   "heroBlockedSeconds": 158.8,
+   "heroDeaths": 8,
+   "heroDamageDealt": 4709,
+   "heroLevel": 4,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 10,
+     "goldAfter": 98,
+     "towersBuilt": 2,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 306,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 33,
+     "goldAfter": 75,
+     "towersBuilt": 2,
+     "livesLost": 1,
+     "livesRemaining": 17,
+     "heroDamageDealt": 441,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 15,
+     "goldAfter": 95,
+     "towersBuilt": 3,
+     "livesLost": 3,
+     "livesRemaining": 14,
+     "heroDamageDealt": 639,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 0,
+     "goldAfter": 78,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 14,
+     "heroDamageDealt": 829,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 18,
+     "goldAfter": 126,
+     "towersBuilt": 4,
+     "livesLost": 4,
+     "livesRemaining": 10,
+     "heroDamageDealt": 883,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 36,
+     "goldAfter": 167,
+     "towersBuilt": 5,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1169,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 17,
+     "goldAfter": 153,
+     "towersBuilt": 7,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1799,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 3,
+     "goldAfter": 143,
+     "towersBuilt": 9,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1942,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 3,
+     "goldAfter": 149,
+     "towersBuilt": 10,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 2074,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 9,
+     "goldAfter": 185,
+     "towersBuilt": 11,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 2595,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 11,
+     "goldAtWaveStart": 5,
+     "goldAfter": 141,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 3180,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 12,
+     "goldAtWaveStart": 21,
+     "goldAfter": 211,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 3380,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 13,
+     "goldAtWaveStart": 31,
+     "goldAfter": 259,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 4332,
+     "heroLevel": 4,
+     "timedOut": false
+    },
+    {
+     "wave": 14,
+     "goldAtWaveStart": 49,
+     "goldAfter": 369,
+     "towersBuilt": 13,
+     "livesLost": 3,
+     "livesRemaining": 7,
+     "heroDamageDealt": 4709,
+     "heroLevel": 4,
+     "timedOut": false
+    }
+   ]
+  },
+  "4:none": {
+   "map": 4,
+   "name": "Asteroid Belt",
+   "won": true,
+   "wavesSurvived": 14,
+   "totalWaves": 14,
+   "livesRemaining": 12,
+   "livesLost": 6,
+   "goldFinal": 361,
+   "towersBuilt": 13,
+   "kills": 229,
+   "leaked": 6,
+   "blockedSeconds": 0,
+   "soldierDeaths": 0,
+   "heroBlockedSeconds": 154.43,
+   "heroDeaths": 7,
+   "heroDamageDealt": 4996,
+   "heroLevel": 4,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 20,
+     "goldAfter": 108,
+     "towersBuilt": 2,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 306,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 18,
+     "goldAfter": 66,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 18,
+     "heroDamageDealt": 414,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 6,
+     "goldAfter": 90,
+     "towersBuilt": 4,
+     "livesLost": 2,
+     "livesRemaining": 16,
+     "heroDamageDealt": 612,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 0,
+     "goldAfter": 68,
+     "towersBuilt": 5,
+     "livesLost": 1,
+     "livesRemaining": 15,
+     "heroDamageDealt": 732,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 8,
+     "goldAfter": 140,
+     "towersBuilt": 6,
+     "livesLost": 0,
+     "livesRemaining": 15,
+     "heroDamageDealt": 1146,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 0,
+     "goldAfter": 131,
+     "towersBuilt": 7,
+     "livesLost": 0,
+     "livesRemaining": 15,
+     "heroDamageDealt": 1254,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 41,
+     "goldAfter": 177,
+     "towersBuilt": 8,
+     "livesLost": 0,
+     "livesRemaining": 15,
+     "heroDamageDealt": 1899,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 27,
+     "goldAfter": 137,
+     "towersBuilt": 10,
+     "livesLost": 3,
+     "livesRemaining": 12,
+     "heroDamageDealt": 2003,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 47,
+     "goldAfter": 193,
+     "towersBuilt": 11,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 2135,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 13,
+     "goldAfter": 189,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 2693,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 11,
+     "goldAtWaveStart": 39,
+     "goldAfter": 175,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 3278,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 12,
+     "goldAtWaveStart": 25,
+     "goldAfter": 215,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 3468,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 13,
+     "goldAtWaveStart": 5,
+     "goldAfter": 233,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 4400,
+     "heroLevel": 4,
+     "timedOut": false
+    },
+    {
+     "wave": 14,
+     "goldAtWaveStart": 23,
+     "goldAfter": 361,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 4996,
+     "heroLevel": 4,
+     "timedOut": false
+    }
+   ]
+  },
+  "7:start/T1": {
+   "map": 7,
+   "name": "The Void Frontier",
+   "won": false,
+   "wavesSurvived": 5,
+   "totalWaves": 15,
+   "livesRemaining": 0,
+   "livesLost": 12,
+   "goldFinal": 85,
+   "towersBuilt": 7,
+   "kills": 68,
+   "leaked": 12,
+   "blockedSeconds": 97.53,
+   "soldierDeaths": 77,
+   "heroBlockedSeconds": 53.13,
+   "heroDeaths": 3,
+   "heroDamageDealt": 1630,
+   "heroLevel": 1,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 50,
+     "goldAfter": 97,
+     "towersBuilt": 2,
+     "livesLost": 4,
+     "livesRemaining": 8,
+     "heroDamageDealt": 270,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 7,
+     "goldAfter": 102,
+     "towersBuilt": 3,
+     "livesLost": 1,
+     "livesRemaining": 7,
+     "heroDamageDealt": 594,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 12,
+     "goldAfter": 106,
+     "towersBuilt": 4,
+     "livesLost": 5,
+     "livesRemaining": 2,
+     "heroDamageDealt": 882,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 16,
+     "goldAfter": 93,
+     "towersBuilt": 5,
+     "livesLost": 1,
+     "livesRemaining": 1,
+     "heroDamageDealt": 1054,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 3,
+     "goldAfter": 140,
+     "towersBuilt": 6,
+     "livesLost": 0,
+     "livesRemaining": 1,
+     "heroDamageDealt": 1612,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 50,
+     "goldAfter": 85,
+     "towersBuilt": 7,
+     "livesLost": 1,
+     "livesRemaining": 0,
+     "heroDamageDealt": 1630,
+     "heroLevel": 1,
+     "timedOut": false
+    }
+   ]
+  },
+  "7:start/T3": {
+   "map": 7,
+   "name": "The Void Frontier",
+   "won": false,
+   "wavesSurvived": 2,
+   "totalWaves": 15,
+   "livesRemaining": 0,
+   "livesLost": 12,
+   "goldFinal": 64,
+   "towersBuilt": 2,
+   "kills": 24,
+   "leaked": 12,
+   "blockedSeconds": 12.73,
+   "soldierDeaths": 5,
+   "heroBlockedSeconds": 18.03,
+   "heroDeaths": 1,
+   "heroDamageDealt": 909,
+   "heroLevel": 1,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 50,
+     "goldAfter": 97,
+     "towersBuilt": 2,
+     "livesLost": 4,
+     "livesRemaining": 8,
+     "heroDamageDealt": 270,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 32,
+     "goldAfter": 133,
+     "towersBuilt": 2,
+     "livesLost": 0,
+     "livesRemaining": 8,
+     "heroDamageDealt": 612,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 38,
+     "goldAfter": 64,
+     "towersBuilt": 2,
+     "livesLost": 8,
+     "livesRemaining": 0,
+     "heroDamageDealt": 909,
+     "heroLevel": 1,
+     "timedOut": false
+    }
+   ]
+  },
+  "7:ground/T1": {
+   "map": 7,
+   "name": "The Void Frontier",
+   "won": false,
+   "wavesSurvived": 11,
+   "totalWaves": 15,
+   "livesRemaining": 0,
+   "livesLost": 12,
+   "goldFinal": 99,
+   "towersBuilt": 16,
+   "kills": 192,
+   "leaked": 12,
+   "blockedSeconds": 215.33,
+   "soldierDeaths": 170,
+   "heroBlockedSeconds": 119.83,
+   "heroDeaths": 7,
+   "heroDamageDealt": 3547,
+   "heroLevel": 2,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 0,
+     "goldAfter": 67,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 270,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 7,
+     "goldAfter": 108,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 594,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 8,
+     "goldAfter": 127,
+     "towersBuilt": 4,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 990,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 37,
+     "goldAfter": 114,
+     "towersBuilt": 5,
+     "livesLost": 1,
+     "livesRemaining": 11,
+     "heroDamageDealt": 1198,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 24,
+     "goldAfter": 151,
+     "towersBuilt": 6,
+     "livesLost": 2,
+     "livesRemaining": 9,
+     "heroDamageDealt": 1756,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 1,
+     "goldAfter": 58,
+     "towersBuilt": 8,
+     "livesLost": 2,
+     "livesRemaining": 7,
+     "heroDamageDealt": 1774,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 8,
+     "goldAfter": 159,
+     "towersBuilt": 8,
+     "livesLost": 0,
+     "livesRemaining": 7,
+     "heroDamageDealt": 2224,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 9,
+     "goldAfter": 96,
+     "towersBuilt": 10,
+     "livesLost": 3,
+     "livesRemaining": 4,
+     "heroDamageDealt": 2232,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 6,
+     "goldAfter": 175,
+     "towersBuilt": 11,
+     "livesLost": 0,
+     "livesRemaining": 4,
+     "heroDamageDealt": 3048,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 25,
+     "goldAfter": 187,
+     "towersBuilt": 13,
+     "livesLost": 1,
+     "livesRemaining": 3,
+     "heroDamageDealt": 3063,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 11,
+     "goldAtWaveStart": 7,
+     "goldAfter": 199,
+     "towersBuilt": 15,
+     "livesLost": 1,
+     "livesRemaining": 2,
+     "heroDamageDealt": 3525,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 12,
+     "goldAtWaveStart": 19,
+     "goldAfter": 99,
+     "towersBuilt": 16,
+     "livesLost": 2,
+     "livesRemaining": 0,
+     "heroDamageDealt": 3547,
+     "heroLevel": 2,
+     "timedOut": false
+    }
+   ]
+  },
+  "7:ground/T3": {
+   "map": 7,
+   "name": "The Void Frontier",
+   "won": false,
+   "wavesSurvived": 13,
+   "totalWaves": 15,
+   "livesRemaining": 0,
+   "livesLost": 12,
+   "goldFinal": 188,
+   "towersBuilt": 16,
+   "kills": 247,
+   "leaked": 12,
+   "blockedSeconds": 610.6,
+   "soldierDeaths": 192,
+   "heroBlockedSeconds": 130.73,
+   "heroDeaths": 8,
+   "heroDamageDealt": 4304,
+   "heroLevel": 3,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 0,
+     "goldAfter": 67,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 270,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 7,
+     "goldAfter": 108,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 594,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 8,
+     "goldAfter": 127,
+     "towersBuilt": 4,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 990,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 2,
+     "goldAfter": 79,
+     "towersBuilt": 5,
+     "livesLost": 1,
+     "livesRemaining": 11,
+     "heroDamageDealt": 1146,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 19,
+     "goldAfter": 141,
+     "towersBuilt": 6,
+     "livesLost": 3,
+     "livesRemaining": 8,
+     "heroDamageDealt": 1704,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 46,
+     "goldAfter": 168,
+     "towersBuilt": 6,
+     "livesLost": 1,
+     "livesRemaining": 7,
+     "heroDamageDealt": 1722,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 18,
+     "goldAfter": 164,
+     "towersBuilt": 8,
+     "livesLost": 1,
+     "livesRemaining": 6,
+     "heroDamageDealt": 2172,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 14,
+     "goldAfter": 111,
+     "towersBuilt": 10,
+     "livesLost": 2,
+     "livesRemaining": 4,
+     "heroDamageDealt": 2178,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 21,
+     "goldAfter": 190,
+     "towersBuilt": 11,
+     "livesLost": 0,
+     "livesRemaining": 4,
+     "heroDamageDealt": 2989,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 10,
+     "goldAfter": 207,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 4,
+     "heroDamageDealt": 2998,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 11,
+     "goldAtWaveStart": 27,
+     "goldAfter": 224,
+     "towersBuilt": 15,
+     "livesLost": 0,
+     "livesRemaining": 4,
+     "heroDamageDealt": 3460,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 12,
+     "goldAtWaveStart": 14,
+     "goldAfter": 146,
+     "towersBuilt": 16,
+     "livesLost": 2,
+     "livesRemaining": 2,
+     "heroDamageDealt": 3482,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 13,
+     "goldAtWaveStart": 26,
+     "goldAfter": 203,
+     "towersBuilt": 16,
+     "livesLost": 0,
+     "livesRemaining": 2,
+     "heroDamageDealt": 4224,
+     "heroLevel": 3,
+     "timedOut": false
+    },
+    {
+     "wave": 14,
+     "goldAtWaveStart": 23,
+     "goldAfter": 188,
+     "towersBuilt": 16,
+     "livesLost": 2,
+     "livesRemaining": 0,
+     "heroDamageDealt": 4304,
+     "heroLevel": 3,
+     "timedOut": false
+    }
+   ]
+  },
+  "7:none": {
+   "map": 7,
+   "name": "The Void Frontier",
+   "won": false,
+   "wavesSurvived": 9,
+   "totalWaves": 15,
+   "livesRemaining": 0,
+   "livesLost": 12,
+   "goldFinal": 110,
+   "towersBuilt": 15,
+   "kills": 150,
+   "leaked": 12,
+   "blockedSeconds": 0,
+   "soldierDeaths": 0,
+   "heroBlockedSeconds": 85.27,
+   "heroDeaths": 5,
+   "heroDamageDealt": 2888,
+   "heroLevel": 2,
+   "waveLog": [
+    {
+     "wave": 1,
+     "goldAtWaveStart": 0,
+     "goldAfter": 67,
+     "towersBuilt": 3,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 270,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 2,
+     "goldAtWaveStart": 7,
+     "goldAfter": 108,
+     "towersBuilt": 4,
+     "livesLost": 0,
+     "livesRemaining": 12,
+     "heroDamageDealt": 594,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 3,
+     "goldAtWaveStart": 18,
+     "goldAfter": 132,
+     "towersBuilt": 5,
+     "livesLost": 1,
+     "livesRemaining": 11,
+     "heroDamageDealt": 846,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 4,
+     "goldAtWaveStart": 42,
+     "goldAfter": 119,
+     "towersBuilt": 6,
+     "livesLost": 1,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1052,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 5,
+     "goldAtWaveStart": 29,
+     "goldAfter": 166,
+     "towersBuilt": 7,
+     "livesLost": 0,
+     "livesRemaining": 10,
+     "heroDamageDealt": 1610,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 6,
+     "goldAtWaveStart": 16,
+     "goldAfter": 73,
+     "towersBuilt": 9,
+     "livesLost": 2,
+     "livesRemaining": 8,
+     "heroDamageDealt": 1628,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 7,
+     "goldAtWaveStart": 13,
+     "goldAfter": 164,
+     "towersBuilt": 10,
+     "livesLost": 0,
+     "livesRemaining": 8,
+     "heroDamageDealt": 2078,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 8,
+     "goldAtWaveStart": 14,
+     "goldAfter": 71,
+     "towersBuilt": 12,
+     "livesLost": 6,
+     "livesRemaining": 2,
+     "heroDamageDealt": 2082,
+     "heroLevel": 1,
+     "timedOut": false
+    },
+    {
+     "wave": 9,
+     "goldAtWaveStart": 11,
+     "goldAfter": 180,
+     "towersBuilt": 13,
+     "livesLost": 0,
+     "livesRemaining": 2,
+     "heroDamageDealt": 2873,
+     "heroLevel": 2,
+     "timedOut": false
+    },
+    {
+     "wave": 10,
+     "goldAtWaveStart": 0,
+     "goldAfter": 110,
+     "towersBuilt": 15,
+     "livesLost": 2,
+     "livesRemaining": 0,
+     "heroDamageDealt": 2888,
+     "heroLevel": 2,
+     "timedOut": false
+    }
+   ]
+  }
+ }
+}
