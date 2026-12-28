@@ -59,7 +59,7 @@ npm run optimize-assets
 ```
 
 - Maps 0-4, 6 and 7 are painted: the road and pads are part of the picture. Moving either in `src/data/maps.js` means rendering that map again, and `src/data/paintedBackdrop.test.js` fails until you do.
-- `SITES` in `terrain.py` holds each map's colours, seed and props. A new map needs an entry there. `deck=True` draws a station deck (floor plates, hull modules, walkway) instead of a landscape; `core` puts a reactor at the end of the road and `breaches` cuts holes to space. A theme with a `void` entry floats the land in a starfield, with `crystals` (colour, clusters) growing on it.
+- `SITES` in `terrain.py` holds each map's colours, seed and props. A new map needs an entry there. `deck=True` draws a station deck (floor plates, hull modules, walkway) instead of a landscape; `core` puts a reactor at the end of the road and `breaches` cuts holes to space. A theme with a `void` entry floats the land in a starfield, with `crystals` (colour, clusters) growing on it. `hole` (x0, y0, x1, y1) opens the ground inside a lap. The burrow and gate follow the side the road starts and ends on.
 - Balance the layout before rendering: `npm run balance -- --map 1`, then `npm run calibrate:autosend -- --map 1`.
 
 ## Shared
