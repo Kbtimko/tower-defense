@@ -5,9 +5,9 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 
 ## Current Status (2026-12-28, last three Blender maps)
 
-**2026-12-28: PR open from `visual/blender-maps-5` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-blender-last-maps-design.md`.
+**2026-12-28: #200 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-blender-last-maps-design.md`.
 - **What it ships:** maps 6 (Titan's Reach), 9 (Enemy Homeworld) and 10 (Last Light) have new roads, pads and Blender backdrops. All ten maps are now painted, each with its own road.
-- **Known gaps:** the replaced backdrops of maps 6, 9 and 10 (`map_5_titans_reach`, `map_8_enemy_homeworld`, `map_9_last_light`, without `_v2`) are unused but still in the repo and the build, about 1.6 MB shipped; delete them with Keith's OK. Last Light's 29 s countdown is touchy: re-check it after any change to that map. Not checked: a real phone, `npm run perf`.
+- **Known gaps:** Last Light's 29 s countdown is touchy: re-check it after any change to that map. Not checked: a real phone, `npm run perf`.
 - **Next:** icons (#111). Item 124 has a ready prompt for the clean-up.
 
 ## Earlier Status (2026-12-28, distinct roads)
