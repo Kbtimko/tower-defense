@@ -77,6 +77,12 @@ export class Enemy extends Phaser.GameObjects.Container {
     return Boolean(this._sprite?.hasState('death'));
   }
 
+  // Swings at whoever is holding it. A no-op for art without an attack.
+  strike(target) {
+    this._sprite?.setHeading?.(target.x - this.x, target.y - this.y);
+    this._sprite?.setState?.('attack');
+  }
+
   // Plays the one-shot death frames, dropping the HP bar and status rings so
   // only the corpse animates.
   playDeathAnimation(onComplete) {

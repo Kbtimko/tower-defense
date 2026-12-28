@@ -15,12 +15,19 @@ export const ROAD_DEPTH = 8;
 // band (11+), as they are still ground effects. Above the near ambient layer (8.5).
 export const GROUND_FX_DEPTH = 8.75;
 
-// 'procedural' bakes the textured road; 'legacy' keeps the Graphics PathRenderer.
+// 'procedural' bakes the textured road; 'legacy' keeps the Graphics PathRenderer;
+// 'painted' means the backdrop already contains the road, pads and endpoints.
 // A map entry may override with its own `roadRenderer`.
 export const ROAD_RENDERER = 'procedural';
 export function roadRendererFor(map) {
   return map.roadRenderer ?? ROAD_RENDERER;
 }
+
+// Cues drawn on pads that are part of a painted backdrop; sizes match terrain.py's pads.
+export const PAINTED_PAD = {
+  rim:  { width: 60, height: 46, dy: -2 },
+  deck: { width: 36, height: 28, dy: -4, alpha: 0.6 },
+};
 
 const planet = {
   family: 'planet', kind: 'road', halfWidth: 13, feather: 9,

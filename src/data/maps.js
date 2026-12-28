@@ -1,4 +1,6 @@
-export const MAPS = [
+import { withPilotMap } from './pilotArt.js';
+
+const BASE_MAPS = [
   {
     id: 0,
     name: 'Outpost Sigma',
@@ -392,3 +394,5 @@ export const MAPS = [
     ],
   },
 ];
+
+export const MAPS = BASE_MAPS.map(m => withPilotMap(m));

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { resolveEntry, resolveManifest, at2x } from './spriteResolution.js';
 import { SPRITE_MANIFEST, spriteManifest } from '../data/sprites.js';
+import { PILOT_SPRITES } from '../data/pilotArt.js';
 import { SPRITE_2X } from '../data/sprite2x.js';
 import { setRenderScale } from './renderScale.js';
 
@@ -83,7 +84,8 @@ describe('real manifest at k=2', () => {
   });
 
   it('every SPRITE_2X path is a manifest sheet path', () => {
-    const paths = new Set(SPRITE_MANIFEST.flatMap(e => [
+    // The opt-in pilot's sheets are on disk too, so the generated set lists them.
+    const paths = new Set([...SPRITE_MANIFEST, ...PILOT_SPRITES].flatMap(e => [
       ...Object.values(e.states ?? {}),
       ...Object.values(e.variants ?? {}).flatMap(v => Object.values(v.states ?? {})),
     ].map(d => d.path)));

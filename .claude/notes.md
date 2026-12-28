@@ -3,7 +3,17 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-24, #108 page identity)
+## Current Status (2026-12-26, Blender art pilot, waiting on the user's go or no-go)
+
+**2026-12-26: art pilot PR (draft) open from `visual/blender-pilot`.** Blender-rendered brute, cannon T1-T3 and map 0, off by default, shown with `?art=new`. Rebuild steps: `scripts/blender/README.md`.
+- **User decisions (2026-12-26):** approach A (Blender 3D rendered to 2D sheets); reversed "animation = transforms + FX" and "keep the 10 backgrounds"; walk paths and pad placement should improve. If the pilot is not clearly better, try approach B (cut-out 2D rigs).
+- **Engine, usable by any art:** sheets with one row per direction, towers that turn to follow a target, enemies that attack while held, backdrops with road and pads painted in.
+- **Proof:** 4,784 tests; default game passes the desktop device flow 17/17 and loads no pilot files; `?art=new` ran at 60 fps on this Mac. Not checked: a real phone, `npm run perf`, T4 cannon next to the new art.
+- **Balance:** simulator keeps 72% of lives on the new map 0, same as today, with `rewardMult` 0.42. It is sensitive: 0.37 gives 44%, 0.40 gives 80%.
+- **Known gaps:** T4 cannon, soldiers, hero and other enemies keep the old art, so styles mix. The Mender keeps the old brute sheets.
+- **On a go:** make it the default, then move the tests pinned to the old map 0 (about 60) to the new layout.
+
+## Earlier Status (2026-12-24, #108 page identity)
 
 **2026-12-24: #107 (CI) merged as #186. #108 is done, PR open from `feat/108-page-identity`:** beacon tab and home-screen icons, description, share image and web manifest.
 - **Regenerate:** `npm run page:identity` renders every image from `public/icons/icon.svg` and `docs/readme/hero.jpg`.
