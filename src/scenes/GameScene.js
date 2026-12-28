@@ -4,7 +4,7 @@ import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
 import { backdropKey, loadBackdrop, preloadBackdrop } from '../systems/mapBackdrop.js';
 import { PathManager } from '../systems/PathManager.js';
-import { facingDirX } from '../systems/facing.js';
+import { facingDirX, facingTarget, FACING_TURN_PX } from '../systems/facing.js';
 import { unitDepth } from '../systems/grounding.js';
 import { WaveManager } from '../systems/WaveManager.js';
 import { EconomyManager } from '../systems/EconomyManager.js';
@@ -1048,7 +1048,7 @@ export default class GameScene extends Phaser.Scene {
       const aheadIdx = Math.min(enemy.waypointIndex + 1, path.length - 1);
       // Deadzoned: tight bends backtrack far enough in x to read as a real
       // leftward delta and would mirror the sprite mid-stride (see facing.js).
-      enemy._sprite?.setFacing(facingDirX(path[aheadIdx].x - enemy.x));
+      enemy._sprite?.setFacing(facingDirX(facingTarget(path, enemy.waypointIndex, enemy.x, enemy.y).x - enemy.x, FACING_TURN_PX));
       enemy._sprite?.setHeading?.(path[aheadIdx].x - enemy.x, path[aheadIdx].y - enemy.y);
       // A tower-killed corpse finishing the path the same frame is a kill, not a
       // leak: it keeps its death FX and costs no life (the simulator sweeps its

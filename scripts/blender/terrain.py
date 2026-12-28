@@ -46,10 +46,10 @@ SITES = {
     2: dict(theme=REGOLITH, seed=5582, domes=((1200, 560, 32), (1130, 580, 20)), mast=(1242, 604), crates=((960, 590), (976, 602), (946, 606)), room=((964, 598, 24),),
             basin=(574, 292, 178), drills=((1010, 560),)),
     4: dict(theme=ASTEROID, seed=6453, domes=((1180, 610, 28),), crates=((1108, 622), (1122, 634), (1096, 634)), room=((1110, 630, 22),),
-            drills=((205, 470), (1190, 235)), crystals=('#ffc861', 9)),
+            drills=((95, 350), (1190, 400)), crystals=('#ffc861', 9)),
     3: dict(theme=STATION, seed=9182, deck=True, core=(828, 338)),
     6: dict(theme=DERELICT, seed=2207, deck=True, breaches=6, creep=True),
-    7: dict(theme=FRONTIER, seed=3217, mast=(1236, 560), beacons=((1140, 520), (1180, 580)), crystals=('#c58bff', 14)),
+    7: dict(theme=FRONTIER, seed=3217, mast=(1236, 560), beacons=((1200, 470), (1190, 620)), crystals=('#c58bff', 14), hole=(330, 262, 1280, 458)),
 }
 SITE = SITES[L.get('id', 0)]; TH = SITE['theme']; SEED = int(A.get('seed', SITE['seed'])); BASIN = SITE.get('basin')
 SE, CE = math.sin(math.radians(ELEVATION)), math.cos(math.radians(ELEVATION))
@@ -104,9 +104,11 @@ X, Y = np.meshgrid(xs, ys); shape = X.shape
 dp, dd = path_dist(X, Y), pad_dist(X, Y)
 wob = noise(shape, 26, 3)
 # Buildings get level ground too: (x, y, radius).
-sx, sy = PATH[0]
+sx, sy = PATH[0]; ex, ey = PATH[-1]
+IN = -1 if sx > W * .9 else 1; OUT_X = 34 if ex < W * .1 else 1246   # IN: which way the road leaves the burrow
+BX = sx + IN * 30
 DECK, CORE = SITE.get('deck'), SITE.get('core')
-BUILT = [*SITE.get('domes', ()), *([(*SITE['mast'], 10)] if 'mast' in SITE else []), *SITE.get('room', ()), (30, sy - 45, 40), (30, sy + 50, 40)]
+BUILT = [*SITE.get('domes', ()), *([(*SITE['mast'], 10)] if 'mast' in SITE else []), *SITE.get('room', ()), (BX, sy - 45, 40), (BX, sy + 50, 40)]
 if CORE: BUILT.append((*CORE, 74))
 BUILT += [(x, y, 52) for x, y, _ in SITE.get('ships', ())] + [(x, y, 14) for x, y in SITE.get('beacons', ())] + [(x, y, 34) for x, y in SITE.get('drills', ())]
 clear = np.minimum(dp - 40, dd - 44)              # px of room before the road or a pad
@@ -129,6 +131,9 @@ craters = []; modules = []; pits = []; VOID = TH.get('void')
 if VOID:   # land follows the road, pads and buildings; past the coast it drops into space
     isle = noise(shape, 74, 2)
     coast = np.maximum(32 + 34 * noise(shape, 80, 2) - clear, 210 * (isle - .67)) + 12 * (wob - .5)   # about px inland
+    if 'hole' in SITE:   # (x0, y0, x1, y1): inside the inner lap only a ledge is left beside the road
+        x0, y0, x1, y1 = SITE['hole']; inner = (X > x0) & (X < x1) & (Y > y0) & (Y < y1)
+        coast = np.where(inner, np.minimum(coast, 20 + 16 * (wob - .5) - clear), coast)
     Z = np.where(clear > 0, 3 * (wob - .5) + 14 * smooth(.60, .63, isle) * smooth(22, 32, clear) * smooth(8, 18, coast), Z); t1 = t1 * 0; t2 = t2 * 0; t3 = t3 * 0
     clear = np.where(coast > 12, clear, -1)
 if DECK:   # flat floor, square hull modules and breaches instead of mesas and craters
@@ -344,18 +349,18 @@ for k, (x, y) in enumerate(PADS):
 # Hive burrow at the spawn: the threat has a place it comes from.
 for side in (1, -1):
     for k, (dx, h, lean) in enumerate(((58, 34, 26), (40, 62, 22), (18, 88, 16), (-4, 70, 10))):
-        p = at(max(2, sx + dx), sy + side * (40 + (k % 2) * 6))
+        p = at(min(W - 2, max(2, sx + IN * dx)), sy + side * (40 + (k % 2) * 6))
         # Ribs curl over the road: two stacked cones, the upper one bending inward.
         t = side * lean
-        cone(f'rib{side}{k}', hive if k % 2 else hive2, p + Vector((0, 0, h * .30)), 12, 8, h * .6, rot=(-t * .5, -8, 0), ink=1.4, verts=12)
-        cone(f'tip{side}{k}', hive2 if k % 2 else hive, p + Vector((0, side * h * .16, h * .74)), 8.5, .8, h * .55, rot=(t * 1.6, -8, 0), ink=1.4, verts=12)
+        cone(f'rib{side}{k}', hive if k % 2 else hive2, p + Vector((0, 0, h * .30)), 12, 8, h * .6, rot=(-t * .5, -8 * IN, 0), ink=1.4, verts=12)
+        cone(f'tip{side}{k}', hive2 if k % 2 else hive, p + Vector((0, side * h * .16, h * .74)), 8.5, .8, h * .55, rot=(t * 1.6, -8 * IN, 0), ink=1.4, verts=12)
 for x, dy, r in ((74, -57, 12), (52, -71, 17), (84, 57, 11), (60, 69, 17), (30, 81, 12)):
-    y = sy + dy
+    y = sy + dy; x = sx + IN * x
     ball(f'sac{x}', hive2, at(x, y) + Vector((0, 0, r * .5)), (r, r, r * .9), ink=1.4)
     ball(f'sacg{x}', ooze, at(x, y) + Vector((-r * .25, -r * .55, r * .95)), (r * .42, r * .42, r * .42), ink=.8)
 
 # The human outpost at the exit: what the player is defending.
-ex, ey = PATH[-1]; gx = ex - 4 if CORE else 1246
+gx = ex - 4 if CORE else OUT_X
 for s in (1, -1):
     b = at(gx, ey + s * 46)
     cone(f'gate{s}', dark, b + Vector((0, 0, 8)), 20, 18, 16, verts=8, ink=1.4, smooth=False)

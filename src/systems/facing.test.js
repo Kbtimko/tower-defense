@@ -1,4 +1,4 @@
-import { facingDirX, FACING_DEADZONE_PX } from './facing.js';
+import { facingDirX, facingTarget, FACING_DEADZONE_PX, FACING_TURN_PX } from './facing.js';
 import { MAPS } from '../data/maps.js';
 import { PathManager } from './PathManager.js';
 import { ENEMY_DEFS } from '../data/enemies.js';
@@ -45,7 +45,7 @@ function countFacingChanges(map, def, { deadzone } = {}) {
       if (d <= rem) { x = t.x; y = t.y; wi++; rem -= d; }
       else { x += (dx / d) * rem; y += (dy / d) * rem; rem = 0; }
     }
-    const raw = path[Math.min(wi + 1, path.length - 1)].x - x;
+    const raw = facingTarget(path, wi, x, y).x - x;
     const dirX = deadzone === undefined ? raw : facingDirX(raw, deadzone);
     if (dirX !== 0) {
       const next = dirX < 0 ? -1 : 1;
@@ -57,12 +57,13 @@ function countFacingChanges(map, def, { deadzone } = {}) {
 
 describe('enemy facing across the shipped maps', () => {
   // Most roads run left->right throughout, so a drone settles on "facing right" once and
-  // never mirrors again. The roads of maps 0, 1, 3, 4 and 7 double back once: right, left, right.
-  const TURNS = { 0: 3, 1: 3, 3: 3, 4: 3, 7: 3 };
+  // never mirrors again. The roads of maps 0, 1 and 3 double back once: right, left,
+  // right. Map 4 loops twice, and map 7 comes in from the right: left, right, left, right.
+  const TURNS = { 0: 3, 1: 3, 3: 3, 4: 5, 7: 4 };
   it.each(MAPS.map(m => [m.id, m.name, m]))(
     'map %i (%s) flips only where its road really turns back',
     (id, _name, map) => {
-      expect(countFacingChanges(map, ENEMY_DEFS.drone, { deadzone: FACING_DEADZONE_PX })).toBe(TURNS[id] ?? 1);
+      expect(countFacingChanges(map, ENEMY_DEFS.drone, { deadzone: FACING_TURN_PX })).toBe(TURNS[id] ?? 1);
     },
   );
 
