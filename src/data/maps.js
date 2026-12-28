@@ -38,37 +38,35 @@ export const MAPS = [
     name: 'Lunar Gate',
     background: 0x1e1e2e,
     pathColor: 0x6a5a5a,
-    waypoints: [[0,.396],[.065,.36],[.106,.252],[.186,.324],[.231,.441],[.302,.514],[.382,.351],[.437,.315],[.487,.36],[.618,.333],[.618,.396],[.643,.441],[.759,.468],[.804,.685],[.965,.73],[1,.667]],
+    waypoints: [[0,0.2639],[0.1172,0.2444],[0.3125,0.2167],[0.5313,0.2111],[0.6953,0.2389],[0.7695,0.3417],[0.6953,0.4472],[0.5,0.475],[0.3125,0.4806],[0.2047,0.5278],[0.1656,0.6319],[0.2109,0.7389],[0.375,0.7778],[0.5938,0.7611],[0.7813,0.7014],[0.8828,0.6111],[1,0.5833]],
     startGold: 130,
     startLives: 20,
     overworldArt: 'overworld_1_lunar_gate.png',
-    rewardMult: 0.35,
+    rewardMult: 0.27,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 41,
+    waveCountdownSec: 46,
     unlockCost: 0,
     waveCount: 10,
     maxTierAllowed: 2,
     storyKey: 'lunar_gate',
     blurb: 'The gateway to the moon is under siege. Defend the transit hub.',
-    backgroundImage: 'map_1_lunar_gate.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): cool grey, high-key.
-    grade: { tint: [0.95, 1.00, 1.08], contrast: 1.00, saturation: 0.75, brightness: 1.07, vignette: 0.20 },
+    backgroundImage: 'map_1_lunar_gate_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): cool grey, high-key. The painted
+    // backdrop already carries the mood, so the grade only nudges it.
+    grade: { tint: [0.98, 1.00, 1.03], contrast: 1.02, saturation: 0.95, brightness: 1.02, vignette: 0.18 },
     pathRenderStyle: 'lunar-road',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 4291,
     ambientFx: { family: 'dust', seed: 4291 },
-    towerSlots: [
-      [0.731, 0.515], [0.627, 0.485], [0.244, 0.515], [0.431, 0.263],
-      [0.335, 0.367], [0.756, 0.604], [0.519, 0.3], [0.115, 0.322],
-      [0.298, 0.567], [0.681, 0.396],
-    ],
+    towerSlots: [[0.1406,0.3333],[0.3672,0.3167],[0.5156,0.3667],[0.6781,0.3417],[0.8203,0.2861],[0.7812,0.5444],[0.2578,0.6319],[0.4062,0.5861],[0.5625,0.6528],[0.1141,0.6944]],
   },
   {
     id: 2,
     name: 'The Crater',
     background: 0x1e1e1e,
     pathColor: 0x808080,
-    waypoints: [[0,.387],[.025,.432],[.045,.378],[.121,.459],[.176,.468],[.176,.541],[.251,.64],[.261,.595],[.296,.595],[.367,.505],[.472,.532],[.523,.64],[.578,.658],[.593,.748],[.643,.802],[.804,.649],[.794,.613],[.814,.595],[.894,.631],[.955,.595],[.975,.631],[1,.613]],
+    waypoints: [[0,0.2403],[0.1102,0.2194],[0.2047,0.2903],[0.2148,0.4597],[0.2547,0.65],[0.3602,0.8],[0.5,0.8347],[0.625,0.7653],[0.6852,0.6],[0.6852,0.4194],[0.7352,0.25],[0.8297,0.2153],[0.9,0.3306],[0.9148,0.5],[1,0.5806]],
     // Hand-picked, not derived -- and KEPT as an on-ramp decision (#36, G4,
     // 2026-11-19). The best-of-5 sim keeps 90% of lives here, exactly the TOO
     // EASY line, but the on-ramp is meant to be generous and #18 pinned it. The
@@ -78,26 +76,24 @@ export const MAPS = [
     startGold: 170,
     startLives: 20,
     overworldArt: 'overworld_2_the_crater.png',
-    rewardMult: 0.40,
+    rewardMult: 0.42,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 33,
+    waveCountdownSec: 32,
     unlockCost: 0,
     waveCount: 12,
     maxTierAllowed: 3,
     storyKey: 'the_crater',
     blurb: 'A lunar crater makes a natural fortress — or a killing field.',
-    backgroundImage: 'map_2_the_crater.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): cool grey, deeper shadows.
-    grade: { tint: [0.95, 0.98, 1.05], contrast: 1.12, saturation: 0.85, brightness: 0.96, vignette: 0.35 },
+    backgroundImage: 'map_2_the_crater_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): bare stone, deeper shadows. The
+    // painted backdrop already carries the mood, so the grade only nudges it.
+    grade: { tint: [1.00, 1.00, 1.01], contrast: 1.05, saturation: 1.00, brightness: 1.00, vignette: 0.25 },
     pathRenderStyle: 'lunar-road',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 5582,
     ambientFx: { family: 'dust', seed: 5582 },
-    towerSlots: [
-      [0.823, 0.544], [0.719, 0.67], [0.673, 0.833], [0.202, 0.641],
-      [0.252, 0.544], [0.281, 0.648], [0.198, 0.433], [0.577, 0.604],
-      [0.873, 0.567], [0.99, 0.678], [0.565, 0.759],
-    ],
+    towerSlots: [[0.1055,0.3181],[0.1531,0.4472],[0.2672,0.3722],[0.2852,0.5389],[0.3672,0.6861],[0.4844,0.7278],[0.5906,0.6528],[0.625,0.5194],[0.6234,0.3833],[0.7891,0.3333],[0.8516,0.4583]],
   },
   {
     id: 3,

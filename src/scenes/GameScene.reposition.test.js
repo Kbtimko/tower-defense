@@ -46,6 +46,7 @@ vi.mock('../data/soldiers.js', async (importOriginal) => {
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { loadShippedDOM, liveScene, startLevel } from './gameSceneHarness.js';
+import { MAPS } from '../data/maps.js';
 import { RALLY_FLAG } from '../data/soldiers.js';
 import { REPOSITION_SNAP_RADIUS, TAP_TOWER_RADIUS } from '../data/input.js';
 import { hexToInt } from '../ui/theme.js';
@@ -221,7 +222,7 @@ describe('reposition overlay (#63, map 0)', () => {
   });
 
   it('the old cyan ring and path dots are gone', () => {
-    const s = level(1); // map 0's painted pads draw nothing here, which would pass vacuously
+    const s = level(MAPS.find(m => m.roadRenderer !== 'painted').id); // painted pads draw nothing here, which would pass vacuously
     const b = buildBarracks(s);
     enterMove(s, b);
     expect(s.repositionMode).toBe(true);

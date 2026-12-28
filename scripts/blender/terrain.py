@@ -1,4 +1,4 @@
-"""Map backdrop: sculpted Mars ground with the road and tower pads built in.
+"""Map backdrop: sculpted ground with the road and tower pads built in.
 
 Input is layout.json (dense path and pads in world px), so what is painted is
 exactly what the game walks and builds on. Same camera and light as the units.
@@ -9,7 +9,29 @@ from lastlight import *
 import numpy as np
 
 A = args(); L = json.load(open(A['layout'])); OUT = A['out']; SCALE = float(A.get('scale', 1.5))
-W, H, SEED = 1280, 720, int(A.get('seed', 7341))
+W, H = 1280, 720
+
+# Ground colours: three base patches and a fleck, three mesa tops, crater rim and floor,
+# road shoulder, bed, worn centre and rut; then loose stone and the ink-side shade.
+MARS = dict(ground=('#b4623c', '#a95836', '#bd6c44', '#9c4e30'), mesa=('#a2533a', '#93483a', '#84403a'),
+            crater=('#c67a50', '#94482f'), road=('#96492e', '#d29a68', '#dfac7b', '#bf8455', '#bb8152'),
+            stone=('#8d4a38', '#c07a55'), shade=((.30, .22, .34, 1), (.62, .54, .60, 1)))
+MOON = dict(ground=('#7f879c', '#767e94', '#8991a5', '#6c748b'), mesa=('#717990', '#646c85', '#585f79'),
+            crater=('#99a1b3', '#626a82'), road=('#5f677f', '#b9bfcc', '#c9ced8', '#9aa1b3', '#979eb0'),
+            stone=('#666e86', '#a3aabb'), shade=((.24, .24, .42, 1), (.56, .57, .72, 1)))
+REGOLITH = dict(ground=('#8f8781', '#867e79', '#99918a', '#7a726f'), mesa=('#7f7773', '#716968', '#635c5e'),
+                crater=('#aaa198', '#6b6466'), road=('#6e6664', '#cbc1b3', '#d8cfc1', '#ada295', '#a89e92'),
+                stone=('#746c69', '#b3aa9f'), shade=((.27, .23, .36, 1), (.60, .56, .66, 1)))
+# Per map: theme, seed, domes (x, y, radius), mast, crates, and level ground for anything extra.
+# `basin` is one giant crater (x, y, radius).
+SITES = {
+    0: dict(theme=MARS, seed=7341, domes=((1196, 640, 34), (1128, 652, 22)), mast=(1236, 676), crates=((1078, 622), (1092, 634), (1064, 640)), room=((1080, 632, 24),)),
+    1: dict(theme=MOON, seed=4291, domes=((1190, 560, 32), (1122, 588, 21)), mast=(1240, 600), crates=((1064, 610), (1080, 622), (1050, 626)), room=((1066, 620, 24),),
+            ships=((330, 650, -18), (1185, 292, 24)), beacons=((455, 640), (545, 655))),
+    2: dict(theme=REGOLITH, seed=5582, domes=((1200, 560, 32), (1130, 580, 20)), mast=(1242, 604), crates=((960, 590), (976, 602), (946, 606)), room=((964, 598, 24),),
+            basin=(574, 292, 178), drills=((1010, 560),)),
+}
+SITE = SITES[L.get('id', 0)]; TH = SITE['theme']; SEED = int(A.get('seed', SITE['seed'])); BASIN = SITE.get('basin')
 SE, CE = math.sin(math.radians(ELEVATION)), math.cos(math.radians(ELEVATION))
 rng = np.random.default_rng(SEED)
 
@@ -62,9 +84,12 @@ X, Y = np.meshgrid(xs, ys); shape = X.shape
 dp, dd = path_dist(X, Y), pad_dist(X, Y)
 wob = noise(shape, 26, 3)
 # Buildings get level ground too: (x, y, radius).
-BUILT = [(1196, 640, 34), (1128, 652, 22), (1236, 676, 10), (1080, 632, 24), (30, 160, 40), (30, 255, 40)]
+sx, sy = PATH[0]
+BUILT = [*SITE['domes'], (*SITE['mast'], 10), *SITE['room'], (30, sy - 45, 40), (30, sy + 50, 40)]
+BUILT += [(x, y, 52) for x, y, _ in SITE.get('ships', ())] + [(x, y, 14) for x, y in SITE.get('beacons', ())] + [(x, y, 34) for x, y in SITE.get('drills', ())]
 clear = np.minimum(dp - 40, dd - 44)              # px of room before the road or a pad
 for bx, by, br in BUILT: clear = np.minimum(clear, np.hypot(X - bx, (Y - by) / SE) - br - 22)
+if BASIN: clear = np.minimum(clear, np.hypot(X - BASIN[0], (Y - BASIN[1]) / SE) - BASIN[2] * 1.16)
 edge = np.minimum.reduce([X, W - X, Y, H - Y])    # mesas gather at the border and frame the play area
 n = noise(shape, 62, 3) + .26 * (1 - smooth(0, 170, edge)) + .06 * smooth(60, 170, clear)
 def terrace(level, room):
@@ -74,6 +99,10 @@ Z = 24 * t1 + 22 * t2 + 22 * t3
 Z += 3.0 * (noise(shape, 40, 3) - .5) * smooth(0, 30, clear)
 Z -= 5 * (1 - smooth(19, 27, dp + 5 * (wob - .5)))  # sunken road bed
 Z += 2.5 * np.exp(-((dp - 30) / 5) ** 2)            # with a soft berm
+if BASIN:
+    q = np.hypot(X - BASIN[0], (Y - BASIN[1]) / SE) / BASIN[2] + .05 * (wob - .5)
+    steps = 26 * smooth(.92, .84, q) + 22 * smooth(.66, .58, q) + 14 * smooth(.40, .33, q)   # terraced bowl
+    Z += 20 * np.exp(-((q - 1) / .11) ** 2) - steps * (q < 1) + 24 * np.exp(-(q / .15) ** 2)
 craters = []
 for _ in range(400):
     if len(craters) >= 7: break
@@ -110,19 +139,24 @@ C = lambda h: np.array(lin(h))
 def lay(img, col, m): return img * (1 - m[..., None]) + C(col) * m[..., None]
 P = up(dp); K = up(clear); T1, T2, T3 = up(t1), up(t2), up(t3)
 big, mid, fine = noise((th, tw), 150 * TS, 3), noise((th, tw), 42 * TS, 3), noise((th, tw), 9 * TS, 2)
-img = np.ones((th, tw, 3)) * C('#b4623c')
-img = lay(img, '#a95836', smooth(.52, .54, big)); img = lay(img, '#bd6c44', smooth(.60, .615, mid) * .8)
-img = lay(img, '#9c4e30', smooth(.70, .71, fine) * .35)
-img = lay(img, '#a2533a', smooth(.4, .6, T1)); img = lay(img, '#93483a', smooth(.4, .6, T2)); img = lay(img, '#84403a', smooth(.4, .6, T3))
+G, M3, CR, RD = TH['ground'], TH['mesa'], TH['crater'], TH['road']
+img = np.ones((th, tw, 3)) * C(G[0])
+img = lay(img, G[1], smooth(.52, .54, big)); img = lay(img, G[2], smooth(.60, .615, mid) * .8)
+img = lay(img, G[3], smooth(.70, .71, fine) * .35)
+img = lay(img, M3[0], smooth(.4, .6, T1)); img = lay(img, M3[1], smooth(.4, .6, T2)); img = lay(img, M3[2], smooth(.4, .6, T3))
+if BASIN:
+    q = np.hypot(tx - BASIN[0], (ty - BASIN[1]) / SE) / BASIN[2] + .05 * (mid - .5) + .02 * (fine - .5)
+    img = lay(img, CR[0], (1 - smooth(1.10, 1.12, q)) * smooth(.95, .97, q))
+    for edge_, col in ((.93, M3[0]), (.67, M3[1]), (.41, M3[2]), (.13, CR[0])): img = lay(img, col, 1 - smooth(edge_, edge_ + .015, q))
 for cx, cy, cr_ in craters:
     q = np.hypot(tx - cx, (ty - cy) / SE) / cr_ + .10 * (fine - .5)
-    img = lay(img, '#c67a50', (1 - smooth(1.13, 1.16, q)) * smooth(.95, .98, q)); img = lay(img, '#94482f', 1 - smooth(.80, .83, q))
+    img = lay(img, CR[0], (1 - smooth(1.13, 1.16, q)) * smooth(.95, .98, q)); img = lay(img, CR[1], 1 - smooth(.80, .83, q))
 j = P + 5 * (fine - .5) + 7 * (mid - .5)
-img = lay(img, '#96492e', (1 - smooth(31, 33, j)) * .75)      # dark shoulder
-img = lay(img, '#d29a68', 1 - smooth(23, 24.5, j))            # pale packed road: units pop on it
-img = lay(img, '#dfac7b', (1 - smooth(14, 15.5, j)) * smooth(.45, .47, mid))
-for off in (9,): img = lay(img, '#bf8455', (1 - smooth(1.7, 2.7, np.abs(P - off + 2 * (fine - .5)))) * smooth(.40, .44, fine) * .8)
-img = lay(img, '#bb8152', smooth(.73, .74, fine) * (1 - smooth(20, 22, j)) * .7)
+img = lay(img, RD[0], (1 - smooth(31, 33, j)) * .75)      # dark shoulder
+img = lay(img, RD[1], 1 - smooth(23, 24.5, j))            # pale packed road: units pop on it
+img = lay(img, RD[2], (1 - smooth(14, 15.5, j)) * smooth(.45, .47, mid))
+for off in (9,): img = lay(img, RD[3], (1 - smooth(1.7, 2.7, np.abs(P - off + 2 * (fine - .5)))) * smooth(.40, .44, fine) * .8)
+img = lay(img, RD[4], smooth(.73, .74, fine) * (1 - smooth(20, 22, j)) * .7)
 rgba = np.ones((th, tw, 4), np.float32); rgba[..., :3] = img
 im = bpy.data.images.new('paint', tw, th, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
 im.pixels.foreach_set(rgba[::-1].ravel())
@@ -131,8 +165,8 @@ dif = N.new('ShaderNodeBsdfDiffuse'); dif.inputs[0].default_value = (1, 1, 1, 1)
 s2r = N.new('ShaderNodeShaderToRGB'); ramp = N.new('ShaderNodeValToRGB'); tex = N.new('ShaderNodeTexImage'); tex.image = im
 mul = N.new('ShaderNodeVectorMath'); mul.operation = 'MULTIPLY'; em = N.new('ShaderNodeEmission'); o = N.new('ShaderNodeOutputMaterial')
 cr = ramp.color_ramp; cr.interpolation = 'CONSTANT'
-cr.elements[0].position = 0; cr.elements[0].color = (.30, .22, .34, 1)
-cr.elements[1].position = .30; cr.elements[1].color = (.62, .54, .60, 1)
+cr.elements[0].position = 0; cr.elements[0].color = TH['shade'][0]
+cr.elements[1].position = .30; cr.elements[1].color = TH['shade'][1]
 for pos, c in ((.62, (1, 1, 1, 1)), (.985, (1.0, 1.0, 1.0, 1))): cr.elements.new(pos).color = c
 K2.new(dif.outputs[0], s2r.inputs[0]); K2.new(s2r.outputs[0], ramp.inputs[0])
 K2.new(ramp.outputs[0], mul.inputs[0]); K2.new(tex.outputs[0], mul.inputs[1]); K2.new(mul.outputs[0], em.inputs[0]); K2.new(em.outputs[0], o.inputs[0])
@@ -144,10 +178,10 @@ def at(x, y):
 
 
 # --- Dressing -------------------------------------------------------------
-stone = toon('stone', '#8d4a38'); pale = toon('pale', '#c07a55'); steel = toon('steel', '#8492a0')
+stone = toon('stone', TH['stone'][0]); pale = toon('pale', TH['stone'][1]); steel = toon('steel', '#8492a0')
 hull = toon('hull', '#2f7f86'); dark = toon('dark', '#3a4658'); trim = toon('trim', '#d99a35')
 amber = glow('amber', '#ffc05a', 1.3); hive = toon('hive', '#4a3a62'); hive2 = toon('hive2', '#6b4a7e'); ooze = glow('ooze', '#6dff7a', 1.1)
-crystal = toon('crystal', '#d8683c')
+white = toon('white', '#d7dde6'); sky = glow('sky', '#6fd8ff', 1.2)
 
 
 def rock(x, y, r, mat):
@@ -186,7 +220,6 @@ for k, (x, y) in enumerate(PADS):
         box(f'pad{k}l{q}', trim, p + Vector((math.cos(a) * 27, math.sin(a) * 27, 5)), (7, 9, 5), rot=(0, 0, math.degrees(a)), ink=.8, bevel=1)
 
 # Hive burrow at the spawn: the threat has a place it comes from.
-sx, sy = PATH[0]
 for side in (1, -1):
     for k, (dx, h, lean) in enumerate(((58, 34, 26), (40, 62, 22), (18, 88, 16), (-4, 70, 10))):
         p = at(max(2, sx + dx), sy + side * (40 + (k % 2) * 6))
@@ -194,11 +227,12 @@ for side in (1, -1):
         t = side * lean
         cone(f'rib{side}{k}', hive if k % 2 else hive2, p + Vector((0, 0, h * .30)), 12, 8, h * .6, rot=(-t * .5, -8, 0), ink=1.4, verts=12)
         cone(f'tip{side}{k}', hive2 if k % 2 else hive, p + Vector((0, side * h * .16, h * .74)), 8.5, .8, h * .55, rot=(t * 1.6, -8, 0), ink=1.4, verts=12)
-for x, y, r in ((74, 148, 12), (52, 134, 17), (84, 262, 11), (60, 274, 17), (30, 286, 12)):
+for x, dy, r in ((74, -57, 12), (52, -71, 17), (84, 57, 11), (60, 69, 17), (30, 81, 12)):
+    y = sy + dy
     ball(f'sac{x}', hive2, at(x, y) + Vector((0, 0, r * .5)), (r, r, r * .9), ink=1.4)
     ball(f'sacg{x}', ooze, at(x, y) + Vector((-r * .25, -r * .55, r * .95)), (r * .42, r * .42, r * .42), ink=.8)
 
-# Outpost Sigma at the exit: what the player is defending.
+# The human outpost at the exit: what the player is defending.
 ex, ey = PATH[-1]
 for s in (1, -1):
     b = at(1246, ey + s * 46)
@@ -206,15 +240,37 @@ for s in (1, -1):
     cone(f'gtow{s}', hull, b + Vector((0, 0, 36)), 14, 11, 42, verts=8, ink=1.4, smooth=False)
     cone(f'gcap{s}', trim, b + Vector((0, 0, 60)), 14, 12, 7, verts=8, ink=1.2, smooth=False)
     ball(f'glamp{s}', amber, b + Vector((0, 0, 68)), (6, 6, 6), ink=1)
-for x, y, r in ((1196, 640, 34), (1128, 652, 22)):
+for x, y, r in SITE['domes']:
     b = spot(x, y, r)
     cone(f'dome{x}r', dark, b + Vector((0, 0, 4)), r * 1.12, r * 1.08, 10, verts=16, ink=1.4, smooth=False)
     ball(f'dome{x}', hull, b + Vector((0, 0, 7)), (r, r, r * .8), ink=1.4)
     box(f'dome{x}d', dark, b + Vector((0, -r * .92, 9)), (r * .5, r * .3, r * .6), ink=1.1, bevel=2)
     box(f'dome{x}w', amber, b + Vector((0, -r * 1.08, 11)), (r * .24, 1, r * .24), ink=0, bevel=0)
-b = spot(1236, 676, 10)
+b = spot(*SITE['mast'], 10)
 cone('mast', steel, b + Vector((0, 0, 40)), 3, 1.6, 80, verts=8, ink=1.1); ball('mastl', amber, b + Vector((0, 0, 82)), (4, 4, 4), ink=.9)
-for k, (x, y) in enumerate(((1078, 622), (1092, 634), (1064, 640))):
+for k, (x, y) in enumerate(SITE['crates']):
     box(f'crate{k}', trim if k == 1 else hull, spot(x, y, 8) + Vector((0, 0, 6)), (15, 13, 13), rot=(0, 0, 20 * k), ink=1.1, bevel=1.2)
+for k, (x, y, a) in enumerate(SITE.get('ships', ())):   # shuttle on its landing deck
+    b = spot(x, y, 52); R = Matrix.Rotation(math.radians(a), 4, 'Z')
+    P3 = lambda dx, dy, dz: b + R @ Vector((dx, dy, dz))
+    cone(f'deck{k}', dark, b + Vector((0, 0, 2)), 56, 54, 5, verts=8, rot=(0, 0, 22.5), ink=1.4, smooth=False)
+    cone(f'deckt{k}', steel, b + Vector((0, 0, 5)), 47, 46, 2, verts=8, rot=(0, 0, 22.5), ink=.8, smooth=False)
+    for q in range(4):
+        t = math.pi / 4 + q * math.pi / 2; ball(f'dl{k}{q}', amber, b + Vector((math.cos(t) * 50, math.sin(t) * 50, 7)), (3, 3, 3), ink=.7)
+    ball(f'hullb{k}', white, P3(0, 0, 20), (34, 13, 12), rot=(0, 0, a), ink=1.3)
+    box(f'wing{k}', hull, P3(-12, 0, 17), (24, 62, 4), rot=(0, 0, a), ink=1.2, bevel=2)
+    box(f'fin{k}', trim, P3(-24, 0, 33), (14, 3, 18), rot=(0, -14, a), ink=1.1, bevel=1)
+    ball(f'glass{k}', sky, P3(21, 0, 26), (9, 7, 5), rot=(0, 0, a), ink=.9)
+    for t in (1, -1): cone(f'jet{k}{t}', dark, P3(-33, t * 8, 19), 6, 4.5, 11, rot=(0, 90, a), verts=10, ink=1.1)
+for k, (x, y) in enumerate(SITE.get('beacons', ())):   # runway lights beside the deck
+    b = spot(x, y, 14); cone(f'post{k}', steel, b + Vector((0, 0, 10)), 4, 3, 20, verts=8, ink=1); ball(f'lamp{k}', sky, b + Vector((0, 0, 23)), (5, 5, 5), ink=.8)
+for k, (x, y) in enumerate(SITE.get('drills', ())):   # mining rig: three legs over a bore
+    b = spot(x, y, 34)
+    cone(f'bore{k}', dark, b + Vector((0, 0, 3)), 17, 16, 6, verts=12, ink=1.2, smooth=False)
+    for q in range(3):
+        t = math.pi / 6 + q * math.tau / 3; foot, top = b + Vector((math.cos(t) * 28, math.sin(t) * 28, 0)), b + Vector((0, 0, 62))
+        leg = cone(f'leg{k}{q}', steel, (0, 0, 0), 3, 2.4, (top - foot).length, verts=8, ink=1.1)
+        span(leg, foot, top); leg.scale = (1, 1, 1); leg.location = (foot + top) / 2
+    cone(f'bit{k}', trim, b + Vector((0, 0, 30)), 3, 7, 40, verts=8, ink=1.1); box(f'head{k}', hull, b + Vector((0, 0, 62)), (20, 18, 15), ink=1.2, bevel=2); ball(f'hl{k}', amber, b + Vector((0, -10, 63)), (3.5, 2, 3.5), ink=.6)
 print('CRATERS', len(craters), 'ROCKGROUPS', count)
 shoot(OUT)

@@ -56,9 +56,9 @@ function countFacingChanges(map, def, { deadzone } = {}) {
 }
 
 describe('enemy facing across the shipped maps', () => {
-  // Maps 1-9 run left->right throughout, so a drone settles on "facing right" once and
-  // never mirrors again. Map 0's road doubles back once: right, left, right.
-  const TURNS = { 0: 3 };
+  // Most roads run left->right throughout, so a drone settles on "facing right" once and
+  // never mirrors again. The roads of maps 0 and 1 double back once: right, left, right.
+  const TURNS = { 0: 3, 1: 3 };
   it.each(MAPS.map(m => [m.id, m.name, m]))(
     'map %i (%s) flips only where its road really turns back',
     (id, _name, map) => {
