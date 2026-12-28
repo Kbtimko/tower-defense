@@ -168,7 +168,7 @@ export const MAPS = [
     name: "Titan's Reach",
     background: 0x1a0a00,
     pathColor: 0x8a3a1a,
-    waypoints: [[0,.252],[.131,.387],[.111,.441],[.121,.477],[.221,.64],[.206,.667],[.226,.739],[.261,.766],[.281,.739],[.317,.757],[.302,.712],[.332,.685],[.347,.613],[.397,.622],[.437,.523],[.467,.577],[.553,.55],[.598,.64],[.698,.622],[.734,.658],[.779,.604],[.769,.559],[.789,.523],[.839,.541],[.884,.477],[.93,.559],[1,.613]],
+    waypoints: [[0,0.1528],[0.3945,0.1528],[0.4063,0.2042],[0.2656,0.4347],[0.2766,0.475],[0.6062,0.3861],[0.6188,0.4306],[0.4828,0.6806],[0.4953,0.7222],[0.8016,0.625],[0.8195,0.6736],[0.7664,0.8125],[0.7852,0.875],[1,0.875]],
     // Economy derived, not hand-picked -- see
     // docs/superpowers/specs/2026-09-22-campaign-economy-ramp-design.md
     // 14 slots: cheap board 840, fully-upgraded board 4340 (tier-4 cap).
@@ -186,25 +186,22 @@ export const MAPS = [
     overworldArt: 'overworld_5_titans_reach.png',
     rewardMult: 0.51,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 27,
+    waveCountdownSec: 46,
     unlockCost: 0,
     waveCount: 14,
     maxTierAllowed: 4,
     storyKey: 'titans_reach',
     blurb: "Titan's surface is hostile. So are its new inhabitants — the Titans have arrived.",
-    backgroundImage: 'map_5_titans_reach.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): amber haze.
-    grade: { tint: [1.09, 1.00, 0.85], contrast: 0.92, saturation: 1.05, brightness: 1.02, vignette: 0.30 },
+    backgroundImage: 'map_5_titans_reach_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): amber haze. Softened: the
+    // painted backdrop already carries the mood.
+    grade: { tint: [1.02, 1.00, 0.97], contrast: 1.02, saturation: 1.00, brightness: 1.02, vignette: 0.24 },
     pathRenderStyle: 'planet-road',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 1709,
     ambientFx: { family: 'dust', seed: 1709 },
-    towerSlots: [
-      [0.785, 0.47], [0.41, 0.5], [0.506, 0.619], [0.71, 0.574],
-      [0.494, 0.515], [0.602, 0.693], [0.169, 0.626], [0.256, 0.819],
-      [0.68, 0.681], [0.59, 0.544], [0.177, 0.684], [0.348, 0.73],
-      [0.548, 0.619], [0.723, 0.707],
-    ],
+    towerSlots: [[0.2578,0.2778],[0.1797,0.2778],[0.4844,0.2639],[0.5625,0.2361],[0.168,0.4167],[0.1797,0.5556],[0.3789,0.5806],[0.457,0.55],[0.3008,0.6056],[0.6563,0.5167],[0.7305,0.4792],[0.6016,0.7847],[0.6797,0.7569],[0.5313,0.8125]],
   },
   {
     id: 6,
@@ -280,13 +277,13 @@ export const MAPS = [
     name: 'Enemy Homeworld',
     background: 0x100818,
     pathColor: 0x5a2a6a,
-    waypoints: [[0,.279],[.025,.243],[.035,.297],[.065,.279],[.07,.369],[.095,.378],[.111,.315],[.151,.315],[.166,.27],[.271,.18],[.332,.315],[.432,.333],[.457,.387],[.518,.36],[.533,.315],[.588,.459],[.588,.514],[.618,.523],[.638,.595],[.688,.64],[.729,.613],[.769,.649],[.829,.595],[.879,.658],[.935,.622],[1,.64]],
+    waypoints: [[0.3438,0.6111],[0.5,0.6139],[0.6484,0.6111],[0.7266,0.5556],[0.7266,0.4444],[0.6563,0.3778],[0.4688,0.3722],[0.2813,0.3778],[0.1719,0.4444],[0.1289,0.6111],[0.1719,0.7778],[0.2813,0.85],[0.5,0.8583],[0.7188,0.85],[0.8359,0.7778],[0.8828,0.6111],[0.8828,0.3472],[0.8281,0.1944],[0.7031,0.1389],[0.4688,0.1319],[0.2344,0.1361],[0,0.1528]],
     // Economy derived, not hand-picked -- see
     // docs/superpowers/specs/2026-09-22-campaign-economy-ramp-design.md
     // 18 slots: cheap board 1080, fully-upgraded board 5580 (tier-4 cap).
     // startGold  = OVERRIDDEN from the derived 270 (backlog #37). At 270 the
-    //              map needed 1.08x to hold; 405 wins keeping 33% of lives
-    //              (67% with the logistics perk). Neighbouring values are
+    //              map needed 1.08x to hold; 405 won keeping 33% of lives
+    //              (67% with the logistics perk; the 2026-12 spiral keeps 58%). Neighbouring values are
     //              noisy -- 420 loses at 1.03x -- so 405 is a measured point,
     //              not a trend to extrapolate.
     // rewardMult = stays as derived. It was solved at the DERIVED start (270),
@@ -300,33 +297,29 @@ export const MAPS = [
     overworldArt: 'overworld_8_enemy_homeworld.png',
     rewardMult: 0.39,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 62,
+    waveCountdownSec: 59,
     unlockCost: 0,
     waveCount: 16,
     maxTierAllowed: 4,
     storyKey: 'enemy_homeworld',
     blurb: 'We have breached the enemy homeworld. There is no going back.',
-    backgroundImage: 'map_8_enemy_homeworld.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): magenta-green, sickly.
-    grade: { tint: [1.05, 0.97, 1.07], contrast: 1.05, saturation: 1.20, brightness: 0.98, vignette: 0.40 },
+    backgroundImage: 'map_8_enemy_homeworld_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): magenta-green, sickly. Softened: the
+    // painted backdrop already carries the mood.
+    grade: { tint: [1.01, 1.00, 1.01], contrast: 1.04, saturation: 1.05, brightness: 1.03, vignette: 0.28 },
     pathRenderStyle: 'organic-road',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 4827,
     ambientFx: { family: 'bio-pulse', seed: 4827 },
-    towerSlots: [
-      [0.744, 0.685], [0.844, 0.678], [0.227, 0.159], [0.365, 0.374],
-      [0.615, 0.626], [0.605, 0.418], [0.657, 0.671], [0.065, 0.226],
-      [0.573, 0.559], [0.527, 0.263], [0.423, 0.278], [0.881, 0.596],
-      [0.585, 0.359], [0.052, 0.411], [0.849, 0.537], [0.26, 0.248],
-      [0.323, 0.211], [0.744, 0.567],
-    ],
+    towerSlots: [[0.2344,0.2556],[0.3359,0.2528],[0.4375,0.2514],[0.5391,0.2528],[0.6406,0.2569],[0.7344,0.2847],[0.8047,0.4028],[0.8047,0.5417],[0.7656,0.6806],[0.6797,0.7292],[0.5859,0.7347],[0.4922,0.7361],[0.3984,0.7361],[0.3047,0.7306],[0.2266,0.6528],[0.2422,0.5139],[0.375,0.4931],[0.4844,0.4931]],
   },
   {
     id: 9,
     name: 'Last Light',
     background: 0x1a0808,
     pathColor: 0x8a1a1a,
-    waypoints: [[0,.369],[.095,.405],[.146,.477],[.226,.486],[.241,.459],[.266,.514],[.327,.495],[.382,.577],[.533,.532],[.568,.55],[.608,.658],[.688,.64],[.729,.685],[.824,.658],[.874,.505],[.91,.532],[.915,.622],[1,.595]],
+    waypoints: [[0,0.1806],[0.1406,0.2083],[0.2969,0.3472],[0.4688,0.5],[0.625,0.6528],[0.75,0.6944],[0.8516,0.5833],[0.8672,0.4028],[0.7969,0.2361],[0.6875,0.2083],[0.5781,0.3194],[0.4688,0.5],[0.3672,0.6319],[0.3203,0.6944],[0.2344,0.7569],[0.2578,0.875],[0.3906,0.9097],[0.625,0.9028],[0.8125,0.8889],[1,0.8542]],
     // Economy derived, not hand-picked -- see
     // docs/superpowers/specs/2026-09-22-campaign-economy-ramp-design.md
     // 20 slots: cheap board 1200, fully-upgraded board 6200 (tier-4 cap).
@@ -334,8 +327,8 @@ export const MAPS = [
     //              map died on wave 1 with 3 of 20 towers under every barracks
     //              strategy (needed 1.36x). Fewer enemies or a higher
     //              rewardMult did not help -- fewer kills means less gold --
-    //              but earlier gold did: 690 wins keeping 60% of lives, with
-    //              or without the +40% logistics perk.
+    //              but earlier gold did: 690 won keeping 60% of lives, with
+    //              or without the +40% logistics perk (70% on the 2026-12 road).
     // rewardMult = stays as derived. It was solved at the DERIVED start (300),
     //              where gold ceiling = 55% of the fully-upgraded board, and is
     //              deliberately NOT re-solved for the override: re-solving
@@ -349,25 +342,21 @@ export const MAPS = [
     overworldArt: 'overworld_9_last_light.png',
     rewardMult: 0.31,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 30,
+    waveCountdownSec: 29,
     unlockCost: 0,
     waveCount: 18,
     maxTierAllowed: 4,
     storyKey: 'last_light',
     blurb: 'This is the last light of humanity. Win, or there is nothing left.',
-    backgroundImage: 'map_9_last_light.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): red-black, hot highlights.
-    grade: { tint: [1.08, 0.96, 0.90], contrast: 1.15, saturation: 1.10, brightness: 0.96, vignette: 0.45 },
+    backgroundImage: 'map_9_last_light_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): red-black, hot highlights. Softened: the
+    // painted backdrop already carries the mood.
+    grade: { tint: [1.02, 0.99, 0.98], contrast: 1.05, saturation: 1.02, brightness: 1.04, vignette: 0.30 },
     pathRenderStyle: 'scorched-road',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 6391,
     ambientFx: { family: 'embers', seed: 6391 },
-    towerSlots: [
-      [0.485, 0.493], [0.281, 0.456], [0.609, 0.573], [0.398, 0.626],
-      [0.76, 0.73], [0.94, 0.544], [0.435, 0.507], [0.356, 0.47],
-      [0.837, 0.521], [0.59, 0.515], [0.448, 0.611], [0.748, 0.626],
-      [0.165, 0.426], [0.294, 0.559], [0.098, 0.352], [0.498, 0.596],
-      [0.677, 0.589], [0.99, 0.544], [0.206, 0.537], [0.856, 0.463],
-    ],
+    towerSlots: [[0.0805,0.3431],[0.1969,0.4167],[0.2602,0.5069],[0.3328,0.5417],[0.2625,0.1847],[0.3656,0.2583],[0.4406,0.3194],[0.5672,0.1694],[0.6805,0.3833],[0.7531,0.3264],[0.7,0.5444],[0.932,0.3667],[0.932,0.5306],[0.4977,0.6569],[0.9414,0.6778],[0.8484,0.7639],[0.3734,0.7931],[0.5484,0.7653],[0.1555,0.7083],[0.1516,0.8792]],
   },
 ];

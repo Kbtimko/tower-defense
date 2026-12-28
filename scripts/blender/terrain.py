@@ -37,6 +37,16 @@ ASTEROID = dict(ground=('#94765c', '#8a6d55', '#9e8066', '#7b604c'), mesa=('#836
 FRONTIER = dict(ground=('#5b6494', '#535c8b', '#656e9e', '#474f7b'), mesa=('#505887', '#474e7a', '#3e446c'),
                 crater=('#7f89b8', '#424a75'), road=('#434a75', '#aeb8d8', '#bfc8e4', '#8f99c0', '#8a94bc'),
                 stone=('#4c5480', '#8f99c6'), shade=((.24, .22, .44, 1), (.56, .54, .74, 1)), void=('#0c0c26', '#1b1444', '#331b5e', '#55297a'))
+# `pool` is liquid in the low ground: shore, deep, shallow, glint, noise level (lower = more), glowing.
+TITAN = dict(ground=('#b98c4a', '#ae8142', '#c39a58', '#9d723a'), mesa=('#a5783f', '#946939', '#835b34'),
+             crater=('#cdb07c', '#94693a'), road=('#8d642f', '#ecd9ac', '#f3e5bf', '#cbb07c', '#c4a872'),
+             stone=('#8a6338', '#cfae74'), shade=((.30, .22, .32, 1), (.64, .55, .58, 1)), pool=('#d3b87f', '#2b5963', '#38707b', '#86b9b5', .62, False))
+HIVE = dict(ground=('#46625c', '#3f5a55', '#506e66', '#344c49'), mesa=('#544c6c', '#5e5378', '#695b85'),
+            crater=('#77937f', '#2c3f40'), road=('#2e4242', '#b3b299', '#c1c0a7', '#8e9078', '#959680'),
+            stone=('#54496c', '#7d8f78'), shade=((.22, .24, .42, 1), (.54, .58, .70, 1)), pool=('#2b4a45', '#1f8f68', '#35bd84', '#a8ffcf', .64, True))
+SCORCH = dict(ground=('#5d5560', '#554e59', '#675f69', '#48414c'), mesa=('#4a434f', '#403a46', '#36313d'),
+              crater=('#807580', '#2d2831'), road=('#3a343f', '#b9aba4', '#c7b9b0', '#918483', '#897c7e'),
+              stone=('#453e49', '#85797f'), shade=((.24, .20, .36, 1), (.56, .50, .64, 1)), pool=('#2e2329', '#d4441b', '#f27d28', '#ffd75e', .67, True))
 # Per map: theme, seed, domes (x, y, radius), mast, crates, and level ground for anything extra.
 # `basin` is one giant crater (x, y, radius).
 SITES = {
@@ -50,6 +60,10 @@ SITES = {
     3: dict(theme=STATION, seed=9182, deck=True, core=(828, 338)),
     6: dict(theme=DERELICT, seed=2207, deck=True, breaches=6, creep=True),
     7: dict(theme=FRONTIER, seed=3217, mast=(1236, 560), beacons=((1200, 470), (1190, 620)), crystals=('#c58bff', 14), hole=(330, 262, 1280, 458)),
+    5: dict(theme=TITAN, seed=1709, domes=((190, 590, 36), (268, 616, 23)), mast=(120, 606), crates=((318, 634), (333, 645), (305, 646)), room=((318, 640, 22),),
+            ships=((1090, 130, 16),), drills=((960, 160),), crystals=('#ffe9b0', 7)),
+    8: dict(theme=HIVE, seed=4827, nest=(392, 440), growth=13),
+    9: dict(theme=SCORCH, seed=6391, light=(1185, 130), ruins=11),
 }
 SITE = SITES[L.get('id', 0)]; TH = SITE['theme']; SEED = int(A.get('seed', SITE['seed'])); BASIN = SITE.get('basin')
 SE, CE = math.sin(math.radians(ELEVATION)), math.cos(math.radians(ELEVATION))
@@ -109,6 +123,9 @@ IN = -1 if sx > W * .9 else 1; OUT_X = 34 if ex < W * .1 else 1246   # IN: which
 BX = sx + IN * 30
 DECK, CORE = SITE.get('deck'), SITE.get('core')
 BUILT = [*SITE.get('domes', ()), *([(*SITE['mast'], 10)] if 'mast' in SITE else []), *SITE.get('room', ()), (BX, sy - 45, 40), (BX, sy + 50, 40)]
+NEST, LIGHT = SITE.get('nest'), SITE.get('light')
+if NEST: BUILT = [b for b in BUILT if b[0] != BX] + [(*NEST, 40)]
+if LIGHT: BUILT.append((*LIGHT, 34))
 if CORE: BUILT.append((*CORE, 74))
 BUILT += [(x, y, 52) for x, y, _ in SITE.get('ships', ())] + [(x, y, 14) for x, y in SITE.get('beacons', ())] + [(x, y, 34) for x, y in SITE.get('drills', ())]
 clear = np.minimum(dp - 40, dd - 44)              # px of room before the road or a pad
@@ -116,8 +133,17 @@ for bx, by, br in BUILT: clear = np.minimum(clear, np.hypot(X - bx, (Y - by) / S
 if BASIN: clear = np.minimum(clear, np.hypot(X - BASIN[0], (Y - BASIN[1]) / SE) - BASIN[2] * 1.16)
 edge = np.minimum.reduce([X, W - X, Y, H - Y])    # mesas gather at the border and frame the play area
 n = noise(shape, 62, 3) + .26 * (1 - smooth(0, 170, edge)) + .06 * smooth(60, 170, clear)
+POOL = TH.get('pool')
+if POOL: pond = np.minimum(170 * (noise(shape, 84, 2) - POOL[4]), clear - 26) + 9 * (wob - .5)   # about px from the shore
+def grow(m): return m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+if POOL:   # drop puddles too narrow to read as liquid: keep only what connects to a wide core
+    wet_ = pond > -18; core_ = pond > 0
+    for _ in range(int(20 / STEP)): core_ = ~grow(~core_)
+    while (nxt := grow(core_) & wet_ | core_).sum() > core_.sum(): core_ = nxt
+    pond = np.where(core_, pond, np.minimum(pond, -18))
+dry = smooth(-6, -16, pond) if POOL else 1
 def terrace(level, room):
-    return smooth(0, .028, n + .10 * (wob - .5) - level) * smooth(room, room + 9, clear + 26 * (wob - .5))
+    return dry * smooth(0, .028, n + .10 * (wob - .5) - level) * smooth(room, room + 9, clear + 26 * (wob - .5))
 t1, t2, t3 = terrace(.60, 26), terrace(.71, 46), terrace(.82, 64)
 Z = 24 * t1 + 22 * t2 + 22 * t3
 Z += 3.0 * (noise(shape, 40, 3) - .5) * smooth(0, 30, clear)
@@ -127,6 +153,7 @@ if BASIN:
     q = np.hypot(X - BASIN[0], (Y - BASIN[1]) / SE) / BASIN[2] + .05 * (wob - .5)
     steps = 26 * smooth(.92, .84, q) + 22 * smooth(.66, .58, q) + 14 * smooth(.40, .33, q)   # terraced bowl
     Z += 20 * np.exp(-((q - 1) / .11) ** 2) - steps * (q < 1) + 24 * np.exp(-(q / .15) ** 2)
+if POOL: Z = Z * smooth(2, -8, pond) - 9 * smooth(-7, 1, pond); clear = np.where(pond > -14, -1, clear)
 craters = []; modules = []; pits = []; VOID = TH.get('void')
 if VOID:   # land follows the road, pads and buildings; past the coast it drops into space
     isle = noise(shape, 74, 2)
@@ -262,9 +289,14 @@ if VOID:   # lit rim, three bands of cliff, then unlit sky
         i, k = int(a), int(b); yy, xx = np.mgrid[k:k + 8, i:i + 8]
         sky_[k:k + 8, i:i + 8] = lay(sky_[k:k + 8, i:i + 8], '#dfe6ff', smooth(q + .6, q - .4, np.hypot(xx - a - 3, yy - b - 3)))
     lit = (co > -18).astype(float); img = img * lit[..., None] + sky_ * (1 - lit[..., None])
+if POOL:   # flat bands from the shore in, with drifting glints
+    pd = up(pond) + 3 * (fine - .5); img = lay(img, POOL[0], smooth(-6, -5, pd))
+    wet = smooth(0, 1, pd); img = lay(img, POOL[2], wet); img = lay(img, POOL[1], smooth(7, 8, pd + 6 * (mid - .5)))
+    ripple = noise((th, tw // 3), 13 * TS, 2).repeat(3, 1); ripple = np.pad(ripple, ((0, 0), (0, tw - ripple.shape[1])), 'edge')
+    img = lay(img, POOL[3], smooth(4, 5, pd) * smooth(.70, .71, ripple) * .8); lit = 1 - wet * (1 if POOL[5] else .5)
 rgba = np.ones((th, tw, 4), np.float32); rgba[..., :3] = img
-if VOID: rgba[..., 3] = lit
-im = bpy.data.images.new('paint', tw, th, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.alpha_mode = 'CHANNEL_PACKED' if VOID else im.alpha_mode
+if VOID or POOL: rgba[..., 3] = lit
+im = bpy.data.images.new('paint', tw, th, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.alpha_mode = 'CHANNEL_PACKED' if VOID or POOL else im.alpha_mode
 im.pixels.foreach_set(rgba[::-1].ravel())
 m = bpy.data.materials.new('ground'); m.use_nodes = True; N = m.node_tree.nodes; K2 = m.node_tree.links; N.clear()
 dif = N.new('ShaderNodeBsdfDiffuse'); dif.inputs[0].default_value = (1, 1, 1, 1)
@@ -275,7 +307,7 @@ cr.elements[0].position = 0; cr.elements[0].color = TH['shade'][0]
 cr.elements[1].position = .30; cr.elements[1].color = TH['shade'][1]
 for pos, c in ((.62, (1, 1, 1, 1)), (.985, (1.0, 1.0, 1.0, 1))): cr.elements.new(pos).color = c
 K2.new(dif.outputs[0], s2r.inputs[0]); K2.new(s2r.outputs[0], ramp.inputs[0])
-if VOID:   # no shadows on the sky
+if VOID or POOL:   # no shadows on the sky or on glowing liquid
     unlit = N.new('ShaderNodeMixRGB'); unlit.inputs[1].default_value = (1, 1, 1, 1)
     K2.new(tex.outputs[1], unlit.inputs[0]); K2.new(ramp.outputs[0], unlit.inputs[2]); K2.new(unlit.outputs[0], mul.inputs[0])
 else: K2.new(ramp.outputs[0], mul.inputs[0])
@@ -291,7 +323,7 @@ def at(x, y):
 stone = toon('stone', TH['stone'][0]); pale = toon('pale', TH['stone'][1]); steel = toon('steel', '#8492a0')
 hull = toon('hull', '#2f7f86'); dark = toon('dark', '#3a4658'); trim = toon('trim', '#d99a35')
 amber = glow('amber', '#ffc05a', 1.3); hive = toon('hive', '#4a3a62'); hive2 = toon('hive2', '#6b4a7e'); ooze = glow('ooze', '#6dff7a', 1.1)
-white = toon('white', '#d7dde6'); sky = glow('sky', '#6fd8ff', 1.2)
+ruin = toon('ruin', '#6d6673'); white = toon('white', '#d7dde6'); sky = glow('sky', '#6fd8ff', 1.2)
 
 
 def rock(x, y, r, mat, dz=0):
@@ -319,15 +351,45 @@ if VOID:   # loose boulders adrift, and ore or crystal growing on the land
         x, y = rng.uniform(5, W - 5), rng.uniform(5, H - 5); j, i = int((y + M) / STEP), int((x + M) / STEP); r = min(24, 3 + rng.exponential(5))
         if adrift >= 90 or coast[max(0, j-12):j+13, max(0, i-12):i+13].max() > -14 - r: continue
         rock(x, y, r, pale if rng.random() < .25 else stone, dz=rng.uniform(30, 70)); adrift += 1
+    print('ADRIFT', adrift)
+if 'crystals' in SITE:
     gem, n_ = glow('gem', SITE['crystals'][0], 1.0), 0; gem2 = toon('gem2', SITE['crystals'][0])
     for _ in range(4000):
         x, y = rng.uniform(20, W - 20), rng.uniform(30, H - 15); j, i = int((y + M) / STEP), int((x + M) / STEP)
-        if n_ >= SITE['crystals'][1] or clear[j, i] < 9 or coast[j, i] < 14: continue
+        if n_ >= SITE['crystals'][1] or clear[j, i] < 9 or VOID and coast[j, i] < 14: continue
         clear[max(0, j-20):j+21, max(0, i-20):i+21] = -1; n_ += 1
         for q in range(4):
             h = rng.uniform(12, 30) * (1 if q else 1.25)
             cone(f'gem{n_}{q}', gem if q % 2 else gem2, at(x, y) + Vector((rng.uniform(-9, 9), rng.uniform(-7, 7), h * .4)), h * .2, .5, h, verts=5, rot=(rng.uniform(-24, 24), rng.uniform(-24, 24), 0), ink=1.1, smooth=False)
-    print('ADRIFT', adrift, 'GEMS', n_)
+    print('GEMS', n_)
+
+
+def claim(n, room):   # clear spots for scenery, spread out
+    out = []
+    for _ in range(6000 if n else 0):   # no draws for a map without them, so its render stays the same
+        x, y = rng.uniform(25, W - 25), rng.uniform(45, H - 15); j, i = int((y + M) / STEP), int((x + M) / STEP)
+        if len(out) >= n or clear[j, i] < room or any(math.hypot(x - a, y - b) < 95 for a, b in out) or any(math.hypot(x - a, y - b) < c + 34 for a, b, c in craters) or NEST and math.hypot(x - NEST[0], y - NEST[1]) < 130: continue
+        out.append((x, y))
+    print('CLAIMED', len(out), 'of', n); return out
+
+
+def rib(name, p, h, lean, turn, w=1):   # two stacked cones, the upper one curling over
+    R = Matrix.Rotation(turn, 4, 'Z'); q = Matrix.Rotation(math.radians(lean), 3, 'Y')
+    a = cone(name, hive if ord(name[-1]) % 2 else hive2, p + Vector((0, 0, h * .30)), 12 * w, 8 * w, h * .6, ink=1.3, verts=12); a.rotation_euler = (0, math.radians(-lean * .5), turn)
+    b = cone(name + 't', hive2, p + R @ Vector((-h * .16 * lean / 26, 0, h * .74)), 8.5 * w, .8, h * .55, ink=1.3, verts=12); b.rotation_euler = (0, math.radians(-lean * 1.6), turn)
+
+
+for k, (x, y) in enumerate(claim(SITE.get('growth', 0), 20)):   # hive growths: a sac inside a ring of ribs
+    p, r_ = at(x, y), rng.uniform(9, 15)
+    for q in range(5):
+        t = q * math.tau / 5 + rng.uniform(-.3, .3); rib(f'gr{k}{q}', p + Vector((math.cos(t) * r_ * 1.5, math.sin(t) * r_ * 1.5, 0)), rng.uniform(26, 46), 24, t, .55)
+    ball(f'grs{k}', hive2, p + Vector((0, 0, r_ * .6)), (r_, r_, r_ * .95), ink=1.3); ball(f'gro{k}', ooze, p + Vector((-r_ * .2, -r_ * .5, r_ * 1.1)), (r_ * .45,) * 3, ink=.8)
+for k, (x, y) in enumerate(claim(SITE.get('ruins', 0), 22)):   # what is left of the city: broken blocks, one lit window
+    for q in range(3):
+        h = rng.uniform(14, 52) / (1 + .5 * q); w = rng.uniform(16, 24); b = at(x, y) + Vector(((q - 1) * 21, rng.uniform(-8, 8), 0)); a = rng.uniform(-14, 14)
+        box(f'ru{k}{q}', dark if q % 2 else ruin, b + Vector((0, 0, h / 2)), (w, 17, h), rot=(rng.uniform(-5, 5), rng.uniform(-7, 7), a), ink=1.2, bevel=1)
+        box(f'rt{k}{q}', dark, b + Vector((w * .2, 0, h + 3)), (w * .4, 12, 9), rot=(0, 14, a), ink=1, bevel=.8)
+        if q == k % 3: box(f'rw{k}', amber, b + Vector((0, -9, h * .6)), (5, 2, 6), rot=(0, 0, a), ink=.5, bevel=0)
 
 
 def spot(x, y, need):
@@ -347,17 +409,31 @@ for k, (x, y) in enumerate(PADS):
         box(f'pad{k}l{q}', trim, p + Vector((math.cos(a) * 27, math.sin(a) * 27, 5)), (7, 9, 5), rot=(0, 0, math.degrees(a)), ink=.8, bevel=1)
 
 # Hive burrow at the spawn: the threat has a place it comes from.
-for side in (1, -1):
-    for k, (dx, h, lean) in enumerate(((58, 34, 26), (40, 62, 22), (18, 88, 16), (-4, 70, 10))):
-        p = at(min(W - 2, max(2, sx + IN * dx)), sy + side * (40 + (k % 2) * 6))
-        # Ribs curl over the road: two stacked cones, the upper one bending inward.
-        t = side * lean
-        cone(f'rib{side}{k}', hive if k % 2 else hive2, p + Vector((0, 0, h * .30)), 12, 8, h * .6, rot=(-t * .5, -8 * IN, 0), ink=1.4, verts=12)
-        cone(f'tip{side}{k}', hive2 if k % 2 else hive, p + Vector((0, side * h * .16, h * .74)), 8.5, .8, h * .55, rot=(t * 1.6, -8 * IN, 0), ink=1.4, verts=12)
-for x, dy, r in ((74, -57, 12), (52, -71, 17), (84, 57, 11), (60, 69, 17), (30, 81, 12)):
-    y = sy + dy; x = sx + IN * x
-    ball(f'sac{x}', hive2, at(x, y) + Vector((0, 0, r * .5)), (r, r, r * .9), ink=1.4)
-    ball(f'sacg{x}', ooze, at(x, y) + Vector((-r * .25, -r * .55, r * .95)), (r * .42, r * .42, r * .42), ink=.8)
+if not NEST:
+    for side in (1, -1):
+        for k, (dx, h, lean) in enumerate(((58, 34, 26), (40, 62, 22), (18, 88, 16), (-4, 70, 10))):
+            p = at(min(W - 2, max(2, sx + IN * dx)), sy + side * (40 + (k % 2) * 6))
+            # Ribs curl over the road: two stacked cones, the upper one bending inward.
+            t = side * lean
+            cone(f'rib{side}{k}', hive if k % 2 else hive2, p + Vector((0, 0, h * .30)), 12, 8, h * .6, rot=(-t * .5, -8 * IN, 0), ink=1.4, verts=12)
+            cone(f'tip{side}{k}', hive2 if k % 2 else hive, p + Vector((0, side * h * .16, h * .74)), 8.5, .8, h * .55, rot=(t * 1.6, -8 * IN, 0), ink=1.4, verts=12)
+    for x, dy, r in ((74, -57, 12), (52, -71, 17), (84, 57, 11), (60, 69, 17), (30, 81, 12)):
+        y = sy + dy; x = sx + IN * x
+        ball(f'sac{x}', hive2, at(x, y) + Vector((0, 0, r * .5)), (r, r, r * .9), ink=1.4)
+        ball(f'sacg{x}', ooze, at(x, y) + Vector((-r * .25, -r * .55, r * .95)), (r * .42, r * .42, r * .42), ink=.8)
+else:   # the mother hive: enemies pour out of its mouth
+    p = spot(*NEST, 40)
+    ball('nest', hive2, p + Vector((0, 0, 16)), (42, 40, 34), ink=1.6); ball('lip', hive, p + Vector((27, -9, 15)), (21, 27, 24), ink=1.3); ball('maw', glow('maw', '#1a1226', 1), p + Vector((34, -15, 16)), (17, 21, 19), ink=0); ball('mawg', ooze, p + Vector((44, -24, 10)), (7, 8, 6), ink=0)
+    for k in range(8):
+        t = math.radians(62 + k * 27); rib(f'ne{k}', p + Vector((math.cos(t) * 42, math.sin(t) * 40, 0)), 46 + 20 * (k % 2), 14, t, .8)
+    for k, (dx, dy, r) in enumerate(((-16, -34, 13), (8, -40, 9), (-36, -16, 10))):
+        ball(f'nes{k}', hive, p + Vector((dx, dy, r * .6)), (r, r, r), ink=1.2); ball(f'neo{k}', ooze, p + Vector((dx - 2, dy - r * .6, r * .95)), (r * .5,) * 3, ink=.8)
+if LIGHT:   # the last light: a beacon tower still burning
+    b = spot(*LIGHT, 34)
+    cone('lb', dark, b + Vector((0, 0, 5)), 36, 32, 10, verts=8, rot=(0, 0, 22.5), ink=1.5, smooth=False)
+    cone('ls', white, b + Vector((0, 0, 48)), 21, 13, 78, verts=12, ink=1.5, smooth=False); cone('lr', hull, b + Vector((0, 0, 42)), 19.5, 17.5, 14, verts=12, ink=1.1, smooth=False)
+    cone('lg', steel, b + Vector((0, 0, 89)), 19, 19, 4, verts=12, ink=1.2, smooth=False); ball('ll', glow('lamp', '#ffe08a', 1.5), b + Vector((0, 0, 100)), (11, 11, 11), ink=1)
+    cone('lc', trim, b + Vector((0, 0, 115)), 16, 2, 13, verts=12, ink=1.3, smooth=False)
 
 # The human outpost at the exit: what the player is defending.
 gx = ex - 4 if CORE else OUT_X

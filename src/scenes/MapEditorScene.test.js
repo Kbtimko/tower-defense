@@ -10,7 +10,7 @@ vi.mock('../systems/mapBackdrop.js', async (importOriginal) => ({
   ...(await importOriginal()), preloadBackdrop: vi.fn(),
 }));
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import MapEditorScene from './MapEditorScene.js';
 import { bakeRoad } from '../systems/RoadRenderer.js';
 import { preloadBackdrop } from '../systems/mapBackdrop.js';
@@ -137,7 +137,11 @@ describe('MapEditorScene rough edges (#88)', () => {
 });
 
 describe('MapEditorScene road preview', () => {
-  const map = MAPS.find(m => m.roadRenderer !== 'painted'); // the editor bakes no road for a painted map
+  // The editor bakes no road for a painted map, and every shipped map is painted: switch one over.
+  const map = MAPS[2];
+  const shipped = map.roadRenderer;
+  beforeAll(() => { map.roadRenderer = 'procedural'; });
+  afterAll(() => { map.roadRenderer = shipped; });
   let image;
 
   // Chainable no-op stand-in for a Phaser Graphics / Container.
@@ -292,6 +296,6 @@ describe('MapEditorScene road preview', () => {
       s._render();
       expect(renderPath).toHaveBeenCalled();
       expect(bakeRoad).not.toHaveBeenCalled();
-    } finally { delete map.roadRenderer; }
+    } finally { map.roadRenderer = 'procedural'; }
   });
 });

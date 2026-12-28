@@ -30,8 +30,8 @@ describe('matchesBefore', () => {
 // menders broke it: with them, auto-send at the old 29 s was far harder than
 // send-on-clear. Its wave table and countdown have to move together.
 describe('countdown calibration (#101)', () => {
-  // Map 3 first showed the problem; 4, 6 and 7 were re-tuned with it when their roads were redrawn.
-  it.each([3, 4, 6, 7])('map %i: auto-send is no harder than send-on-clear, for both strategies', (id) => {
+  // Map 3 first showed the problem; 4 to 9 were re-tuned with it when their roads were redrawn.
+  it.each([3, 4, 5, 6, 7, 8, 9])('map %i: auto-send is no harder than send-on-clear, for both strategies', (id) => {
     const map = MAPS[id], waves = MAP_WAVES[id];
     const before = bestStrategy(map, waves, { waveTiming: 'onClear' }).best;
     const after = bestStrategy(map, waves, { waveTiming: 'countdown' }).best;
