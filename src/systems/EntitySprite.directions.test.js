@@ -8,6 +8,17 @@ const CONFIGS = {
     states: { idle: sheet(1, 16), attack: sheet(4, 16) },
     variants: { t4a: { directions: null, ownTierSize: false, muzzle: null, states: { idle: sheet(1), attack: sheet(5) } } },
   },
+  turret: {
+    directions: 16, scale: 0.5, platform: { key: 'base', path: 'b.png' }, atlas: { key: 'atl', path: 'a.png' },
+    states: {
+      idle: { atlasPrefix: 't1_idle', frameWidth: 8, frameHeight: 8, frames: 1 },
+      attack: { atlasPrefix: 't1_attack', frameWidth: 8, frameHeight: 8, frames: 2, frameRate: 12 },
+    },
+    variants: { t2: { states: {
+      idle: { atlasPrefix: 't2_idle', frameWidth: 8, frameHeight: 8, frames: 1 },
+      attack: { atlasPrefix: 't2_attack', frameWidth: 8, frameHeight: 8, frames: 2, frameRate: 12 },
+    } } },
+  },
   plain: { scale: 1, states: { move: sheet(4), attack: sheet(4) } },
 };
 vi.mock('../data/sprites.js', () => ({ getSpriteConfig: (_c, type) => CONFIGS[type] ?? null }));
@@ -17,22 +28,25 @@ function make(type) {
   const cfg = CONFIGS[type];
   const keys = [...Object.keys(cfg.states).map(s => `sprite-x-${type}-${s}`),
     ...Object.entries(cfg.variants ?? {}).flatMap(([v, d]) => Object.keys(d.states).map(s => `sprite-x-${type}-${s}-${v}`))];
-  const sprite = { flipX: false, anims: { currentFrame: null, stop: vi.fn() }, displayWidth: 96, displayHeight: 96, y: 0 };
+  const sprite = { flipX: false, anims: { currentFrame: null, stop: vi.fn() }, destroy: vi.fn(), displayWidth: 96, displayHeight: 96, y: 0 };
   for (const m of ['setOrigin', 'setScale', 'on', 'once', 'clearTint']) sprite[m] = vi.fn(() => sprite);
   sprite.setFlipX = vi.fn(v => { sprite.flipX = v; return sprite; });
   sprite.setTexture = vi.fn(() => sprite);
   sprite.play = vi.fn(() => sprite);
   const created = [];
-  const image = { setPosition: () => image, setDisplaySize: () => image, setAlpha: () => image };
+  const image = { destroy: vi.fn(), setPosition: () => image, setDisplaySize: () => image, setAlpha: () => image, setOrigin: () => image };
+  image.setScale = vi.fn(() => image);
+  const images = [];
   const scene = {
-    add: { sprite: () => sprite, image: () => image },
+    add: { sprite: () => sprite, image: (x, y, key) => { images.push(key); return image; } },
     textures: { exists: () => true },
     anims: { exists: k => created.some(a => a.key === k), create: a => created.push(a), generateFrameNumbers: (t, r) => ({ t, ...r }) },
     game: { registry: { get: () => keys } },
   };
-  const e = new EntitySprite({ addAt: vi.fn() }, scene, { category: 'x', type });
+  const layers = [];
+  const e = new EntitySprite({ addAt: (o, i) => layers.splice(i, 0, o) }, scene, { category: 'x', type });
   sprite.play.mockClear(); sprite.setTexture.mockClear();
-  return { e, sprite, created };
+  return { e, sprite, created, image, images, layers };
 }
 const lastPlay = s => s.play.mock.calls.at(-1)[0];
 
@@ -91,4 +105,39 @@ it('one-row art ignores headings and still mirrors with setFacing', () => {
   const { e, sprite } = make('plain');
   e.setHeading(0, 5); expect(sprite.play).not.toHaveBeenCalled();
   e.setFacing(-1); expect(sprite.flipX).toBe(true);
+});
+
+describe('atlas art on a shared platform', () => {
+  it('draws the platform under the weapon, and keeps it through a tier change', () => {
+    const { e, sprite, image, images, layers } = make('turret');
+    expect(images).toEqual(['base']);
+    expect(layers).toEqual([image, sprite]);
+    e.setVariant('t2');
+    expect(images).toEqual(['base']);
+    expect(sprite.setTexture).toHaveBeenLastCalledWith('atl', 't2_idle_0_0');
+  });
+  it('cuts animations for the stored headings only', () => {
+    const attacks = make('turret').created.filter(a => a.key.startsWith('sprite-x-turret-attack'));
+    expect(attacks).toHaveLength(9);
+    expect(attacks.find(a => a.key.endsWith('#13')).frames)
+      .toEqual([{ key: 'atl', frame: 't1_attack_13_0' }, { key: 'atl', frame: 't1_attack_13_1' }]);
+  });
+  it('aims left by mirroring the matching right-hand frame', () => {
+    const { e, sprite } = make('turret');
+    e.setHeading(-10, 0);
+    expect(sprite.flipX).toBe(true);
+    e.setHeading(-10, -10);
+    expect(sprite.flipX).toBe(true);
+    expect(sprite.setTexture).toHaveBeenLastCalledWith('atl', 't1_idle_2_0');
+    e.setHeading(10, -10);
+    expect(sprite.flipX).toBe(false);
+  });
+  it('squashes and removes the platform with the weapon', () => {
+    const { e, image } = make('turret');
+    e.setSquash(1.2, 0.8);
+    expect(image.setScale).toHaveBeenLastCalledWith(0.6, 0.4);
+    e.destroy();
+    expect(image.destroy).toHaveBeenCalled();
+    expect(e.platform).toBeNull();
+  });
 });

@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { resolveEntry, resolveManifest, at2x } from './spriteResolution.js';
 import { SPRITE_MANIFEST, spriteManifest } from '../data/sprites.js';
-import { PILOT_SPRITES } from '../data/pilotArt.js';
 import { SPRITE_2X } from '../data/sprite2x.js';
 import { setRenderScale } from './renderScale.js';
 
@@ -53,6 +52,17 @@ describe('resolveEntry', () => {
     expect(e).toEqual(entry());
   });
 
+  it('an atlas entry swaps its atlas and platform, and stays 1x if either lacks a 2x file', () => {
+    const e = { scale: 1, atlas: { key: 'k', path: 'a.png' }, platform: { key: 'p', path: 'p.png' },
+      states: { idle: { atlasPrefix: 't1_idle', frameWidth: 8, frameHeight: 8 } } };
+    const r = resolveEntry(e, 2, () => true);
+    expect(r.atlas).toEqual({ key: 'k', path: 'a@2x.png' });
+    expect(r.platform).toEqual({ key: 'p', path: 'p@2x.png' });
+    expect(r.states.idle).toEqual({ atlasPrefix: 't1_idle', frameWidth: 16, frameHeight: 16 });
+    expect(r.scale).toBe(0.5);
+    for (const gone of ['a.png', 'p.png']) expect(resolveEntry(e, 2, p => p !== gone)).toBe(e);
+  });
+
   it('an entity with one uncovered sheet stays 1x in base and variants', () => {
     const e = entry();
     expect(resolveEntry(e, 2, p => p !== 'a/t3_idle.png')).toBe(e);
@@ -84,8 +94,8 @@ describe('real manifest at k=2', () => {
   });
 
   it('every SPRITE_2X path is a manifest sheet path', () => {
-    // The opt-in pilot's sheets are on disk too, so the generated set lists them.
-    const paths = new Set([...SPRITE_MANIFEST, ...PILOT_SPRITES].flatMap(e => [
+    const paths = new Set(SPRITE_MANIFEST.flatMap(e => [
+      ...[e.atlas, e.platform].filter(Boolean),
       ...Object.values(e.states ?? {}),
       ...Object.values(e.variants ?? {}).flatMap(v => Object.values(v.states ?? {})),
     ].map(d => d.path)));
@@ -100,8 +110,9 @@ describe('spriteManifest', () => {
     expect(base).toBeTruthy();
     expect(archer(spriteManifest())).toBe(base);
     setRenderScale(2);
-    const first = Object.values(archer(spriteManifest()).states)[0].path;
-    expect(first).toContain('@2x.png');
+    const at2 = archer(spriteManifest());
+    expect(at2.atlas.path).toContain('@2x.png');
+    expect(at2.platform.path).toContain('@2x.png');
     expect(spriteManifest()).toBe(spriteManifest());
   });
 });

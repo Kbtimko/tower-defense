@@ -22,10 +22,10 @@ describe('below tier 4 is unchanged', () => {
     expect(out).toMatchInlineSnapshot(`
       {
         "map0": {
-          "goldFinal": 130,
-          "kills": 95,
-          "leaked": 9,
-          "livesRemaining": 16,
+          "goldFinal": 131,
+          "kills": 88,
+          "leaked": 16,
+          "livesRemaining": 9,
           "wavesSurvived": 10,
         },
         "map4": {
@@ -36,8 +36,8 @@ describe('below tier 4 is unchanged', () => {
           "wavesSurvived": 14,
         },
         "map8": {
-          "goldFinal": 136,
-          "kills": 196,
+          "goldFinal": 142,
+          "kills": 197,
           "leaked": 12,
           "livesRemaining": 0,
           "wavesSurvived": 10,

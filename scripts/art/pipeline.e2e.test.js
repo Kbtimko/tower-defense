@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterAll, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +10,9 @@ import { buildReview } from './review.mjs';
 import { prepareApply } from './apply.mjs';
 import { executeSteps } from './applyExec.mjs';
 import { parseSpriteVariants } from '../../src/assets/applyPlan.js';
+
+// The shipped towers are Blender atlases; this pipeline works on flat sheets.
+vi.mock('../../src/data/sprites.js', () => import('./__fixtures__/flatSprites.js'));
 
 const REAL = process.cwd();
 let tmp;
@@ -25,10 +28,11 @@ function makeRepo() {
   };
   for (const rel of [
     'public/assets/sprites/PROMPTS.md', 'public/assets/overworld/PROMPTS.md',
-    'public/assets/portraits/PROMPTS.md', 'public/assets/backgrounds/map_0_outpost_sigma.webp',
+    'public/assets/portraits/PROMPTS.md', 'public/assets/backgrounds/map_0_outpost_sigma_v2.webp',
     'scripts/art/jobs/smoke.json', 'scripts/art/facing.json',
-    'src/data/sprites.js', 'src/data/spriteVariants.js', 'src/data/sprite2x.js',
+    'src/data/spriteVariants.js', 'src/data/sprite2x.js',
   ]) copy(rel);
+  copyFileSync(join(REAL, 'scripts/art/__fixtures__/flatSprites.js'), join(tmp, 'src/data/sprites.js'));
   expect(readFileSync(join(tmp, 'public/assets/sprites/PROMPTS.md'), 'utf8')).toMatch(/^- \*\*archer\.t4a\*\*/m);
   return tmp;
 }

@@ -1,5 +1,6 @@
 import { MAPS } from './maps.js';
 import { MAP_WAVES } from './waves.js';
+import { PathManager } from '../systems/PathManager.js';
 import { PATH_STYLES } from '../systems/PathRenderer.js';
 
 describe('MAPS', () => {
@@ -103,6 +104,23 @@ describe('MAPS waveCount', () => {
   it("every map's waveCount matches its wave table", () => {
     for (const map of MAPS) {
       expect(map.waveCount, `map ${map.id}`).toBe(MAP_WAVES[map.id].length);
+    }
+  });
+});
+
+describe('painted maps', () => {
+  // Their road and pads are in the backdrop, so nothing at runtime would show a bad overlap.
+  const painted = MAPS.filter(m => m.roadRenderer === 'painted');
+  it('no pad touches the road or another pad', () => {
+    expect(painted.map(m => m.id)).toContain(0);
+    const ROAD_HALF = 24, PAD_R = 31;
+    for (const map of painted) {
+      const pm = new PathManager(map.waypoints, map.towerSlots, 1280, 720);
+      pm.buildZones.forEach((z, i) => {
+        const road = Math.min(...pm.path.map(p => Math.hypot(p.x - z.cx, p.y - z.cy)));
+        expect(road, `map ${map.id} pad ${i} to road`).toBeGreaterThan(ROAD_HALF + PAD_R - 1);
+        pm.buildZones.slice(i + 1).forEach(o => expect(Math.hypot(o.cx - z.cx, o.cy - z.cy)).toBeGreaterThan(2 * PAD_R));
+      });
     }
   });
 });

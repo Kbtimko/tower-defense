@@ -77,7 +77,16 @@ export default class BootScene extends Phaser.Scene {
         this.load.image(key, def.path);
       }
     };
+    const platforms = new Set(); // one image shared by every tower
     for (const entry of spriteManifest()) {
+      if (entry.platform && !platforms.has(entry.platform.key)) {
+        platforms.add(entry.platform.key);
+        this.load.image(entry.platform.key, entry.platform.path);
+      }
+      if (entry.atlas) {
+        this.load.atlas(entry.atlas.key, entry.atlas.path, entry.atlas.path.replace('.png', '.json'));
+        continue;
+      }
       for (const [state, def] of Object.entries(entry.states ?? {})) {
         loadState(spriteTextureKey(entry.category, entry.type, state), def);
       }
@@ -99,14 +108,16 @@ export default class BootScene extends Phaser.Scene {
     // the time create() runs.
     const registeredSpriteKeys = [];
     for (const entry of spriteManifest()) {
+      // An atlas holds every state of every tier, so its one texture vouches for all of them.
+      const loaded = key => this.textures.exists(entry.atlas ? entry.atlas.key : key);
       for (const state of Object.keys(entry.states ?? {})) {
         const key = spriteTextureKey(entry.category, entry.type, state);
-        if (this.textures.exists(key)) registeredSpriteKeys.push(key);
+        if (loaded(key)) registeredSpriteKeys.push(key);
       }
       for (const [variant, vdef] of Object.entries(entry.variants ?? {})) {
         for (const state of Object.keys(vdef.states ?? {})) {
           const key = variantTextureKey(entry.category, entry.type, state, variant);
-          if (this.textures.exists(key)) registeredSpriteKeys.push(key);
+          if (loaded(key)) registeredSpriteKeys.push(key);
         }
       }
     }

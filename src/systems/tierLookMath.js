@@ -11,7 +11,8 @@ const frac = (x) => x - Math.floor(x);
 const wave = (tSec, periodS) => (1 - Math.cos((2 * Math.PI * tSec) / periodS)) / 2;
 const easeOut = (p) => 1 - (1 - p) * (1 - p);
 
-// `art`: the tower's sprite is loaded, so the core glow is not drawn (#73a).
+// `art`: the tower's sprite is loaded. The Blender art is modelled per tier, so it
+// carries its own size, glow and energy; only the Graphics fallback needs them drawn.
 export function expectedTowerLook(level, branch, { art = false } = {}) {
   const variant = tierVariant(level, branch);
   const marked = level >= TIER_CORE.fromTier;
@@ -20,9 +21,9 @@ export function expectedTowerLook(level, branch, { art = false } = {}) {
   else if (variant === 't4b') ring = 'dashed';
   const pips = PIPS_BY_VARIANT[variant];
   return {
-    scale: TIER_SCALE.tower[variant],
+    scale: art ? 1 : TIER_SCALE.tower[variant],
     core: marked && !art,
-    embers: level >= TIER_EMBERS.fromTier ? TIER_EMBERS.count : 0,
+    embers: level >= TIER_EMBERS.fromTier && !art ? TIER_EMBERS.count : 0,
     ring,
     pips,
   };
@@ -78,7 +79,7 @@ export function ellipseDashes({ cx = 0, cy = 0, rx, ry, dashes, duty, phase, seg
 
 // Every tier's art plants a different foot, so a pad must clear each of them.
 export function towerFootprints(entry) {
-  return [entry.ground, ...Object.values(entry.variants ?? {}).map((v) => v.ground)];
+  return [entry.ground, ...Object.values(entry.variants ?? {}).map((v) => v.ground ?? entry.ground)];
 }
 
 // Pad-fit guards (R25): two towers on neighbouring pads must not stack their

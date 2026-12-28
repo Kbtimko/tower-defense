@@ -1,22 +1,18 @@
-import { withPilotMap } from './pilotArt.js';
-
-const BASE_MAPS = [
+export const MAPS = [
   {
     id: 0,
     name: 'Outpost Sigma',
     background: 0x1a2e1a,
     pathColor: 0x7a6040,
-    waypoints: [[0,.403],[.05,.42],[.075,.37],[.095,.412],[.181,.42],[.166,.378],[.196,.328],[.246,.319],[.286,.387],[.286,.437],[.342,.471],[.372,.445],[.452,.513],[.462,.63],[.533,.605],[.558,.546],[.588,.563],[.598,.496],[.653,.487],[.704,.756],[.764,.79],[.854,.782],[.92,.613],[1,.63]],
+    // Broad bends that use the whole board, pads in clear ground beside them. Road and pads are
+    // painted into the backdrop from this data: moving either means re-rendering it (scripts/blender/README.md).
+    waypoints: [[0,0.2847],[0.1172,0.2778],[0.2344,0.2569],[0.3125,0.3472],[0.3086,0.5208],[0.2266,0.6319],[0.2109,0.7778],[0.2969,0.8681],[0.4219,0.8472],[0.5,0.7222],[0.5,0.5417],[0.5078,0.3472],[0.5938,0.2292],[0.7109,0.2431],[0.7695,0.3889],[0.7422,0.5556],[0.7695,0.7222],[0.8672,0.7778],[1,0.7569]],
     startGold: 130,
     startLives: 25,
     overworldArt: 'overworld_0_outpost_sigma.png',
-    // 0.35, matching Lunar Gate, is not about the gold -- the trimmed wave
-    // table clears this map at 0.30 too. It is about where the calibration
-    // SITS: at 0.30 a 5g drop takes the map from 64% of lives kept to 24%,
-    // so it balanced one step above a cliff. At 0.35 the 125-140g band is a
-    // uniform 64-76% and survives small future changes to rewards or the
-    // wave-clear bonus.
-    rewardMult: 0.35,
+    // Pads stand clear of the wider road, so each covers less of it than on the old layout;
+    // 0.42 brings the simulator back to the old layout's 72% of lives kept.
+    rewardMult: 0.42,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
     waveCountdownSec: 35,
     unlockCost: 0,
@@ -24,22 +20,18 @@ const BASE_MAPS = [
     maxTierAllowed: 2,
     storyKey: 'outpost_sigma',
     blurb: "Earth's last forward base. Hold the line or lose everything.",
-    backgroundImage: 'map_0_outpost_sigma.png',
+    backgroundImage: 'map_0_outpost_sigma_v2.png',
     // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): warm, soft, clean — the tutorial should feel safe.
     grade: { tint: [1.04, 1.00, 0.94], contrast: 0.95, saturation: 0.95, brightness: 1.0, vignette: 0.25 },
-    // Path renders as the road (terrain-only backdrop pilot) — see specs 2026-06-12-terrain-only-backdrops-road-path.
     pathRenderStyle: 'planet-road',
+    roadRenderer: 'painted',
     // No auto-placed blockers — the painted backdrop already has craters/rock mounds.
     blockerVocab: [],
     blockerSeed: 7341,
     // Painted craters channel the path on their own; no procedural pinch mounds needed.
     blockers: [],
     ambientFx: { family: 'dust', seed: 7341 },
-    towerSlots: [
-      [0.544, 0.5], [0.89, 0.781], [0.627, 0.544], [0.352, 0.404],
-      [0.235, 0.374], [0.273, 0.293], [0.79, 0.841], [0.152, 0.47],
-      [0.585, 0.448], [0.856, 0.685],
-    ],
+    towerSlots: [[0.2516,0.3639],[0.1531,0.3694],[0.2578,0.7569],[0.3656,0.7861],[0.4516,0.6278],[0.5641,0.3722],[0.7016,0.3417],[0.55,0.6111],[0.8,0.6222],[0.8812,0.6889]],
   },
   {
     id: 1,
@@ -138,8 +130,8 @@ const BASE_MAPS = [
     blockerSeed: 9182,
     ambientFx: { family: 'electrical', seed: 9182 },
     towerSlots: [
-      [0.165, 0.396], [0.79, 0.522], [0.373, 0.181], [0.419, 0.374],
-      [0.081, 0.419], [0.685, 0.359], [0.119, 0.337], [0.194, 0.433],
+      [0.165, 0.374], [0.79, 0.522], [0.373, 0.181], [0.419, 0.374],
+      [0.081, 0.419], [0.685, 0.353], [0.119, 0.337], [0.194, 0.433],
       [0.327, 0.181], [0.815, 0.619], [0.702, 0.411], [0.127, 0.478],
     ],
   },
@@ -219,7 +211,7 @@ const BASE_MAPS = [
     towerSlots: [
       [0.785, 0.47], [0.41, 0.5], [0.506, 0.619], [0.71, 0.574],
       [0.494, 0.515], [0.602, 0.693], [0.169, 0.626], [0.256, 0.819],
-      [0.685, 0.678], [0.59, 0.544], [0.177, 0.67], [0.348, 0.73],
+      [0.68, 0.681], [0.59, 0.544], [0.177, 0.684], [0.348, 0.73],
       [0.548, 0.619], [0.723, 0.707],
     ],
   },
@@ -338,9 +330,9 @@ const BASE_MAPS = [
     ambientFx: { family: 'bio-pulse', seed: 4827 },
     towerSlots: [
       [0.744, 0.685], [0.844, 0.678], [0.227, 0.159], [0.365, 0.374],
-      [0.615, 0.626], [0.602, 0.404], [0.648, 0.663], [0.065, 0.226],
+      [0.615, 0.626], [0.605, 0.418], [0.657, 0.671], [0.065, 0.226],
       [0.573, 0.559], [0.527, 0.263], [0.423, 0.278], [0.881, 0.596],
-      [0.585, 0.359], [0.052, 0.411], [0.852, 0.559], [0.26, 0.248],
+      [0.585, 0.359], [0.052, 0.411], [0.849, 0.537], [0.26, 0.248],
       [0.323, 0.211], [0.744, 0.567],
     ],
   },
@@ -386,13 +378,11 @@ const BASE_MAPS = [
     blockerSeed: 6391,
     ambientFx: { family: 'embers', seed: 6391 },
     towerSlots: [
-      [0.485, 0.493], [0.281, 0.456], [0.606, 0.559], [0.398, 0.626],
+      [0.485, 0.493], [0.281, 0.456], [0.609, 0.573], [0.398, 0.626],
       [0.76, 0.73], [0.94, 0.544], [0.435, 0.507], [0.356, 0.47],
-      [0.84, 0.507], [0.59, 0.515], [0.448, 0.611], [0.748, 0.626],
+      [0.837, 0.521], [0.59, 0.515], [0.448, 0.611], [0.748, 0.626],
       [0.165, 0.426], [0.294, 0.559], [0.098, 0.352], [0.498, 0.596],
       [0.677, 0.589], [0.99, 0.544], [0.206, 0.537], [0.856, 0.463],
     ],
   },
 ];
-
-export const MAPS = BASE_MAPS.map(m => withPilotMap(m));

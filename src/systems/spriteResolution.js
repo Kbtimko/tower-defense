@@ -9,16 +9,17 @@ export function at2x(path) {
 
 function statePaths(entry) {
   return [
+    ...[entry.atlas, entry.platform].filter(Boolean),
     ...Object.values(entry.states ?? {}),
     ...Object.values(entry.variants ?? {}).flatMap(v => Object.values(v.states ?? {})),
-  ].map(def => def.path);
+  ].filter(def => def.path).map(def => def.path); // atlas states name frames, not files
 }
 
 function resolveStates(states) {
   if (!states) return states;
   return Object.fromEntries(Object.entries(states).map(([name, def]) => [name, {
     ...def,
-    path: at2x(def.path),
+    ...(def.path ? { path: at2x(def.path) } : {}),
     frameWidth: def.frameWidth * 2,
     frameHeight: def.frameHeight * 2,
   }]));
@@ -30,6 +31,9 @@ export function resolveEntry(entry, k, has2x) {
   if (k !== 2) return entry;
   if (!statePaths(entry).every(has2x)) return entry;
   const out = { ...entry, scale: (entry.scale ?? 1) / 2, states: resolveStates(entry.states) };
+  for (const part of ['atlas', 'platform']) {
+    if (entry[part]) out[part] = { ...entry[part], path: at2x(entry[part].path) };
+  }
   if (entry.variants) {
     out.variants = Object.fromEntries(Object.entries(entry.variants).map(([name, v]) => [name, {
       ...v,

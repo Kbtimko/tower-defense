@@ -102,7 +102,13 @@ def luma(rgb):
 def load_manifest():
     js = "import('./src/data/sprites.js').then(m => console.log(JSON.stringify(m.SPRITE_MANIFEST)))"
     out = subprocess.run(['node', '-e', js], cwd=ROOT, capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
+    return [e for e in json.loads(out.stdout) if not is_blender_art(e)]
+
+
+# Atlases and direction sheets come finished from scripts/blender: restyling them would
+# put a second outline on the art, and their sheets are not one strip per state.
+def is_blender_art(entry):
+    return bool(entry.get('atlas') or entry.get('directions'))
 
 
 def frames_of(img, fw, fh):

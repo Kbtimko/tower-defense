@@ -1648,12 +1648,12 @@ const TIER_CROP = { halfW: 44, up: 92, down: 64 };
 const hexHue = hex => rgbToHue(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
 
 // Pads are taken most-central first (clear of the rails on every device) and kept
-// only when no pairing of any tower tier's footprint at the T4 scale stacks contact
+// only when no pairing of any tower tier's footprint stacks contact
 // shadows with a kept pad. Every batch reuses the same 10 pads.
 function tierLooksPlan() {
   const map = MAPS[TIER_LOOKS_MAP];
   const kinds = SPRITE_MANIFEST.filter(e => e.category === 'tower');
-  const s = TIER_SCALE.tower.t4a;
+  const s = 1; // each tier is modelled at its own size
   const pads = clearPads(map, kinds.flatMap(towerFootprints), s);
   const need = 2 * TIER_LOOKS_TIERS.length;
   if (pads.length < need) throw new Error(`map ${TIER_LOOKS_MAP}: only ${pads.length} pads clear of each other at scale ${s}, need ${need}`);
@@ -1715,13 +1715,11 @@ function tierLookProblems(looks, batch, spriteKeys) {
   return problems;
 }
 
-// (d), moving: some ember and some ring moved between the snapshots.
+// (d), moving: some ring moved between the snapshots.
 function motionProblems(a, b) {
   const pairs = a.towers.map((t, i) => [t, b.towers[i]]);
-  const embers = pairs.some(([p, q]) => p.emberDy.some((y, j) => Math.abs(y - q.emberDy[j]) > LOOK_EPS));
   const rings = pairs.some(([p, q]) => p.ringPhase !== null && Math.abs(p.ringPhase - q.ringPhase) > LOOK_EPS);
   const problems = [];
-  if (!embers) problems.push(`(d) no emberDy changed in ${TIER_LOOKS_GAP_MS}+ ms`);
   if (!rings) problems.push(`(d) no ringPhase changed in ${TIER_LOOKS_GAP_MS}+ ms`);
   return problems;
 }

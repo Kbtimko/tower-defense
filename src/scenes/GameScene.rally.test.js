@@ -60,14 +60,14 @@ const OK = hexToInt(RALLY_FLAG.ok);
 const BAD = hexToInt(RALLY_FLAG.bad);
 const HALO = hexToInt(RALLY_FLAG.halo);
 const FRAME_MS = 100;
-// Map 0, pad 0 at (696, 360): its squad rests near progress 0.548. These road
-// points sit inside (0.62, 0.50) and outside (0.40) its 130 px range; the pad
+// Map 0, pad 6 at (898, 246): its squad rests near progress 0.74. These road
+// points sit inside (0.79, 0.69) and outside (0.60) its 130 px range; the pad
 // fixture test below pins that, so a map edit fails loudly instead of silently.
-const PAD = 0;
-const IN_RANGE = 0.62;
-const IN_RANGE_BACK = 0.50;
-const OUT_OF_RANGE = 0.40;
-const OFF_ROAD = { x: 696, y: 260 };
+const PAD = 6;
+const IN_RANGE = 0.79;
+const IN_RANGE_BACK = 0.69;
+const OUT_OF_RANGE = 0.60;
+const OFF_ROAD = { x: 898, y: 330 };
 
 // Every Graphics records its calls; `calls` survives clear() so a test can see one happened.
 function recGfx() {
@@ -168,7 +168,7 @@ function enemyNear(scene, pt, speed = 0) {
   return e;
 }
 
-describe('rally fixtures (map 0, pad 0)', () => {
+describe('rally fixtures (map 0, pad 6)', () => {
   beforeEach(() => { localStorage.clear(); loadShippedDOM(); });
 
   it('the chosen road points are inside / outside the barracks range and on / off the road', () => {
@@ -311,11 +311,11 @@ describe('Move hands the squad a new rally point (R5, S3)', () => {
     const s = level();
     const b = buildBarracks(s);
     const start = b.soldiers.map(sd => sd.pathProgress);
-    const pad = s.placementManager.getZones()[2];
+    const pad = s.placementManager.getZones()[8];
     s._openRing(b);
     s._onRadialActivate(s.radial._items.find(i => i.id === 'reposition'));
     s._onTap(pad.cx, pad.cy);
-    expect(b.zoneIndex).toBe(2);
+    expect(b.zoneIndex).toBe(8);
     const target = s.pathMgr.getNearestPathProgress(pad.cx, pad.cy);
     expect(b.soldierPathProgress).toBe(target);
     expect(b.rallyFlag?.progress).toBe(target);
@@ -335,7 +335,7 @@ describe('march in the frame loop (Decision 2, R9, E14b)', () => {
     const s = level();
     const b = buildBarracks(s);
     rallyTo(s, b, IN_RANGE);
-    const e = enemyNear(s, road(s, 0.60), 10);
+    const e = enemyNear(s, road(s, 0.77), 10);
     const lead = b.soldiers[0];
     let halted = false;
     for (let i = 0; i < 100 && !halted; i++) {

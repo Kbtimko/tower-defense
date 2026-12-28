@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,10 +20,19 @@ def fake_cut(*_a, **_k):
     return im
 
 
+# Flat-sheet towers in the shipped manifest's layout; the shipped ones are Blender atlases.
+def flat_manifest():
+    js = "import('./scripts/art/__fixtures__/flatSprites.js').then(m => console.log(JSON.stringify(m.SPRITE_MANIFEST)))"
+    return json.loads(subprocess.run(['node', '-e', js], cwd=HERE.parents[1], capture_output=True, text=True, check=True).stdout)
+
+
 class PrepareReview(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        patch = mock.patch.object(pr.nz, 'load_manifest', flat_manifest)
+        patch.start()
+        self.addCleanup(patch.stop)
         self.cache = Path(tmp.name) / 'cache'
         self.job = Path(tmp.name) / 'job.json'
         self.job.write_text(json.dumps({'batch': 't', 'assets': [
