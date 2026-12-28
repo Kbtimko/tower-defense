@@ -100,7 +100,7 @@ export const MAPS = [
     name: 'Orbital Station',
     background: 0x0a1a2a,
     pathColor: 0x4a7a8a,
-    waypoints: [[0,.333],[.065,.333],[.206,.514],[.266,.342],[.261,.279],[.296,.297],[.322,.234],[.342,.27],[.377,.234],[.397,.27],[.427,.216],[.437,.333],[.477,.252],[.487,.279],[.528,.225],[.573,.36],[.638,.405],[.658,.378],[.704,.523],[.729,.514],[.779,.586],[.884,.514],[1,.676]],
+    waypoints: [[0,0.2292],[0.1953,0.2153],[0.4375,0.2083],[0.6875,0.2153],[0.8203,0.2917],[0.8672,0.4792],[0.8203,0.6736],[0.6875,0.7431],[0.4688,0.7361],[0.2813,0.7292],[0.1758,0.6319],[0.1758,0.5139],[0.2813,0.4514],[0.4375,0.4514],[0.582,0.4653]],
     // Economy derived, not hand-picked -- see
     // docs/superpowers/specs/2026-09-22-campaign-economy-ramp-design.md
     // 12 slots: cheap board 720, fully-upgraded board 2280 (tier-3 cap).
@@ -112,24 +112,22 @@ export const MAPS = [
     overworldArt: 'overworld_3_orbital_station.png',
     rewardMult: 0.40,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 30,
+    waveCountdownSec: 50,
     unlockCost: 0,
     waveCount: 12,
     maxTierAllowed: 3,
     storyKey: 'orbital_station',
     blurb: 'Enemy forces have boarded our orbital station. Repel them before they reach the core.',
-    backgroundImage: 'map_3_orbital_station.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): teal steel, crisp.
-    grade: { tint: [0.90, 1.03, 1.08], contrast: 1.10, saturation: 1.00, brightness: 1.00, vignette: 0.30 },
+    backgroundImage: 'map_3_orbital_station_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): teal steel, crisp. Softened: the
+    // painted backdrop already carries the mood.
+    grade: { tint: [0.98, 1.01, 1.02], contrast: 1.04, saturation: 1.00, brightness: 1.02, vignette: 0.22 },
     pathRenderStyle: 'station-road',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 9182,
     ambientFx: { family: 'electrical', seed: 9182 },
-    towerSlots: [
-      [0.165, 0.374], [0.79, 0.522], [0.373, 0.181], [0.419, 0.374],
-      [0.081, 0.419], [0.685, 0.353], [0.119, 0.337], [0.194, 0.433],
-      [0.327, 0.181], [0.815, 0.619], [0.702, 0.411], [0.127, 0.478],
-    ],
+    towerSlots: [[0.168,0.3333],[0.2617,0.3333],[0.3555,0.3333],[0.4492,0.3333],[0.543,0.3375],[0.2617,0.5903],[0.3555,0.6],[0.4492,0.6028],[0.543,0.6083],[0.6641,0.6389],[0.7813,0.5972],[0.793,0.4028]],
   },
   {
     id: 4,
@@ -216,7 +214,7 @@ export const MAPS = [
     name: 'Deep Space Corridor',
     background: 0x060618,
     pathColor: 0x3a3a7a,
-    waypoints: [[0,.333],[.121,.324],[.166,.288],[.191,.387],[.216,.342],[.271,.36],[.307,.324],[.296,.423],[.327,.486],[.312,.622],[.417,.712],[.442,.685],[.457,.739],[.442,.757],[.503,.829],[.553,.766],[.568,.784],[.558,.838],[.593,.811],[.608,.874],[.678,.919],[.749,.919],[.764,.856],[.839,.757],[.834,.721],[.879,.631],[.92,.658],[.945,.568],[1,.604]],
+    waypoints: [[0,0.6389],[0.0781,0.6319],[0.1422,0.4931],[0.15,0.2708],[0.2219,0.1806],[0.2938,0.2708],[0.2953,0.4931],[0.3,0.7083],[0.3953,0.8056],[0.4906,0.7083],[0.4953,0.4931],[0.4969,0.2708],[0.5687,0.1806],[0.6406,0.2708],[0.6422,0.4931],[0.6484,0.7083],[0.7272,0.8056],[0.8044,0.6944],[0.8512,0.5347],[1,0.4931]],
     // Economy derived, not hand-picked -- see
     // docs/superpowers/specs/2026-09-22-campaign-economy-ramp-design.md
     // 15 slots: cheap board 900, fully-upgraded board 4650 (tier-4 cap).
@@ -227,27 +225,24 @@ export const MAPS = [
     startGold: 230,
     startLives: 15,
     overworldArt: 'overworld_6_deep_space_corridor.png',
-    rewardMult: 0.49,
+    rewardMult: 0.47,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 49,
+    waveCountdownSec: 59,
     unlockCost: 0,
     waveCount: 15,
     maxTierAllowed: 4,
     storyKey: 'deep_space_corridor',
     blurb: 'The corridor leads deep into alien-controlled space. No rescue is coming.',
-    backgroundImage: 'map_6_deep_space_corridor.png',
-    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): blue-violet, cold.
-    grade: { tint: [0.94, 0.95, 1.10], contrast: 1.08, saturation: 0.9, brightness: 0.97, vignette: 0.4 },
+    backgroundImage: 'map_6_deep_space_corridor_v2.png',
+    // Colour grade + vignette (roadmap 1.4; art bible §2 biome moods): blue-violet, cold. Softened: the
+    // painted backdrop already carries the mood.
+    grade: { tint: [1.00, 0.99, 1.03], contrast: 1.04, saturation: 1.00, brightness: 1.02, vignette: 0.28 },
     pathRenderStyle: 'station-road',
+    roadRenderer: 'painted',
     blockerVocab: [],
     blockerSeed: 8924,
     ambientFx: { family: 'electrical', seed: 8924 },
-    towerSlots: [
-      [0.031, 0.278], [0.177, 0.433], [0.294, 0.663], [0.06, 0.381],
-      [0.252, 0.3], [0.285, 0.596], [0.527, 0.863], [0.644, 0.841],
-      [0.981, 0.648], [0.944, 0.515], [0.344, 0.441], [0.394, 0.633],
-      [0.185, 0.248], [0.931, 0.707], [0.848, 0.811],
-    ],
+    towerSlots: [[0.082,0.4583],[0.0875,0.3194],[0.2219,0.3264],[0.2219,0.4653],[0.2203,0.6042],[0.3547,0.4583],[0.3641,0.6319],[0.4359,0.6319],[0.4406,0.4583],[0.5687,0.3264],[0.5687,0.4653],[0.5672,0.6042],[0.7047,0.4583],[0.7109,0.6319],[0.8942,0.625]],
   },
   {
     id: 7,

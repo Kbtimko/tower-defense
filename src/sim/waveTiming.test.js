@@ -26,7 +26,7 @@ function legacyView(run, want) {
 // onClear mode, not the pre-#51 one.
 // Maps 0, 3, 5, 8 and 9 were re-baselined on 2026-12-27: map 0 was redrawn, and pads on the
 // others moved up to 27 px apart for the shared tower platform. Maps 1 and 2 followed on
-// 2026-12-28, when they were redrawn. Maps 4, 6 and 7 still hold the original numbers, which is what shows the simulator itself did not change.
+// 2026-12-28, when they were redrawn, and maps 3 and 6 after them. Maps 4 and 7 still hold the original numbers, which is what shows the simulator itself did not change.
 describe("waveTiming 'onClear' reproduces the pre-#51 simulator", () => {
   for (const map of MAPS) {
     const waves = MAP_WAVES[map.id];

@@ -22,6 +22,14 @@ MOON = dict(ground=('#7f879c', '#767e94', '#8991a5', '#6c748b'), mesa=('#717990'
 REGOLITH = dict(ground=('#8f8781', '#867e79', '#99918a', '#7a726f'), mesa=('#7f7773', '#716968', '#635c5e'),
                 crater=('#aaa198', '#6b6466'), road=('#6e6664', '#cbc1b3', '#d8cfc1', '#ada295', '#a89e92'),
                 stone=('#746c69', '#b3aa9f'), shade=((.27, .23, .36, 1), (.60, .56, .66, 1)))
+# Man-made decks: `ground` is floor plates and seam, `mesa` the tops of the hull modules by height,
+# `road` shoulder, walkway, worn plate, seam and edge line.
+STATION = dict(ground=('#5f7384', '#586b7c', '#677c8d', '#46586a'), mesa=('#4c6072', '#566c7f', '#627a8d'),
+               crater=('#8fa3b2', '#2c3a4a'), road=('#36475a', '#b4c3cd', '#c2d0d8', '#8ea0ae', '#4fc3d9'),
+               stone=('#6f8496', '#90a4b4'), shade=((.24, .27, .42, 1), (.56, .60, .72, 1)))
+DERELICT = dict(ground=('#5b5d75', '#54566d', '#63657e', '#40425a'), mesa=('#484a62', '#51536c', '#5c5e78'),
+                crater=('#7f81a0', '#0d0f22'), road=('#33354c', '#a9a8bb', '#b7b6c8', '#83839a', '#d08a3c'),
+                stone=('#6b6d86', '#8a8ca6'), shade=((.24, .22, .42, 1), (.56, .54, .72, 1)))
 # Per map: theme, seed, domes (x, y, radius), mast, crates, and level ground for anything extra.
 # `basin` is one giant crater (x, y, radius).
 SITES = {
@@ -30,6 +38,8 @@ SITES = {
             ships=((330, 650, -18), (1185, 292, 24)), beacons=((455, 640), (545, 655))),
     2: dict(theme=REGOLITH, seed=5582, domes=((1200, 560, 32), (1130, 580, 20)), mast=(1242, 604), crates=((960, 590), (976, 602), (946, 606)), room=((964, 598, 24),),
             basin=(574, 292, 178), drills=((1010, 560),)),
+    3: dict(theme=STATION, seed=9182, deck=True, core=(828, 338)),
+    6: dict(theme=DERELICT, seed=2207, deck=True, breaches=6, creep=True),
 }
 SITE = SITES[L.get('id', 0)]; TH = SITE['theme']; SEED = int(A.get('seed', SITE['seed'])); BASIN = SITE.get('basin')
 SE, CE = math.sin(math.radians(ELEVATION)), math.cos(math.radians(ELEVATION))
@@ -85,7 +95,9 @@ dp, dd = path_dist(X, Y), pad_dist(X, Y)
 wob = noise(shape, 26, 3)
 # Buildings get level ground too: (x, y, radius).
 sx, sy = PATH[0]
-BUILT = [*SITE['domes'], (*SITE['mast'], 10), *SITE['room'], (30, sy - 45, 40), (30, sy + 50, 40)]
+DECK, CORE = SITE.get('deck'), SITE.get('core')
+BUILT = [*SITE.get('domes', ()), *([(*SITE['mast'], 10)] if 'mast' in SITE else []), *SITE.get('room', ()), (30, sy - 45, 40), (30, sy + 50, 40)]
+if CORE: BUILT.append((*CORE, 74))
 BUILT += [(x, y, 52) for x, y, _ in SITE.get('ships', ())] + [(x, y, 14) for x, y in SITE.get('beacons', ())] + [(x, y, 34) for x, y in SITE.get('drills', ())]
 clear = np.minimum(dp - 40, dd - 44)              # px of room before the road or a pad
 for bx, by, br in BUILT: clear = np.minimum(clear, np.hypot(X - bx, (Y - by) / SE) - br - 22)
@@ -103,9 +115,30 @@ if BASIN:
     q = np.hypot(X - BASIN[0], (Y - BASIN[1]) / SE) / BASIN[2] + .05 * (wob - .5)
     steps = 26 * smooth(.92, .84, q) + 22 * smooth(.66, .58, q) + 14 * smooth(.40, .33, q)   # terraced bowl
     Z += 20 * np.exp(-((q - 1) / .11) ** 2) - steps * (q < 1) + 24 * np.exp(-(q / .15) ** 2)
-craters = []
+craters = []; modules = []; pits = []
+if DECK:   # flat floor, square hull modules and breaches instead of mesas and craters
+    t1, t2, t3 = np.zeros(shape), np.zeros(shape), np.zeros(shape); Z = np.zeros(shape)
+    Z -= 5 * (1 - smooth(24, 27, dp))
+    taken = np.zeros(shape, bool)
+    for tries in range(5000):
+        w, h = rng.choice([54, 78, 102, 132, 168]), rng.choice([42, 58, 78, 102])
+        x, y = int(rng.uniform(-60, W) // 12 * 12), int(rng.uniform(-40, H + 40) // 12 * 12)
+        # The breaches go in first, so they get room.
+        pit = len(pits) < SITE.get('breaches', 0) and tries < 1500
+        if pit and not (60 < x < W - 60 - w and 40 < y < H - 40 - h and w > 90 and h > 50
+                        and all(math.hypot(x - q[0], y - q[1]) > 230 for q in pits)): continue
+        near = min(x + w / 2, W - x - w / 2, y + h / 2, H - y - h / 2)
+        top = int(rng.choice([16, 26, 40], p=[.3, .4, .3] if near < 130 else [.7, .3, 0]))
+        a, b, c, d = (np.array([y - 6, y + h + 6, x - 6, x + w + 6]) + M) // STEP
+        a, c = max(0, a), max(0, c)
+        if taken[a:b, c:d].any() or clear[a:b, c:d].min() < (16 if pit else 6 + top * CE): continue
+        if near > 130 and not pit and rng.random() < .55: continue
+        taken[a:b, c:d] = True
+        inside = (X >= x) & (X < x + w) & (Y >= y) & (Y < y + h)
+        if pit: pits.append((x, y, w, h)); Z[inside] = -16
+        else: modules.append((x, y, w, h, top)); Z[inside] = top
 for _ in range(400):
-    if len(craters) >= 7: break
+    if len(craters) >= 7 or DECK: break
     cx, cy, r = rng.uniform(60, W - 60), rng.uniform(60, H - 60), rng.uniform(20, 46)
     j, i = int((cy + M) / STEP), int((cx + M) / STEP)
     if clear[j, i] < r + 12 or t1[max(0, j-9):j+9, max(0, i-9):i+9].max() > .3: continue
@@ -148,15 +181,56 @@ if BASIN:
     q = np.hypot(tx - BASIN[0], (ty - BASIN[1]) / SE) / BASIN[2] + .05 * (mid - .5) + .02 * (fine - .5)
     img = lay(img, CR[0], (1 - smooth(1.10, 1.12, q)) * smooth(.95, .97, q))
     for edge_, col in ((.93, M3[0]), (.67, M3[1]), (.41, M3[2]), (.13, CR[0])): img = lay(img, col, 1 - smooth(edge_, edge_ + .015, q))
+if DECK:
+    rect = lambda x, y, w, h, i=0: ((tx >= x + i) & (tx < x + w - i) & (ty >= y + i) & (ty < y + h - i)).astype(float)
+    img = np.ones((th, tw, 3)) * C(G[0])
+    for gx in range(-2, W // 84 + 3):
+        for gy in range(-2, H // 60 + 4):
+            k = rng.random(); c = G[1] if k < .3 else G[2] if k < .5 else None
+            if c: img = lay(img, c, rect(gx * 84, gy * 60, 84, 60))
+    seam = np.minimum(np.minimum(tx % 84, 84 - tx % 84), np.minimum(ty % 60, 60 - ty % 60))
+    img = lay(img, G[3], (1 - smooth(.8, 1.5, seam)) * .8)
+    img = lay(img, G[3], smooth(.66, .68, mid) * .25)      # worn patches
+    if SITE.get('creep'):                                   # alien growth, thickest at the spawn
+        far = np.hypot(tx - sx, (ty - sy) / SE); g_ = mid * .6 + big * .4 + .30 * (1 - smooth(60, 430, far))
+        img = lay(img, '#584266', smooth(.60, .615, g_)); img = lay(img, '#6b4a7e', smooth(.665, .68, g_))
+    for x, y, w, h, top in modules:
+        img = lay(img, M3[(16, 26, 40).index(top)], rect(x, y, w, h)); img = lay(img, CR[0], rect(x, y, w, h, 3) - rect(x, y, w, h, 5))
+        kind = rng.integers(0, 4)
+        if kind == 0:                                       # vents
+            for q in range(3): img = lay(img, CR[1], rect(x + 12, y + h * .3 + q * 8 - 4, min(w - 24, 44), 3.5))
+        elif kind == 1: img = lay(img, G[3], rect(x + w * .5 - 1, y + 7, 2, h - 14))
+        elif kind == 2: img = lay(img, M3[0], rect(x + 10, y + 10, w * .45, h - 20))
+        if rng.random() < .45: img = lay(img, RD[4], rect(x + w - 18, y + 10, 5, min(20, h - 20)))
+    for x, y, w, h in pits:
+        img = lay(img, CR[1], rect(x, y, w, h)); img = lay(img, '#1d2145', rect(x, y, w, h) * smooth(.5, .52, mid))
+        for _ in range(int(w * h / 260)): img = lay(img, '#dfe6ff', (np.hypot(tx - rng.uniform(x + 4, x + w - 4), ty - rng.uniform(y + 14, y + h - 4)) < rng.choice([.7, 1.1])).astype(float))
+        edge_ = rect(x - 6, y - 6, w + 12, h + 12) - rect(x, y, w, h)   # hazard frame
+        img = lay(img, '#2b2d40', edge_); img = lay(img, '#d99a35', edge_ * (((tx + ty) % 18) < 9))
 for cx, cy, cr_ in craters:
     q = np.hypot(tx - cx, (ty - cy) / SE) / cr_ + .10 * (fine - .5)
     img = lay(img, CR[0], (1 - smooth(1.13, 1.16, q)) * smooth(.95, .98, q)); img = lay(img, CR[1], 1 - smooth(.80, .83, q))
-j = P + 5 * (fine - .5) + 7 * (mid - .5)
+j = P + (0 if DECK else 5 * (fine - .5) + 7 * (mid - .5))
 img = lay(img, RD[0], (1 - smooth(31, 33, j)) * .75)      # dark shoulder
 img = lay(img, RD[1], 1 - smooth(23, 24.5, j))            # pale packed road: units pop on it
 img = lay(img, RD[2], (1 - smooth(14, 15.5, j)) * smooth(.45, .47, mid))
-for off in (9,): img = lay(img, RD[3], (1 - smooth(1.7, 2.7, np.abs(P - off + 2 * (fine - .5)))) * smooth(.40, .44, fine) * .8)
-img = lay(img, RD[4], smooth(.73, .74, fine) * (1 - smooth(20, 22, j)) * .7)
+if DECK:   # walkway plates: a seam every 46 px of road, a lit line down each edge
+    walk = np.zeros((th, tw)); best = np.full((th, tw), 1e9); run = 0.
+    for (ax, ay), (bx, by) in zip(PATH[:-1], PATH[1:]):
+        L_ = math.hypot(bx - ax, by - ay) or 1; xa, xb = sorted((ax, bx)); ya, yb = sorted((ay, by))
+        i0, i1 = [int(np.clip((v - x0) * TS, 0, tw)) for v in (xa - 34, xb + 34)]; j0, j1 = [int(np.clip((v - y0) * TS, 0, th)) for v in (ya - 34, yb + 34)]
+        sxx, syy = tx[j0:j1, i0:i1], ty[j0:j1, i0:i1]
+        t = np.clip(((sxx - ax) * (bx - ax) + (syy - ay) * (by - ay)) / L_ ** 2, 0, 1); d = np.hypot(sxx - ax - t * (bx - ax), syy - ay - t * (by - ay))
+        w = d < best[j0:j1, i0:i1]; best[j0:j1, i0:i1][w] = d[w]; walk[j0:j1, i0:i1][w] = (run + t * L_)[w]; run += L_
+    on = 1 - smooth(23, 24.5, P)
+    img = lay(img, RD[1], on); img = lay(img, RD[2], on * (np.floor(walk / 46) % 3 == 0))
+    img = lay(img, RD[3], on * (np.abs(walk % 46 - 23) < 1.1))
+    img = lay(img, RD[3], on * (P < 11) * (np.abs((walk + P * .9) % 138 - 60) < 4) * .75)     # chevrons point along the walk
+    img = lay(img, RD[4], smooth(18.2, 18.8, P) * (1 - smooth(20.6, 21.2, P)) * (walk % 46 > 27))
+    if SITE.get('creep'): img = lay(img, '#584266', on * smooth(.66, .675, g_) * (P > 12))
+else:
+  for off in (9,): img = lay(img, RD[3], (1 - smooth(1.7, 2.7, np.abs(P - off + 2 * (fine - .5)))) * smooth(.40, .44, fine) * .8)
+if not DECK: img = lay(img, RD[4], smooth(.73, .74, fine) * (1 - smooth(20, 22, j)) * .7)
 rgba = np.ones((th, tw, 4), np.float32); rgba[..., :3] = img
 im = bpy.data.images.new('paint', tw, th, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
 im.pixels.foreach_set(rgba[::-1].ravel())
@@ -194,7 +268,7 @@ def rock(x, y, r, mat):
 
 count = 0
 for _ in range(6000):
-    if count > 120: break
+    if count > 120 or DECK: break
     x, y = rng.uniform(5, W - 5), rng.uniform(5, H - 5); j, i = int((y + M) / STEP), int((x + M) / STEP)
     near_cliff = t1[max(0, j-7):j+8, max(0, i-7):i+8].max() > .5 and t1[j, i] < .05
     if clear[j, i] < 10 or not (near_cliff or rng.random() < .012): continue
@@ -233,22 +307,23 @@ for x, dy, r in ((74, -57, 12), (52, -71, 17), (84, 57, 11), (60, 69, 17), (30, 
     ball(f'sacg{x}', ooze, at(x, y) + Vector((-r * .25, -r * .55, r * .95)), (r * .42, r * .42, r * .42), ink=.8)
 
 # The human outpost at the exit: what the player is defending.
-ex, ey = PATH[-1]
+ex, ey = PATH[-1]; gx = ex - 4 if CORE else 1246
 for s in (1, -1):
-    b = at(1246, ey + s * 46)
+    b = at(gx, ey + s * 46)
     cone(f'gate{s}', dark, b + Vector((0, 0, 8)), 20, 18, 16, verts=8, ink=1.4, smooth=False)
     cone(f'gtow{s}', hull, b + Vector((0, 0, 36)), 14, 11, 42, verts=8, ink=1.4, smooth=False)
     cone(f'gcap{s}', trim, b + Vector((0, 0, 60)), 14, 12, 7, verts=8, ink=1.2, smooth=False)
     ball(f'glamp{s}', amber, b + Vector((0, 0, 68)), (6, 6, 6), ink=1)
-for x, y, r in SITE['domes']:
+for x, y, r in SITE.get('domes', ()):
     b = spot(x, y, r)
     cone(f'dome{x}r', dark, b + Vector((0, 0, 4)), r * 1.12, r * 1.08, 10, verts=16, ink=1.4, smooth=False)
     ball(f'dome{x}', hull, b + Vector((0, 0, 7)), (r, r, r * .8), ink=1.4)
     box(f'dome{x}d', dark, b + Vector((0, -r * .92, 9)), (r * .5, r * .3, r * .6), ink=1.1, bevel=2)
     box(f'dome{x}w', amber, b + Vector((0, -r * 1.08, 11)), (r * .24, 1, r * .24), ink=0, bevel=0)
-b = spot(*SITE['mast'], 10)
-cone('mast', steel, b + Vector((0, 0, 40)), 3, 1.6, 80, verts=8, ink=1.1); ball('mastl', amber, b + Vector((0, 0, 82)), (4, 4, 4), ink=.9)
-for k, (x, y) in enumerate(SITE['crates']):
+if 'mast' in SITE:
+    b = spot(*SITE['mast'], 10)
+    cone('mast', steel, b + Vector((0, 0, 40)), 3, 1.6, 80, verts=8, ink=1.1); ball('mastl', amber, b + Vector((0, 0, 82)), (4, 4, 4), ink=.9)
+for k, (x, y) in enumerate(SITE.get('crates', ())):
     box(f'crate{k}', trim if k == 1 else hull, spot(x, y, 8) + Vector((0, 0, 6)), (15, 13, 13), rot=(0, 0, 20 * k), ink=1.1, bevel=1.2)
 for k, (x, y, a) in enumerate(SITE.get('ships', ())):   # shuttle on its landing deck
     b = spot(x, y, 52); R = Matrix.Rotation(math.radians(a), 4, 'Z')
@@ -272,5 +347,41 @@ for k, (x, y) in enumerate(SITE.get('drills', ())):   # mining rig: three legs o
         leg = cone(f'leg{k}{q}', steel, (0, 0, 0), 3, 2.4, (top - foot).length, verts=8, ink=1.1)
         span(leg, foot, top); leg.scale = (1, 1, 1); leg.location = (foot + top) / 2
     cone(f'bit{k}', trim, b + Vector((0, 0, 30)), 3, 7, 40, verts=8, ink=1.1); box(f'head{k}', hull, b + Vector((0, 0, 62)), (20, 18, 15), ink=1.2, bevel=2); ball(f'hl{k}', amber, b + Vector((0, -10, 63)), (3.5, 2, 3.5), ink=.6)
+if CORE:   # the reactor the enemy is after
+    b = spot(*CORE, 74)
+    cone('cbase', dark, b + Vector((0, 0, 4)), 72, 69, 9, verts=8, rot=(0, 0, 22.5), ink=1.6, smooth=False)
+    cone('cring', steel, b + Vector((0, 0, 10)), 60, 57, 5, verts=8, rot=(0, 0, 22.5), ink=1.1, smooth=False)
+    cone('cwell', sky, b + Vector((0, 0, 13)), 40, 40, 2, verts=24, ink=1, smooth=False)
+    cone('ccol', dark, b + Vector((0, 0, 20)), 25, 21, 18, verts=8, ink=1.3, smooth=False)
+    ball('corb', sky, b + Vector((0, 0, 50)), (22, 22, 24), ink=1.4)
+    ball('corbw', glow('hot', '#e6fbff', 1.4), b + Vector((-6, -12, 58)), (8, 8, 9), ink=0)
+    cone('ccap', hull, b + Vector((0, 0, 78)), 17, 9, 11, verts=8, ink=1.2, smooth=False)
+    for q in range(4):
+        t = math.pi / 4 + q * math.pi / 2; c, z = math.cos(t), math.sin(t)
+        cone(f'cp{q}', hull, b + Vector((c * 54, z * 54, 28)), 9, 7, 38, verts=6, ink=1.3, smooth=False)
+        cone(f'cpc{q}', trim, b + Vector((c * 54, z * 54, 49)), 9, 6, 6, verts=6, ink=1, smooth=False)
+        foot, top = b + Vector((c * 54, z * 54, 50)), b + Vector((c * 13, z * 13, 78)); arm = cone(f'ca{q}', steel, (0, 0, 0), 3, 3, (top - foot).length, verts=6, ink=1)
+        span(arm, foot, top); arm.scale = (1, 1, 1); arm.location = (foot + top) / 2
+if DECK:   # roof gear on the tall modules, cargo on the floor
+    for k, (x, y, w, h, top) in enumerate(modules):
+        px_, py_ = x + w * .68, y + h * .5
+        if not (20 < px_ < W - 20 and 20 < py_ < H - 10) or min(w, h) < 50: continue
+        b = Vector((px_, -py_ / SE, top)); kind = rng.integers(0, 4)
+        if kind == 0: cone(f'tank{k}', hull, b + Vector((0, 0, 8)), 13, 13, 16, verts=14, ink=1.2, smooth=False); cone(f'tankt{k}', steel, b + Vector((0, 0, 18)), 11, 6, 4, verts=14, ink=.9, smooth=False)
+        elif kind == 1: cone(f'fan{k}', dark, b + Vector((0, 0, 3)), 15, 14, 6, verts=12, ink=1.1, smooth=False); cone(f'fanc{k}', steel, b + Vector((0, 0, 7)), 5, 4, 3, verts=8, ink=.8)
+        elif kind == 2:
+            box(f'unit{k}', steel, b + Vector((0, 0, 7)), (24, 20, 14), ink=1.2, bevel=1.5); box(f'unitl{k}', amber if SITE.get('creep') else sky, b + Vector((0, -10.5, 7)), (12, 1.5, 4), ink=0, bevel=0)
+    n_ = 0
+    for _ in range(3000):
+        x, y = rng.uniform(20, W - 20), rng.uniform(30, H - 15); j_, i_ = int((y + M) / STEP), int((x + M) / STEP)
+        if n_ >= 16 or clear[j_, i_] < 12 or taken[j_-4:j_+5, i_-4:i_+5].any(): continue
+        taken[j_-9:j_+10, i_-9:i_+10] = True; n_ += 1; b = at(x, y)
+        if SITE.get('creep') and rng.random() < .6:
+            for q in range(3):
+                e, r_ = b + Vector((rng.uniform(-12, 12), rng.uniform(-10, 10), 0)), rng.uniform(6, 13)
+                ball(f'sacx{n_}{q}', hive2 if q else hive, e + Vector((0, 0, r_ * .5)), (r_, r_, r_ * .9), ink=1.2)
+                if q == 0: ball(f'sacy{n_}', ooze, e + Vector((-r_ * .2, -r_ * .6, r_ * .95)), (r_ * .35,) * 3, ink=.7)
+        else: box(f'cargo{n_}', [hull, trim, steel][n_ % 3], b + Vector((0, 0, 6)), (rng.uniform(13, 24), 13, 12), rot=(0, 0, rng.choice([0, 90, 12])), ink=1.1, bevel=1.2)
+    print('MODULES', len(modules), 'PITS', len(pits), 'CARGO', n_)
 print('CRATERS', len(craters), 'ROCKGROUPS', count)
 shoot(OUT)

@@ -3,9 +3,17 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-28, Blender moon maps)
+## Current Status (2026-12-28, Blender station maps)
 
-**2026-12-28: PR open from `visual/blender-maps` into `visual/integration`.** It is built on #195 (enemies), which was still open; merge #195 first. Spec: `docs/superpowers/specs/2026-12-28-blender-moon-maps-design.md`.
+**2026-12-28: PR open from `visual/blender-maps-2` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-blender-station-maps-design.md`.
+- **What it ships:** maps 4 (Orbital Station) and 7 (Deep Space Corridor) have new roads, new pads and Blender backdrops. Orbital Station's road spirals in to a reactor core; the Corridor is S-bends through a wrecked deck.
+- **Difficulty (simulator, lives kept):** Orbital Station 61% to 67%, Corridor 27% to 40%. `waveCountdownSec` 30 to 50 and 49 to 59; the Corridor's `rewardMult` 0.49 to 0.47.
+- **Known gaps:** maps 5, 6, 8, 9, 10 and the icons keep the old style. The hero still starts half hidden by the burrow. Not checked: a real phone, `npm run perf`.
+- **Next:** maps 5, 6, 8, 9, 10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, Blender moon maps)
+
+**2026-12-28: #196 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-blender-moon-maps-design.md`.
 - **What it ships:** maps 2 (Lunar Gate) and 3 (The Crater) have new roads, new pads and Blender backdrops with both painted in. Lunar Gate is a three-lane switchback; The Crater's road wraps one giant crater.
 - **Difficulty (simulator, lives kept):** Lunar Gate 55% before and after, The Crater 90% before and after. Reward and countdown changed to hold that: `rewardMult` 0.35 to 0.27 and 0.40 to 0.42, `waveCountdownSec` 41 to 46 and 33 to 32.
 - **New check:** `src/data/paintedBackdrop.test.js` fails when a painted backdrop does not match its map's road or pads.
@@ -14,7 +22,7 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 
 ## Status 2026-12-27, Blender enemies
 
-**2026-12-27: PR open from `visual/blender-enemies` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-27-blender-enemies-design.md`.
+**2026-12-28: #195 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-27-blender-enemies-design.md`.
 - **What it ships:** Drone, Skitter, Mender (its own creature now), Colossus, Phantom and Titan in Blender: walk, attack and fall, seen from side, front and back. Every tower, unit and enemy is now Blender art. Rebuild steps: `scripts/blender/README.md`; sizes and strides: `src/data/enemyArt.js`.
 - **Enemies are bigger than before,** at the art bible sizes. Hit radius, speed and health are unchanged.
 - **Removed:** the old enemy sheets and the pre-4.3 footprint test that held enemies at the old sizes.
