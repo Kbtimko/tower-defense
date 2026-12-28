@@ -3,7 +3,17 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-26, Blender art pilot, waiting on the user's go or no-go)
+## Current Status (2026-12-27, Blender towers)
+
+**2026-12-27: the user approved the pilot ("pilot is a go") and asked for all tiers of all weapons on the same platform. PR open into `visual/integration` from `visual/blender-towers`; it contains #192, so merge #192 first.**
+- **What shipped:** 30 tower looks (6 weapons x T1, T2, T3, 4A, 4B) in Blender on one shared platform image. Blender art is now the game's art: `?art=new` and `src/data/pilotArt.js` are gone. Rebuild steps: `scripts/blender/README.md`.
+- **Tier marks:** pips, badge and T4 ring stay. Size scaling and embers are off for this art, because each tier is modelled at its own size.
+- **Pads moved on maps 3, 5, 8 and 9** (ids) so no platforms overlap. Moves were searched to keep the simulator's lives the same: 18 px on one pad can swing a map a lot, so re-run `npm run balance` after any pad move.
+- **FLUX pipeline** (`npm run art`, `art:apply`) refuses Blender art; its tests use `scripts/art/__fixtures__/flatSprites.js`.
+- **Known gaps:** soldiers, hero and the other enemies keep the old style. The Mender keeps the old brute sheets. A tall T4 can cover the badge of the tower behind it on tight spots. Not checked: a real phone, `npm run perf`.
+- **Next:** soldiers and hero, then the other enemies, then maps 2-10.
+
+## Earlier Status (2026-12-26, Blender art pilot: approved 2026-12-27)
 
 **2026-12-26: art pilot PR (draft) open from `visual/blender-pilot`.** Blender-rendered brute, cannon T1-T3 and map 0, off by default, shown with `?art=new`. Rebuild steps: `scripts/blender/README.md`.
 - **User decisions (2026-12-26):** approach A (Blender 3D rendered to 2D sheets); reversed "animation = transforms + FX" and "keep the 10 backgrounds"; walk paths and pad placement should improve. If the pilot is not clearly better, try approach B (cut-out 2D rigs).
@@ -991,6 +1001,11 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - 122. `[auto]` **Mute and volume changes are lost while music fades.** `_fadeTo` in `AudioManager.js` works out its target volume when the fade starts, so its next tick overwrites the change; muting in the first 1.5 s of a wave can leave the combat track playing. The test "volume and mute reach every playing track" misses it because it checks before a fade tick.
+- 124. `[review]` **Project cleanup** (audited 2026-12-27, nothing removed; the user picks what goes).
+  - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
+  - Unused files: `src/ui/HUD.js` (empty stub), `scripts/validate-pr4.mjs` (points at one machine's npx cache). Used by tests only: `burnSource` in `sourceBuilders.js`.
+  - Eight worktrees whose work is merged. Look at the uncommitted file in six of them before removing.
+  - Tests: keep them, but move scene tests off map 0's live coordinates onto a small fixture map, and see whether `t4Sweep` and `waveTiming` (47 s of 129 s test time) can sample fewer cases.
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.

@@ -18,7 +18,6 @@ import { sellRefund } from '../data/towers.js';
 import { unlockMapNumber } from './radialItems.js';
 import { defaultCaptureBuild } from './debugCapture.js';
 import { SPRITE_MANIFEST } from '../data/sprites.js';
-import { TIER_SCALE } from '../data/tierLooks.js';
 import { VARIANT_KEYS } from '../assets/artJob.js';
 
 describe('clearPads', () => {
@@ -49,7 +48,7 @@ describe('clearPads', () => {
   });
   it('clears the pads the map-9 tier-look run needs at every tier footprint', () => {
     const fps = SPRITE_MANIFEST.filter((e) => e.category === 'tower').flatMap(towerFootprints);
-    expect(clearPads(MAPS[9], fps, TIER_SCALE.tower.t4a).length).toBeGreaterThanOrEqual(2 * (1 + VARIANT_KEYS.length));
+    expect(clearPads(MAPS[9], fps, 1).length).toBeGreaterThanOrEqual(2 * (1 + VARIANT_KEYS.length));
   });
 });
 

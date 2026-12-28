@@ -96,10 +96,11 @@ describe('campaign economy ramp', () => {
     }
   });
 
-  it('leaves the on-ramp maps exactly as PR #71 calibrated them', () => {
+  it('leaves the on-ramp maps as PR #71 calibrated them', () => {
     // Backlog #18 records the standing decision that this calibration STANDS.
     expect(byId(0).startGold).toBe(130);
-    expect(byId(0).rewardMult).toBe(0.35);
+    // Map 0 was redrawn 2026-12-27 with a new road and pads; 0.42 keeps its old difficulty.
+    expect(byId(0).rewardMult).toBe(0.42);
     expect(byId(1).startGold).toBe(130);
     expect(byId(1).rewardMult).toBe(0.35);
     expect(byId(2).startGold).toBe(170);

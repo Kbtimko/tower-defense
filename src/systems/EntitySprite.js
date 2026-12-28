@@ -7,7 +7,7 @@ import { getSpriteConfig } from '../data/sprites.js';
 import { registeredStates, resolveSpriteKey, variantTextureKey } from './spriteKeys.js';
 import { shadowSpec } from './grounding.js';
 import { pivotOffsetY } from './tierLookMath.js';
-import { VIEW_ROWS, groundAngle, headingRow, muzzleOffset, turnAngle, viewFor } from './spriteHeading.js';
+import { VIEW_ROWS, groundAngle, headingRow, mirrorHeading, muzzleOffset, turnAngle, viewFor } from './spriteHeading.js';
 
 // Side, down and up; a config with more directions than this is a full ring.
 const VIEWS = 3;
@@ -56,6 +56,7 @@ export class EntitySprite {
     this.active   = false;
     this.sprite   = null;
     this.shadow   = null;
+    this.platform = null; // still image under art that stands on a shared base
     this._busy    = false; // true while a one-shot (attack/death) anim is playing
     this._flashed = false;
     this._squashX = 1;
@@ -74,11 +75,17 @@ export class EntitySprite {
     const states = [...this._states];
 
     const anchor = this._config.anchor ?? { x: 0.5, y: 0.5 };
-    this.sprite = scene.add.sprite(0, 0, this._keys[states[0]]);
+    this.sprite = scene.add.sprite(0, 0, ...this._stillFrame(states[0]));
     this.sprite.setOrigin(anchor.x, anchor.y);
     if (this._config.scale != null) this.sprite.setScale(this._config.scale);
     if (this._config.tint != null) this._applyBaseTint();
     container.addAt(this.sprite, 0); // below the entity's overlay/HP-bar graphics
+
+    if (this._config.platform) {
+      this.platform = scene.add.image(0, 0, this._config.platform.key).setOrigin(anchor.x, anchor.y);
+      this.platform.setScale(this._config.scale ?? 1);
+      container.addAt(this.platform, 0);
+    }
 
     // Shadow is not flipped or animated with the sprite: the light is fixed.
     const shadow = shadowSpec(this._config.ground, { flying });
@@ -137,13 +144,15 @@ export class EntitySprite {
       const def = this._config.states[st];
       if (!def.frames || def.frames <= 1) continue; // single-image state — no animation
       const texture = this._keys[st];
-      for (let row = 0; row < (def.rows ?? 1); row++) {
+      for (const row of this._rows(def)) {
         const key = this._animKey(st, row);
         if (scene.anims.exists(key)) continue;        // idempotent across many entities of a type
         const start = row * def.frames;
         scene.anims.create({
           key,
-          frames: scene.anims.generateFrameNumbers(texture, { start, end: start + def.frames - 1 }),
+          frames: def.atlasPrefix
+            ? Array.from({ length: def.frames }, (_, i) => ({ key: this._config.atlas.key, frame: this._frameName(def, row, i) }))
+            : scene.anims.generateFrameNumbers(texture, { start, end: start + def.frames - 1 }),
           frameRate: def.frameRate ?? 10,
           repeat: LOOPING.has(st) ? -1 : 0,
         });
@@ -153,7 +162,30 @@ export class EntitySprite {
 
   // Row 0 keeps the bare texture key, so a one-row sheet is unchanged.
   _animKey(state, row = this._row) {
-    return row > 0 && this._config.states[state].rows > 1 ? `${this._keys[state]}#${row}` : this._keys[state];
+    return row > 0 && this._directional(this._config.states[state]) ? `${this._keys[state]}#${row}` : this._keys[state];
+  }
+
+  _directional(def) {
+    return def?.rows > 1 || Boolean(def?.atlasPrefix && this.turns);
+  }
+
+  // Direction rows that exist as art: an atlas stores the right half of the ring only.
+  _rows(def) {
+    if (!def.atlasPrefix) return Array.from({ length: def.rows ?? 1 }, (_, r) => r);
+    const n = this._config.directions;
+    if (!n) return [0];
+    return Array.from({ length: n }, (_, r) => r).filter(r => !mirrorHeading(r, n).flip);
+  }
+
+  _frameName(def, row, i) {
+    return `${def.atlasPrefix}_${row}_${i}`;
+  }
+
+  // Texture arguments for a state's first frame in the current direction.
+  _stillFrame(state) {
+    const def = this._config.states[state];
+    if (def.atlasPrefix) return [this._config.atlas.key, this._frameName(def, this._row, 0)];
+    return def.rows > 1 ? [this._keys[state], this._row] : [this._keys[state]];
   }
 
   // Swaps the art to another tier's (falling back per state to the base art)
@@ -163,7 +195,7 @@ export class EntitySprite {
     this._variant = variant;
     this._resolve(variant);
     if (!this._config.directions) this._row = 0;
-    else if (this.turns) this._row = headingRow(this._angle, this._config.directions);
+    else if (this.turns) this._faceRow(headingRow(this._angle, this._config.directions));
     const anchor = this._config.anchor ?? { x: 0.5, y: 0.5 };
     this.sprite.setOrigin(anchor.x, anchor.y);
     const shadow = this.shadow && shadowSpec(this._config.ground, { flying: this._flying });
@@ -197,6 +229,7 @@ export class EntitySprite {
   _applyScale() {
     const base = (this._config.scale ?? 1) * this._tierScale;
     this.sprite.setScale(base * this._squashX, base * this._squashY);
+    this.platform?.setScale(base * this._squashX, base * this._squashY);
   }
 
   tierScale() {
@@ -239,8 +272,8 @@ export class EntitySprite {
     this._lastState = name;
     const def = this._config.states[name];
     if (!def.frames || def.frames <= 1) {
-      if (def.rows > 1) { this.sprite.anims.stop(); this.sprite.setTexture(this._keys[name], this._row); }
-      else this.sprite.setTexture(this._keys[name]);
+      if (this._directional(def)) this.sprite.anims.stop();
+      this.sprite.setTexture(...this._stillFrame(name));
       return;
     }
     this._busy = oneShot;
@@ -316,7 +349,7 @@ export class EntitySprite {
 
   // Art with a full ring of headings, which follows its target between shots.
   get turns() {
-    return this.active && this._config.directions > VIEWS;
+    return this._config?.directions > VIEWS;
   }
 
   // Points directional art along a screen direction; a no-op for mirrored art,
@@ -332,23 +365,35 @@ export class EntitySprite {
 
   // One frame of turning towards a target, at `radPerSec`.
   turnToward(dx, dy, radPerSec, dt) {
-    if (!this.turns) return;
+    if (!this.active || !this.turns) return;
     this._setAngle(turnAngle(this._angle, groundAngle(dx, dy), radPerSec * dt));
   }
 
   _setAngle(angle) {
     this._angle = angle;
-    this._setRow(headingRow(angle, this._config.directions));
+    const before = this._row;
+    this._faceRow(headingRow(angle, this._config.directions));
+    if (this._row !== before) this._showRow();
   }
 
   // Changes direction without restarting the stride or the recoil.
   _setRow(row) {
     if (row === this._row) return;
     this._row = row;
+    this._showRow();
+  }
+
+  _faceRow(heading) {
+    const { row, flip } = mirrorHeading(heading, this._config.directions);
+    this._row = row;
+    this.sprite.setFlipX(flip);
+  }
+
+  _showRow() {
     const name = this._lastState;
     const def = this._config.states[name];
-    if (!(def?.rows > 1)) return;
-    if (def.frames <= 1) { this.sprite.setTexture(this._keys[name], row); return; }
+    if (!this._directional(def)) return;
+    if (!def.frames || def.frames <= 1) { this.sprite.setTexture(...this._stillFrame(name)); return; }
     const startFrame = Math.max(0, (this.sprite.anims.currentFrame?.index ?? 1) - 1);
     this.sprite.play({ key: this._animKey(name), startFrame, repeat: LOOPING.has(name) ? -1 : 0 });
   }
@@ -374,6 +419,7 @@ export class EntitySprite {
 
   destroy() {
     if (this.sprite) { this.sprite.destroy(); this.sprite = null; }
+    if (this.platform) { this.platform.destroy(); this.platform = null; }
     if (this.shadow) { this.shadow.destroy(); this.shadow = null; }
     this.active = false;
   }

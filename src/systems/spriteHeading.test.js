@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groundAngle, headingRow, muzzleOffset, turnAngle, viewFor } from './spriteHeading.js';
+import { groundAngle, headingRow, mirrorHeading, muzzleOffset, turnAngle, viewFor } from './spriteHeading.js';
 
 const SIN = Math.sin((50 * Math.PI) / 180);
 
@@ -45,4 +45,13 @@ it('muzzleOffset reaches along the ground and lifts off it', () => {
   expect(muzzleOffset(0, m).x).toBeCloseTo(30, 6);
   expect(muzzleOffset(0, m).y).toBeCloseTo(-10, 6);
   expect(muzzleOffset(Math.PI / 2, m).y).toBeCloseTo(-30 * SIN - 10, 6);
+});
+
+describe('mirrorHeading', () => {
+  it('stores the right half and straight up/down, and flips the rest onto it', () => {
+    expect([0, 4, 12, 15].map(r => mirrorHeading(r, 16))).toEqual([0, 4, 12, 15].map(row => ({ row, flip: false })));
+    expect(mirrorHeading(8, 16)).toEqual({ row: 0, flip: true });
+    expect(mirrorHeading(5, 16)).toEqual({ row: 3, flip: true });
+    expect(mirrorHeading(11, 16)).toEqual({ row: 13, flip: true });
+  });
 });

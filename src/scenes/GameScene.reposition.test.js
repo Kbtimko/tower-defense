@@ -56,10 +56,10 @@ const OK = hexToInt(RALLY_FLAG.ok);
 const BAD = hexToInt(RALLY_FLAG.bad);
 const HALO = hexToInt(RALLY_FLAG.halo);
 const HALO_WIDTH = RALLY_FLAG.lineWidth + 2 * RALLY_FLAG.haloPx;
-// Map 0: pad 0 (696, 360) hosts the barracks. Pad 8 (749, 323) is 64.5 px from it,
-// just outside the 60 px snap, so the barracks' own pad can never be the free target.
-const PAD = 0;
-const NEAR_PAD = 8;
+// Map 0: pad 8 (1024, 448) hosts the barracks. Pad 9 (1128, 496) is 114 px from it,
+// just inside two 60 px snaps, so one cursor can sit nearer the barracks yet reach the free pad.
+const PAD = 8;
+const NEAR_PAD = 9;
 const FAR_PAD = 3;
 
 function recGfx() {
@@ -129,8 +129,8 @@ describe('reposition overlay (#63, map 0)', () => {
     enterMove(s, b);
     const own = padXY(s, PAD);
     const target = padXY(s, NEAR_PAD);
-    // 45% of the way from the barracks' pad to the free pad: closer to the occupied pad.
-    const cursor = { x: own.x + 0.45 * (target.x - own.x), y: own.y + 0.45 * (target.y - own.y) };
+    // 48% of the way from the barracks' pad to the free pad: closer to the occupied pad.
+    const cursor = { x: own.x + 0.48 * (target.x - own.x), y: own.y + 0.48 * (target.y - own.y) };
     const zones = s.placementManager.getZones();
     const nearestAny = zones.map((z, i) => ({ i, d: Math.hypot(z.cx - cursor.x, z.cy - cursor.y) })).sort((p, q) => p.d - q.d)[0];
     expect(nearestAny.i).toBe(PAD);
@@ -221,7 +221,7 @@ describe('reposition overlay (#63, map 0)', () => {
   });
 
   it('the old cyan ring and path dots are gone', () => {
-    const s = level();
+    const s = level(1); // map 0's painted pads draw nothing here, which would pass vacuously
     const b = buildBarracks(s);
     enterMove(s, b);
     expect(s.repositionMode).toBe(true);

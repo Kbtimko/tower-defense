@@ -1,12 +1,12 @@
 """Pack rendered frames into game sheets: one row per direction, one column per frame.
 
-Usage: /usr/bin/python3 scripts/blender/pack.py <brute-frames> <cannon-frames>
-Writes 1x and @2x PNGs under public/assets/sprites/pilot/.
+Usage: /usr/bin/python3 scripts/blender/pack.py <brute-frames>
+Writes 1x and @2x PNGs under public/assets/sprites/enemies/.
 """
 import sys, pathlib
 from PIL import Image
 
-OUT = pathlib.Path('public/assets/sprites/pilot'); OUT.mkdir(parents=True, exist_ok=True)
+OUT = pathlib.Path('public/assets/sprites/enemies')
 FADE = {7: .66, 8: .33}  # the corpse dissolves over its last held frames
 
 
@@ -25,9 +25,6 @@ def sheet(name, rows, fade=None):
         print(p, im.size, f'{p.stat().st_size / 1024:.0f} KB')
 
 
-brute, cannon = map(pathlib.Path, sys.argv[1:3])
+brute = pathlib.Path(sys.argv[1])
 for st, n in (('move', 10), ('attack', 9), ('death', 9)):
-    sheet(f'brute_{st}', [[brute / f'{st}_{v}_{i:02d}.png' for i in range(n)] for v in ('side', 'down', 'up')], FADE if st == 'death' else None)
-for t in (1, 2, 3):
-    sheet(f'cannon_t{t}_idle', [[cannon / f't{t}_{h:02d}_0.png'] for h in range(16)])
-    sheet(f'cannon_t{t}_attack', [[cannon / f't{t}_{h:02d}_{f}.png' for f in (1, 2, 3, 4)] for h in range(16)])
+    sheet(f'brute3d_{st}', [[brute / f'{st}_{v}_{i:02d}.png' for i in range(n)] for v in ('side', 'down', 'up')], FADE if st == 'death' else None)

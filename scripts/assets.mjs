@@ -39,6 +39,14 @@ function webpSize(file) {
 
 const imageSize = file => (file.endsWith('.webp') ? webpSize(file) : pngSize(file));
 
+// An atlas without its own frame list would draw nothing, or slices of the wrong frames.
+function atlasMatches(png, size) {
+  const json = png.replace('.png', '.json');
+  if (!existsSync(json)) return false;
+  const { meta } = JSON.parse(readFileSync(json, 'utf8'));
+  return meta.size.w === size.width && meta.size.h === size.height;
+}
+
 const assets = requiredAssets();
 const rows = [];
 
@@ -53,6 +61,9 @@ for (const a of assets) {
     } else if (a.expected && (size.width !== a.expected.width || size.height !== a.expected.height)) {
       row.status = 'size?';
       row.detail = `${size.width}x${size.height}, expected ${a.expected.width}x${a.expected.height}`;
+    } else if (a.atlas && !atlasMatches(a.path, size)) {
+      row.status = 'BROKEN';
+      row.detail = 'frame list (.json) missing or made for a different image';
     } else {
       row.status = 'ok';
       row.detail = `${size.width}x${size.height}, ${(bytes / 1024).toFixed(0)} KB`;

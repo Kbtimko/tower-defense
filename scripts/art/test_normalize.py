@@ -368,5 +368,15 @@ class Scale2(unittest.TestCase):
         self.assertNotIn('borrows', out)
 
 
+class ShippedManifest(unittest.TestCase):
+    def test_leaves_blender_art_out(self):
+        # A bulk run would otherwise crash on the tower atlases and outline the brute twice.
+        kinds = {f"{e['category']}/{e['type']}" for e in nz.load_manifest()}
+        self.assertIn('enemy/drone', kinds)
+        self.assertIn('enemy/mender', kinds)
+        self.assertNotIn('enemy/brute', kinds)
+        self.assertFalse([k for k in kinds if k.startswith('tower/')])
+
+
 if __name__ == '__main__':
     unittest.main()

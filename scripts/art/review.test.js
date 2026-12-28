@@ -1,11 +1,14 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { pageUrl, displaySize, buildReview } from './review.mjs';
 import { getSpriteConfig } from '../../src/data/sprites.js';
+
+// The shipped towers are Blender atlases; this pipeline works on flat sheets.
+vi.mock('../../src/data/sprites.js', () => import('./__fixtures__/flatSprites.js'));
 
 describe('pageUrl', () => {
   it('percent-encodes spaces and URL-significant characters per segment', () => {
@@ -29,7 +32,7 @@ describe('buildReview', () => {
   function makeRepo(facing) {
     const tmp = mkdtempSync(join(tmpdir(), 'review-'));
     for (const rel of ['public/assets/sprites/PROMPTS.md', 'public/assets/overworld/PROMPTS.md',
-      'public/assets/portraits/PROMPTS.md', 'public/assets/backgrounds/map_0_outpost_sigma.webp']) {
+      'public/assets/portraits/PROMPTS.md', 'public/assets/backgrounds/map_0_outpost_sigma_v2.webp']) {
       mkdirSync(join(tmp, rel, '..'), { recursive: true });
       copyFileSync(join(process.cwd(), rel), join(tmp, rel));
     }

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import sharp from 'sharp';
 import { promptSources, resolveJob } from '../../src/assets/artJob.js';
+import { isBlenderArt } from '../../src/assets/applyPlan.js';
 import { cacheRoot, candidateDir, readExisting, planCandidates } from '../../src/assets/candidates.js';
 import { txt2imgBody, img2imgBody, initImageSource } from '../../src/assets/drawThingsRequest.js';
 import { requiredAssets } from '../../src/assets/assetManifest.js';
@@ -110,6 +111,11 @@ export async function runJob({
   if (candidates !== undefined && candidates !== null) raw.candidates = candidates;
 
   const { job, errors } = resolveJob(raw, loadPromptSources(repoRoot), { facing, batchName: batch });
+  for (const a of job?.assets ?? []) {
+    if (a.kind === 'sprite' && isBlenderArt(getSpriteConfig(a.category, a.type))) {
+      errors.push(`${a.assetId} is Blender art: rebuild it with scripts/blender`);
+    }
+  }
   if (errors.length) {
     log(`Job "${batch}" has ${errors.length} error(s):`);
     for (const e of errors) log(`  - ${e}`);

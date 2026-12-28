@@ -88,12 +88,12 @@ describe('SPRITE_VARIANTS contract', () => {
 describe('getSpriteConfig by render scale', () => {
   afterEach(() => setRenderScale(1));
 
-  it('at k=2 resolves the archer to its @2x art at half the scale', () => {
-    const base = getSpriteConfig('tower', 'archer');
+  it('at k=2 resolves the drone to its @2x art at half the scale', () => {
+    const base = getSpriteConfig('enemy', 'drone');
     setRenderScale(2);
-    const at2 = getSpriteConfig('tower', 'archer');
+    const at2 = getSpriteConfig('enemy', 'drone');
     expect(at2.scale).toBeCloseTo(base.scale / 2, 6);
-    expect(at2.states.idle.path.endsWith('@2x.png')).toBe(true);
+    expect(at2.states.move.path.endsWith('@2x.png')).toBe(true);
   });
 });
 
@@ -115,25 +115,19 @@ describe('mender art (#101)', () => {
     for (const t of Object.keys(ENEMY_DEFS)) expect(getSpriteConfig('enemy', t), t).not.toBeNull();
   });
 
-  it('borrows the brute sheets, smaller and tinted', () => {
+  // The brute moved to Blender art; the mender keeps the old flat sheets until it has its own.
+  it('keeps the old brute sheets, smaller and tinted', () => {
     const mender = getSpriteConfig('enemy', 'mender');
-    expect(mender.states).toEqual(getSpriteConfig('enemy', 'brute').states);
+    expect(mender.states.move.path).toBe('assets/sprites/enemies/brute_move.png');
+    expect(mender.states.death.path).toBe('assets/sprites/enemies/brute_death.png');
+    expect(mender.directions).toBeUndefined();
     expect(mender.scale).toBe(0.75);
     expect(mender.tint).toBe(0x6effaa);
-  });
-
-  it('stands on the brute silhouette shrunk to its own scale', () => {
-    const brute = getSpriteConfig('enemy', 'brute');
-    const mender = getSpriteConfig('enemy', 'mender');
-    const k = mender.scale / brute.scale;
-    expect(mender.ground.footY).toBeCloseTo(brute.ground.footY * k, 1);
-    expect(mender.ground.width).toBeCloseTo(brute.ground.width * k, 1);
   });
 
   it('gets the @2x sheets and keeps its tint at render scale 2', () => {
     setRenderScale(2);
     const mender = getSpriteConfig('enemy', 'mender');
-    expect(mender.states).toEqual(getSpriteConfig('enemy', 'brute').states);
     expect(mender.states.move.path.endsWith('@2x.png')).toBe(true);
     expect(mender.scale).toBeCloseTo(0.375, 6);
     expect(mender.tint).toBe(0x6effaa);

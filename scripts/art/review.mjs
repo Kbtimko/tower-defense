@@ -9,12 +9,15 @@ import { resolveJob } from '../../src/assets/artJob.js';
 import { cacheRoot, candidateDir, readExisting, cliPath } from '../../src/assets/candidates.js';
 import { requiredAssets } from '../../src/assets/assetManifest.js';
 import { getSpriteConfig } from '../../src/data/sprites.js';
+import { MAPS } from '../../src/data/maps.js';
+import { BACKGROUND_VARIANTS } from '../../src/data/backgroundAssets.js';
+import { backgroundUrl } from '../../src/systems/backgroundAsset.js';
 import { renderReviewPage } from '../../src/assets/reviewPage.js';
 import { loadFacing, loadPromptSources, readMetas } from './runJob.mjs';
 import { readJson } from './readJson.mjs';
 
 const PAD_SIZE = { width: 240, height: 160 };
-const BACKDROP = 'public/assets/backgrounds/map_0_outpost_sigma.webp';
+const BACKDROP = `public/${backgroundUrl(MAPS[0].backgroundImage, BACKGROUND_VARIANTS[0])}`;
 // Overworld/portrait art ships square (512 / 256); show it at a size that fits a row.
 const FIXED_DISPLAY = { overworld: { width: 160, height: 160 }, portrait: { width: 128, height: 128 } };
 

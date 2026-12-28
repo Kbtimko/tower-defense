@@ -20,9 +20,13 @@ function facingFor(name, facing) {
   return Boolean(facing.default ?? true);
 }
 
+// Atlases and direction sheets are rendered by scripts/blender; a flat strip would not fit them.
+export const isBlenderArt = entry => Boolean(entry?.atlas || entry?.directions);
+
 function manifestEntry(manifest, category, type) {
   const entry = manifest.find(e => e.category === category && e.type === type);
   if (!entry) throw new Error(`no manifest entry for ${category}/${type}`);
+  if (isBlenderArt(entry)) throw new Error(`${category}/${type} is Blender art: rebuild it with scripts/blender, not art:apply`);
   return entry;
 }
 

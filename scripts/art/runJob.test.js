@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createServer } from 'node:http';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { runJob } from './runJob.mjs';
 import { DEFAULT_SEED } from '../../src/assets/artJob.js';
+
+// The shipped towers are Blender atlases; this pipeline works on flat sheets.
+vi.mock('../../src/data/sprites.js', () => import('./__fixtures__/flatSprites.js'));
 
 // Never the real Draw Things: every request goes to a stub on an ephemeral port.
 let server, port, requests, img2imgStatus, txt2imgStatus = 200, tmp, tinyB64;
@@ -56,6 +59,18 @@ const metas = (root, id) => readdirSync(join(root, 'cache/candidates/t', id)).fi
   .map(n => JSON.parse(readFileSync(join(root, 'cache/candidates/t', id, n), 'utf8')));
 
 describe('runJob against a stub server', () => {
+  it('refuses a job for a Blender sprite before asking for any art', async () => {
+    requests = [];
+    const root = makeRepo({});
+    writeFileSync(join(root, 'scripts/art/jobs/t.json'),
+      JSON.stringify({ batch: 't', candidates: 1, assets: [{ kind: 'sprite', entity: 'enemy_brute' }] }));
+    const logs = [];
+    const code = await runJob({ repoRoot: root, batch: 't', cache: join(root, 'cache'), port, noPrepare: true, log: m => logs.push(m) });
+    expect(code).not.toBe(0);
+    expect(logs.join('\n')).toContain('enemy_brute is Blender art');
+    expect(requests).toEqual([]);
+  });
+
   it('falls back from a 404 img2img to txt2img, once, and records the mode', async () => {
     requests = []; img2imgStatus = 404;
     const root = makeRepo({});

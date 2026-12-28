@@ -21,6 +21,12 @@ export function headingRow(angle, count) {
   return Math.round((angle / TAU) * count) % count;
 }
 
+// Only headings on the right half are stored; the left half is their mirror image.
+export function mirrorHeading(row, count) {
+  const flip = row > count / 4 && row < (count * 3) / 4;
+  return { row: flip ? (count / 2 - row + count) % count : row, flip };
+}
+
 // Turns `from` towards `to` by at most `maxStep`, the short way round.
 export function turnAngle(from, to, maxStep) {
   const diff = ((to - from + Math.PI * 3) % TAU) - Math.PI;

@@ -4,6 +4,7 @@ import { STORY_SPEAKERS } from '../data/story.js';
 import { portraitPath, REGISTERED_PORTRAITS, registerPortraits } from '../systems/portraitFallback.js';
 import { SPRITE_MANIFEST } from '../data/sprites.js';
 import { spriteTextureKey } from '../systems/spriteKeys.js';
+import { TOWER_DEFS } from '../data/towers.js';
 import { BACKDROP_ART } from '../data/worldMap.js';
 import { SOLDIER_RECOLOR } from '../data/tierLooks.js';
 import { setRenderScale } from '../systems/renderScale.js';
@@ -33,6 +34,7 @@ describe('BootScene', () => {
     scene.load = {
       image: (key, path) => loaded.push({ key, path }),
       spritesheet: (key, path) => loaded.push({ key, path }),
+      atlas: (key, path) => loaded.push({ key, path }),
     };
     scene.preload();
 
@@ -44,7 +46,7 @@ describe('BootScene', () => {
   it('puts its loader under the slow-connection rescue', () => {
     const scene = new BootScene();
     scene.game = { registry: { set() {} }, events: { on() {} } };
-    scene.load = { image() {}, spritesheet() {} };
+    scene.load = { image() {}, spritesheet() {}, atlas() {} };
     rescued.length = 0;
     scene.preload();
     expect(rescued).toEqual([scene.load]);
@@ -54,7 +56,7 @@ describe('BootScene', () => {
     const scene = new BootScene();
     const loaded = [];
     scene.game = { registry: { set() {} }, events: { on() {} } };
-    scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {} };
+    scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {}, atlas() {} };
     scene.preload();
     expect(loaded.find(l => l.key === 'spark')).toBeDefined();
   });
@@ -67,13 +69,14 @@ describe('BootScene', () => {
     scene.load = {
       image: (key, path) => images.push({ key, path }),
       spritesheet: (key, path, cfg) => sheets.push({ key, path, cfg }),
+      atlas() {},
     };
     scene.preload();
 
-    for (const entry of SPRITE_MANIFEST) {
+    for (const entry of SPRITE_MANIFEST.filter(e => !e.atlas)) {
       for (const [state, def] of Object.entries(entry.states ?? {})) {
         const key = spriteTextureKey(entry.category, entry.type, state);
-        if (def.frames && def.frames > 1) {
+        if (def.rows > 1 || (def.frames && def.frames > 1)) {
           const found = sheets.find(s => s.key === key);
           expect(found, `${key} should load as a spritesheet`).toBeDefined();
           expect(found.path).toBe(def.path);
@@ -89,7 +92,7 @@ describe('BootScene', () => {
     const scene = new BootScene();
     const loaded = [];
     scene.game = { registry: { set() {} }, events: { on() {} } };
-    scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {} };
+    scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {}, atlas() {} };
     scene.preload();
 
     for (const sp of Object.values(STORY_SPEAKERS)) {
@@ -107,28 +110,36 @@ describe('BootScene sprite loading by render scale', () => {
     const scene = new BootScene();
     const sheets = [];
     const images = [];
+    const atlases = [];
     scene.game = { registry: { set() {} }, events: { on() {} } };
     scene.load = {
       image: (key, path) => images.push({ key, path }),
       spritesheet: (key, path, cfg) => sheets.push({ key, path, cfg }),
+      atlas: (key, png, json) => atlases.push({ key, png, json }),
     };
     scene.preload();
-    return { sheets, images };
+    return { sheets, images, atlases };
   }
 
   it('at k=2 queues @2x sheets with doubled frames, and the drone too', () => {
     setRenderScale(2);
     const { sheets, images } = preloadSprites();
-    // Archer idle is a single frame, so it loads as an image; attack is the sheet.
-    const attack = sheets.find(s => s.key === spriteTextureKey('tower', 'archer', 'attack'));
-    expect(attack.path).toBe('assets/sprites/towers/archer_attack@2x.png');
-    expect(attack.cfg).toEqual({ frameWidth: 192, frameHeight: 192 });
-    expect(images.find(i => i.key === spriteTextureKey('tower', 'archer', 'idle')).path)
-      .toBe('assets/sprites/towers/archer_idle@2x.png');
     const drone = sheets.find(s => s.key === spriteTextureKey('enemy', 'drone', 'move'));
     const drone1x = SPRITE_MANIFEST.find(e => e.category === 'enemy' && e.type === 'drone').states.move;
     expect(drone.path).toBe(drone1x.path.replace('.png', '@2x.png'));
     expect(drone.cfg).toEqual({ frameWidth: drone1x.frameWidth * 2, frameHeight: drone1x.frameHeight * 2 });
+  });
+
+  it.each([[1, ''], [2, '@2x']])('at k=%i queues one atlas per tower type and the shared platform once', (k, suffix) => {
+    setRenderScale(k);
+    const { images, atlases } = preloadSprites();
+    expect(atlases).toEqual(Object.keys(TOWER_DEFS).map(() => expect.anything()));
+    for (const t of Object.keys(TOWER_DEFS)) {
+      const base = `assets/sprites/towers/${t}${suffix}`;
+      expect(atlases).toContainEqual({ key: `atlas-tower-${t}`, png: `${base}.png`, json: `${base}.json` });
+    }
+    expect(images.filter(i => i.key === 'tower-platform'))
+      .toEqual([{ key: 'tower-platform', path: `assets/sprites/towers/platform${suffix}.png` }]);
   });
 
   it('at k=1 queues no @2x url', () => {
@@ -143,7 +154,7 @@ describe('BootScene portrait registration', () => {
   function makeScene(existingTextures) {
     const scene = new BootScene();
     scene.game = { registry: { set() {} }, events: { on() {} } };
-    scene.load = { image() {}, spritesheet() {} };
+    scene.load = { image() {}, spritesheet() {}, atlas() {} };
     scene.textures = { exists: key => existingTextures.includes(key) };
     scene.scene = { start() {}, launch() {} };
     return scene;
@@ -213,7 +224,7 @@ describe('BootScene world-map backdrop probe (deferred asset, spec 4.4)', () => 
     const set = new Map();
     const loaded = [];
     scene.game = { registry: { set: (k, v) => set.set(k, v) }, events: { on() {} } };
-    scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {} };
+    scene.load = { image: (key, path) => loaded.push({ key, path }), spritesheet() {}, atlas() {} };
     scene.textures = { exists: key => existingTextures.includes(key) };
     scene.scene = { start() {}, launch() {} };
     scene.preload();
@@ -238,7 +249,7 @@ describe('BootScene autoSend registry seed (#51)', () => {
     const scene = new BootScene();
     const set = new Map();
     scene.game = { registry: { set: (k, v) => set.set(k, v) }, events: { on() {} } };
-    scene.load = { image() {}, spritesheet() {} };
+    scene.load = { image() {}, spritesheet() {}, atlas() {} };
     try { scene.preload(); } finally { savedSettings.value = { ambientMotion: null }; }
     return set.get('autoSend');
   }
@@ -265,6 +276,7 @@ describe('BootScene soldier tier textures (#49 R2, R15)', () => {
     scene.load = {
       image: (key, path) => loaded.push({ key, path }),
       spritesheet: (key, path, cfg) => loaded.push({ key, path, cfg }),
+      atlas: (key, path) => loaded.push({ key, path }),
     };
     scene.textures = {
       exists: key => keys.has(key),
@@ -290,8 +302,16 @@ describe('BootScene soldier tier textures (#49 R2, R15)', () => {
     return { set, loaded };
   }
 
-  const baseKeys = () => SPRITE_MANIFEST.flatMap(e =>
+  // Flat sheets register one key per file; an atlas is one file that vouches for every tier.
+  const flat = SPRITE_MANIFEST.filter(e => !e.atlas);
+  const baseKeys = () => flat.flatMap(e =>
     Object.keys(e.states ?? {}).map(st => spriteTextureKey(e.category, e.type, st)));
+
+  it('an atlas that loaded registers every state of every tier, and one that failed registers none', () => {
+    const keys = run([...baseKeys(), 'atlas-tower-cannon']).set.get('spriteKeys');
+    expect(keys.filter(k => k.startsWith('sprite-tower-')).sort()).toEqual(
+      ['idle', 'attack'].flatMap(st => ['', '-t2', '-t3', '-t4a', '-t4b'].map(v => `sprite-tower-cannon-${st}${v}`)).sort());
+  });
 
   it('queues no variant load while the manifest declares none (no boot 404)', () => {
     const { loaded } = run([]);
@@ -344,7 +364,7 @@ describe('BootScene graphics registry seed (roadmap 6.1)', () => {
     const scene = new BootScene();
     const set = new Map();
     scene.game = { registry: { set: (k, v) => set.set(k, v) }, events: { on() {} } };
-    scene.load = { image() {}, spritesheet() {} };
+    scene.load = { image() {}, spritesheet() {}, atlas() {} };
     try { scene.preload(); } finally { savedSettings.value = { ambientMotion: null }; }
     expect(set.get('mapGrade')).toBe(false);
     expect(set.get('ambientFx')).toBe(false);
@@ -361,7 +381,7 @@ describe('BootScene and audio', () => {
     const calls = [];
     const audio = vi.fn();
     scene.game = { registry: { set() {} }, events: { on() {} } };
-    scene.load = { image() {}, spritesheet() {}, audio };
+    scene.load = { image() {}, spritesheet() {}, atlas() {}, audio };
     scene.textures = { exists: () => false };
     scene.scene = { start: key => calls.push(`start ${key}`), launch: key => calls.push(`launch ${key}`) };
     scene.preload();

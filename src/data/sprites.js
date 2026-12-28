@@ -1,6 +1,6 @@
 import { SPRITE_VARIANTS } from './spriteVariants.js';
 import { SPRITE_2X } from './sprite2x.js';
-import { withPilotSprites } from './pilotArt.js';
+import { TOWER_ART } from './towerArt.js';
 import { resolveManifest } from '../systems/spriteResolution.js';
 import { getRenderScale } from '../systems/renderScale.js';
 
@@ -79,16 +79,21 @@ const BASE_SPRITE_MANIFEST = [
                frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 16 },
     },
   },
-  // Veth Brute — ground, def.radius 11. Slow and heavy, so the gait is slower.
+  // Veth Brute — ground, def.radius 11. Blender-rendered from three views (scripts/blender/brute.py):
+  // rows are side, down and up; left is the side view mirrored.
   {
-    category: 'enemy', type: 'brute',
-    scale: 0.91, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 27.3, width: 32.8 },
+    category: 'enemy', type: 'brute', baseFacing: 'right',
+    scale: 1, anchor: { x: 0.5, y: 0.5625 }, directions: 3,
+    ground: { footY: 24, width: 44 },
+    body: { width: 46, height: 70 }, // what the HP bar clears; the cell is mostly air
     states: {
-      move:  { path: 'assets/sprites/enemies/brute_move.png',
-               frameWidth: 64, frameHeight: 64, frames: 8, frameRate: 9 },
-      death: { path: 'assets/sprites/enemies/brute_death.png',
-               frameWidth: 64, frameHeight: 64, frames: 6, frameRate: 12 },
+      // 12 fps plants the knuckles: one cycle covers ~32 px at the brute's 38 px/s.
+      move:   { path: 'assets/sprites/enemies/brute3d_move.png',
+                frameWidth: 96, frameHeight: 96, frames: 10, frameRate: 12, rows: 3 },
+      attack: { path: 'assets/sprites/enemies/brute3d_attack.png',
+                frameWidth: 96, frameHeight: 96, frames: 9, frameRate: 11, rows: 3 },
+      death:  { path: 'assets/sprites/enemies/brute3d_death.png',
+                frameWidth: 96, frameHeight: 96, frames: 9, frameRate: 12, rows: 3 },
     },
   },
   // Veth Mender — ground, def.radius 10. Borrows the brute's sheets, smaller and
@@ -143,83 +148,7 @@ const BASE_SPRITE_MANIFEST = [
       death: { path: 'assets/sprites/enemies/titan_death.png',
                frameWidth: 128, frameHeight: 128, frames: 6, frameRate: 10 },
     },
-  },
-
-  // --- Towers ---------------------------------------------------------
-  // Static emplacements: idle is a single frame, loaded as a plain texture
-  // rather than an animation (frames: 1 is only broken for a one-shot state,
-  // which never fires animationcomplete — idle just sits there, which is
-  // correct). Attack is the firing beat.
-  {
-    category: 'tower', type: 'archer',
-    scale: 0.78, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 32.0, width: 37.4 },
-    states: {
-      idle:   { path: 'assets/sprites/towers/archer_idle.png',
-                frameWidth: 96, frameHeight: 96, frames: 1 },
-      attack: { path: 'assets/sprites/towers/archer_attack.png',
-                frameWidth: 96, frameHeight: 96, frames: 5, frameRate: 14 },
-    },
-  },
-  // Mage keeps the 96px cell from its old, narrow art. The 4.2 art is the
-  // widest tower, so it scales down hardest to hold the 36px tower footprint.
-  {
-    category: 'tower', type: 'mage',
-    scale: 0.54, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 22.7, width: 37.3 },
-    states: {
-      idle:   { path: 'assets/sprites/towers/mage_idle.png',
-                frameWidth: 96, frameHeight: 96, frames: 1 },
-      attack: { path: 'assets/sprites/towers/mage_attack.png',
-                frameWidth: 96, frameHeight: 96, frames: 5, frameRate: 14 },
-    },
-  },
-  {
-    category: 'tower', type: 'cannon',
-    scale: 0.65, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 18.2, width: 35.8 },
-    states: {
-      idle:   { path: 'assets/sprites/towers/cannon_idle.png',
-                frameWidth: 64, frameHeight: 64, frames: 1 },
-      attack: { path: 'assets/sprites/towers/cannon_attack.png',
-                frameWidth: 64, frameHeight: 64, frames: 5, frameRate: 14 },
-    },
-  },
-  {
-    category: 'tower', type: 'ice',
-    scale: 0.78, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 21.8, width: 35.9 },
-    states: {
-      idle:   { path: 'assets/sprites/towers/ice_idle.png',
-                frameWidth: 64, frameHeight: 64, frames: 1 },
-      attack: { path: 'assets/sprites/towers/ice_attack.png',
-                frameWidth: 64, frameHeight: 64, frames: 5, frameRate: 14 },
-    },
-  },
-  {
-    category: 'tower', type: 'sniper',
-    scale: 0.75, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 21.0, width: 36.0 },
-    states: {
-      idle:   { path: 'assets/sprites/towers/sniper_idle.png',
-                frameWidth: 64, frameHeight: 64, frames: 1 },
-      attack: { path: 'assets/sprites/towers/sniper_attack.png',
-                frameWidth: 64, frameHeight: 64, frames: 5, frameRate: 14 },
-    },
-  },
-  // Barracks never fires — its soldiers do the fighting — so it has no
-  // attack state at all.
-  {
-    category: 'tower', type: 'barracks',
-    scale: 0.75, anchor: { x: 0.5, y: 0.5 }, baseFacing: 'right',
-    ground: { footY: 21.0, width: 36.0 },
-    states: {
-      idle: { path: 'assets/sprites/towers/barracks_idle.png',
-              frameWidth: 64, frameHeight: 64, frames: 1 },
-    },
-  },
-
-  // --- Heroes ----------------------------------------------------------
+  },  // Towers live in towerArt.js.
   // Heroes walk the path, so unlike towers and units they get a real gait:
   // idle, move and attack all animate.
   {
@@ -316,7 +245,7 @@ export function mergeVariants(manifest, variants) {
 // The 1x manifest, kept for tooling (asset check, art:apply, normalize via node).
 // Runtime code must use spriteManifest() / getSpriteConfig so render scale 2 resolves
 // to the @2x sheets; reading this directly would silently pin the game to 1x art.
-export const SPRITE_MANIFEST = withPilotSprites(mergeVariants(BASE_SPRITE_MANIFEST, SPRITE_VARIANTS));
+export const SPRITE_MANIFEST = [...mergeVariants(BASE_SPRITE_MANIFEST, SPRITE_VARIANTS), ...TOWER_ART];
 
 // The manifest the runtime loads and reads. Resolved at call time because
 // main.js sets the render scale AFTER this module is imported; memoised per k so
