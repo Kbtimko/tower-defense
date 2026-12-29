@@ -628,6 +628,9 @@ export default class GameScene extends Phaser.Scene {
     const am = this.game.registry.get('audio');
     if (!am) return;
     this._closeRadial();
+    // The inspector cards stack above the panel and would take its Escape.
+    this.inspector?.dismiss();
+    this.inspector?.hidePeek();
     const wasRunning = !this.scene.isPaused();
     if (wasRunning) this.scene.pause();
     this._settingsOverlay ??= new SettingsOverlay(am, this.game);

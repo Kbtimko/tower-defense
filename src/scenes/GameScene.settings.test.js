@@ -134,6 +134,35 @@ describe('GameScene Settings during a level', () => {
     close.mockRestore();
   });
 
+  // Both inspector cards stack above the panel, and the controller has its own
+  // Escape listener, so nothing may be left up behind Settings.
+  it('dismisses the pinned inspector and hides the hover peek', () => {
+    const enemy = {
+      x: 100, y: 100, hp: 5, maxHp: 10, dead: false, statusEffects: {},
+      def: { name: 'Drone', type: 'drone', radius: 10, speed: 1, armor: 0, reward: 1 },
+    };
+    scene.enemies.push(enemy);
+    scene.inspector.pin({ kind: 'enemy', target: enemy });
+    scene.inspector.peekHit({ kind: 'enemy', target: enemy });
+    expect($('enemy-inspector').style.display).toBe('block');
+    expect($('inspect-peek').style.display).not.toBe('none');
+
+    scene._openSettings();
+
+    expect(scene.inspector.pinned).toBeNull();
+    expect($('enemy-inspector').style.display).toBe('none');
+    expect($('inspect-peek').style.display).toBe('none');
+  });
+
+  it('opens in a scene with no inspector', () => {
+    scene.inspector.destroy();
+    scene.inspector = null;
+
+    scene._openSettings();
+
+    expect(panel()).toBe('flex');
+  });
+
   it('mute goes to the game audio manager', () => {
     scene._openSettings();
     $('mute-all').checked = true;
