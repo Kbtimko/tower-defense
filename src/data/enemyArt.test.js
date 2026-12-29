@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { ENEMY_ART } from './enemyArt.js';
 import { ENEMY_DEFS } from './enemies.js';
-import { getSpriteConfig } from './sprites.js';
+import { getSpriteConfig, SPRITE_MANIFEST } from './sprites.js';
+import { DEATH_FX } from './fx.js';
 import { SPRITE_2X } from './sprite2x.js';
 import { hpBarGeometry } from '../systems/hpBar.js';
 
@@ -80,4 +81,21 @@ it('a corpse dissolves over its last two frames', async () => {
     expect(opacity[1], e.type).toBeLessThan(0.8);
     expect(opacity[2], e.type).toBeLessThan(0.5);
   }
+});
+
+describe('attack hit frames', () => {
+  const swingers = SPRITE_MANIFEST.filter(e => ['hero', 'soldier', 'enemy'].includes(e.category) && e.states.attack);
+  it('every melee attack names a hit frame inside its own animation, after a wind-up', () => {
+    expect(swingers.length).toBeGreaterThan(9);
+    for (const e of swingers) {
+      for (const { attack } of [e.states, ...Object.values(e.variants ?? {}).map(v => v.states)]) {
+        expect(attack.hit, e.type).toBeGreaterThan(0);
+        expect(attack.hit, e.type).toBeLessThan(attack.frames);
+      }
+    }
+  });
+  it('the titan is still on the ground when the last blast of its death goes off', () => {
+    const { frames, frameRate } = SPRITE_MANIFEST.find(e => e.type === 'titan').states.death;
+    expect(1000 * frames / frameRate).toBeGreaterThan(Math.max(...DEATH_FX.boss.map(s => s.delay)));
+  });
 });

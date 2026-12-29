@@ -23,7 +23,7 @@ import { DamageNumberOverlay } from '../systems/DamageNumberOverlay.js';
 import { CoinFx } from '../systems/CoinFx.js';
 import { ShakeController }    from '../systems/ShakeController.js';
 import { ParticleSpawner }    from '../systems/ParticleSpawner.js';
-import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT } from '../data/fx.js';
+import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT, HERO_STRIKE_FX, ENEMY_STRIKE_FX } from '../data/fx.js';
 import { shotTargets, resolveHit, clusterPoints, isBossType } from '../systems/towerShot.js';
 import { compareTargets, pickTarget } from '../systems/targeting.js';
 import { tickHealers } from '../systems/healPulse.js';
@@ -678,6 +678,13 @@ export default class GameScene extends Phaser.Scene {
     // Clock-driven timers (hero buff reverts, delayed death steps) must freeze
     // with the rest of the simulation or they drift against it.
     this.time.paused = true;
+    this._syncAnimSpeed();
+  }
+
+  // Sprite animations run at game speed, so a swing still lands on its damage at 2x
+  // and holds its pose through a hit-stop. The manager is shared by every scene.
+  _syncAnimSpeed(speed = this._hitStopTimer > 0 ? 0 : this.speed) {
+    if (this.anims) this.anims.globalTimeScale = speed;
   }
 
   // Every exit path (stop elapsed, game over, shutdown) goes through here so
@@ -685,6 +692,7 @@ export default class GameScene extends Phaser.Scene {
   _endHitStop() {
     this._hitStopTimer = 0;
     if (this.time) this.time.paused = false;
+    this._syncAnimSpeed();
   }
 
   // `target.def` guards against payloads without an enemy target; every enemy
@@ -708,6 +716,7 @@ export default class GameScene extends Phaser.Scene {
     this._portraitMql = null;
     this._unwireSceneEvents();
     this._endHitStop();
+    this._syncAnimSpeed(1);
     this._wavePreview?.destroy();
     this._wavePreview = null;
     this._codexOverlay?.close();
@@ -1001,7 +1010,7 @@ export default class GameScene extends Phaser.Scene {
       const blocker = this._checkSoldierBlock(enemy);
       if (blocker) {
         blocker.takeDamage(ENEMY_MELEE_DAMAGE * dt);
-        enemy.strike?.(blocker);
+        if (enemy.strike?.(blocker)) this._drawEnemyBlow(enemy, blocker.drawnPosition());
         if (blocker.attackTimer <= 0) {
           this._dealDamage(enemy, blocker.damage, false, { source: soldierSource(blocker) });
           blocker.attackTimer = 1 / blocker.attackRate;
@@ -1012,6 +1021,8 @@ export default class GameScene extends Phaser.Scene {
             const at = blocker.drawnPosition();
             this.particleSpawner.spawnMuzzleFlash((at.x + enemy.x) / 2, (at.y + enemy.y) / 2, SOLDIER_MUZZLE);
           }
+        } else {
+          blocker.windUp?.(enemy);
         }
         if (enemy.dead) continue;
         continue;
@@ -1027,7 +1038,7 @@ export default class GameScene extends Phaser.Scene {
       if (!heroHolding && !enemy.dead && heroBlocksEnemy(this.hero, enemy)) {
         heroHolding = true;
         this.hero.takeDamage(ENEMY_MELEE_DAMAGE * dt);
-        enemy.strike?.(this.hero);
+        if (enemy.strike?.(this.hero)) this._drawEnemyBlow(enemy, this.hero);
         continue;
       }
       enemy._sprite?.endAttack?.();
@@ -1087,10 +1098,25 @@ export default class GameScene extends Phaser.Scene {
     pulseClass(document.getElementById('game'), 'life-lost-frame');
   }
 
+  _drawEnemyBlow(enemy, at) {
+    this.particleSpawner?.spawnMuzzleFlash(at.x, at.y, ENEMY_STRIKE_FX[deathClass(enemy.def.type)]);
+  }
+
+  _drawHeroBlow() {
+    const { struck, heroId, x, y } = this.hero;
+    const look = HERO_STRIKE_FX[heroId];
+    this.particleSpawner?.spawnMuzzleFlash(struck.x, struck.y, look.fx);
+    if (look.streak) {
+      const { color, life, reach } = look.streak;
+      const t = Math.min(1, reach / (Math.hypot(struck.x - x, struck.y - y) || 1));
+      this.bolts.push({ x1: x + (struck.x - x) * t, y1: y + (struck.y - y) * t, x2: struck.x, y2: struck.y, color, life, maxLife: life });
+    }
+  }
+
   _fadeOutDeadEnemy(enemy) {
     if (!enemy.leaked) {
       const type = enemy.def.type;
-      this.particleSpawner.spawnDeath(deathClass(type), enemy.x, enemy.y, enemy.def.color);
+      this.particleSpawner.spawnDeath(deathClass(type), enemy.x, enemy.y, enemy.def.color, this.speed);
       // Backstop: damage-dealt already covers kills; this is cooldown-gated, so a
       // kill that slipped past it still stops the frame at most once per cooldown.
       if (isHeavyHit(0, enemy.maxHp, true, type)) this._tryHitStop();
@@ -1135,6 +1161,7 @@ export default class GameScene extends Phaser.Scene {
   _updateHero(dt) {
     const aliveBeforeHero = this.enemies.filter(e => !e.dead);
     this.hero.update(dt, this.enemies);
+    if (this.hero.struck) this._drawHeroBlow();
     for (const e of aliveBeforeHero) {
       if (e.dead) {
         const reward = this._killReward(e.reward);
@@ -2119,6 +2146,7 @@ export default class GameScene extends Phaser.Scene {
 
   _toggleSpeed() {
     this.speed = this.speed === 1 ? 2 : 1;
+    this._syncAnimSpeed();
     this._renderSpeedButton();
   }
 

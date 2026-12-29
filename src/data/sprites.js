@@ -62,7 +62,7 @@ const BASE_SPRITE_MANIFEST = [
       move:   { path: 'assets/sprites/enemies/brute3d_move.png',
                 frameWidth: 96, frameHeight: 96, frames: 10, frameRate: 12, rows: 3 },
       attack: { path: 'assets/sprites/enemies/brute3d_attack.png',
-                frameWidth: 96, frameHeight: 96, frames: 9, frameRate: 11, rows: 3 },
+                frameWidth: 96, frameHeight: 96, frames: 9, frameRate: 11, rows: 3, hit: 5 },
       death:  { path: 'assets/sprites/enemies/brute3d_death.png',
                 frameWidth: 96, frameHeight: 96, frames: 9, frameRate: 12, rows: 3 },
     },

@@ -63,11 +63,12 @@ export class ParticleSpawner {
 
   // Plays the class's DEATH_FX steps. Delayed steps (the boss sequence) use
   // one delayedCall each, which is a per-death cost, not a per-frame one.
-  spawnDeath(cls, x, y, color) {
+  // `speed` is the game speed the body falls at.
+  spawnDeath(cls, x, y, color, speed = 1) {
     const steps = DEATH_FX[cls];
     if (!steps) return;
     for (const { effect, delay } of steps) {
-      if (delay > 0) this._scene.time.delayedCall(delay, () => this._playDeathStep(effect, x, y, color));
+      if (delay > 0) this._scene.time.delayedCall(delay / speed, () => this._playDeathStep(effect, x, y, color));
       else this._playDeathStep(effect, x, y, color);
     }
   }

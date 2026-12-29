@@ -138,11 +138,23 @@ export class Soldier extends Phaser.GameObjects.Container {
     this._redrawHpBar();
   }
 
-  // Turns to `enemy` and swings; holds that facing until the next swing is due.
+  // Starts the swing early, so its blow lands on the frame the damage is dealt.
+  windUp(enemy) {
+    if (this.attackTimer > (this._sprite?.windUp ?? 0)) return;
+    this._faceFoe(enemy);
+    this._sprite?.setState('attack');
+  }
+
+  // The blow lands on `enemy`.
   strike(enemy) {
+    this._faceFoe(enemy);
+    this._sprite?.land?.();
+  }
+
+  // Holds the facing until the next swing is due.
+  _faceFoe(enemy) {
     const at = this.drawnPosition();
     this._sprite?.setHeading?.(enemy.x - at.x, enemy.y - at.y);
-    this._sprite?.setState('attack');
     this._foeS = FOE_HOLD / this.attackRate;
   }
 
