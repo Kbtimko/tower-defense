@@ -46,12 +46,12 @@
   - `GameScene._openSettings()`, `GameScene._settingsOverlay`.
 
 - [x] **Step 0: Worktree, `npm ci` and branch are ready.**
-- [ ] **Step 1: Write failing `SettingsOverlay` tests**
+- [x] **Step 1: Write failing `SettingsOverlay` tests**
   - `open({ inLevel: true })` → `#save-tools.hidden === true`; close, then `open()` → `false`.
   - `onClose` is called once by each of CLOSE, Escape and a backdrop press; a second `close()` does not call it again.
   - `close({ notify: false })` does not call `onClose`, and a later `open()`/`close()` does not call the old one.
   - `isOpen` is false, true, false across open and close.
-- [ ] **Step 2: Write failing `GameScene.settings` tests**
+- [x] **Step 2: Write failing `GameScene.settings` tests**
   - Running: `_openSettings()` pauses once; CLOSE resumes once.
   - `_userPaused` with the scene paused: no second `pause`, no `resume` on close.
   - Scene paused by something else (`isPaused()` true, `_userPaused` false): no `resume` on close.
@@ -61,21 +61,22 @@
   - Calls `_closeRadial()` before opening.
   - Moving `#mute-all` to checked calls `setMuted(true)` on the registry's `audio`.
   - `shutdown()` with the panel open: panel hidden, `resume` not called, `_settingsOverlay` null, button node replaced.
-- [ ] **Step 3: Write failing key tests in `UIScene.spaceKey.test.js`**
+- [x] **Step 3: Write failing key tests in `UIScene.spaceKey.test.js`**
   - With `#settings-overlay` at `display: flex`, keydown of Space, `q`, `w`, `e` and Escape emits nothing on `game.events`; with it at `none`, Space emits `ui:pause-toggle`.
-- [ ] **Step 4: Write failing markup tests** (`kitRollout.test.js`, or beside the closest existing `index.html` test)
+- [x] **Step 4: Write failing markup tests** (`kitRollout.test.js`, or beside the closest existing `index.html` test)
   - `#open-settings-level` wears exactly `ui-btn ui-btn--primary` and is inside `#rail-right`.
   - The z-index of `#settings-overlay` parsed from `index.html` is greater than that of `#paused-overlay`.
-- [ ] **Step 5: Run the four files.** Run: `npx vitest run src/ui/SettingsOverlay.test.js src/scenes/GameScene.settings.test.js src/scenes/UIScene.spaceKey.test.js src/ui/kitRollout.test.js`. Expected: every new test fails for the missing behaviour, not a setup error.
-- [ ] **Step 6: Implement**
+- [x] **Step 5: Run the four files.** Run: `npx vitest run src/ui/SettingsOverlay.test.js src/scenes/GameScene.settings.test.js src/scenes/UIScene.spaceKey.test.js src/ui/kitRollout.test.js`. Expected: every new test fails for the missing behaviour, not a setup error.
+- [x] **Step 6: Implement**
   - `SettingsOverlay` as in Interfaces.
   - `GameScene._openSettings()` beside `_openCodex`: return if `over`, `won` or already open; close the radial; remember `isPaused()`; pause if running; open with `{ inLevel: true, onClose }`. Bind it in `_bindDOMEvents`, add the id to the shutdown clone list, and call `close({ notify: false })` then null it in `shutdown()`.
   - `UIScene._onKeyDown`: return early while `#settings-overlay` is displayed. Before the Space branch, so Space still works CLOSE natively.
   - Markup and CSS. Position the button absolutely (`left: 0; bottom: calc(28px * var(--hud-k))`), because the rail centres its flow content and another row would shift the towers.
   - If `src/ui/fitLabels.js` lists rail buttons by id, add this one.
-- [ ] **Step 7: Run the same four files, then `npm run lint`.** Expected: all pass, exit 0.
-- [ ] **Step 8: Mutation check.** Revert each piece in turn (z-index, key guard, pause memory, `notify: false`, `hidden` reset) and record which named test fails.
-- [ ] **Step 9: Commit** `feat(settings): open Settings during a level (#126)`
+- [x] **Step 7: Run the same four files, then `npm run lint`.** Expected: all pass, exit 0.
+- [x] **Step 8: Mutation check.** Revert each piece in turn (z-index, key guard, pause memory, `notify: false`, `hidden` reset) and record which named test fails.
+- [x] **Step 9: Commit** `feat(settings): open Settings during a level (#126)`
+  Landed b15e86e. Reviews added three things the plan missed: the inspector closes first (d78d2d2), focus moves into the panel (f23a641), Tab and a held Escape stay inside it (e5a9963).
 
 ### Task 2: Device flow covers the panel
 
@@ -87,15 +88,16 @@
 - Consumes: `#open-settings-level`, `#settings-overlay`, `#settings-close`, `#mute-all`, `#save-tools` from Task 1.
 - Produces: flow step `{ n: 19, id: 'level-settings', touchOnly: false }`.
 
-- [ ] **Step 1: Write the failing test**: the last flow step is `level-settings` with `n` 19, and `stepsFor` keeps it for touch and mouse. Update existing step-count assertions only where they pin the old end.
-- [ ] **Step 2: Run** `npx vitest run src/systems/deviceFlow.test.js`. Expected: the new test fails.
-- [ ] **Step 3: Implement**
+- [x] **Step 1: Write the failing test**: the last flow step is `level-settings` with `n` 19, and `stepsFor` keeps it for touch and mouse. Update existing step-count assertions only where they pin the old end.
+- [x] **Step 2: Run** `npx vitest run src/systems/deviceFlow.test.js`. Expected: the new test fails.
+- [x] **Step 3: Implement**
   - Add `#open-settings-level` to `IN_GAME_TARGETS`.
   - The step runs with the level paused by step 18. Tap the button and assert: panel visible; `#save-tools` hidden; the panel's computed z-index is above `#paused-overlay`'s. Audit the Settings targets without `.save-tools button`, held to the same 44 px touch rule as the world-map panel (`OVERLAY_AUDITS`). Shoot `19-level-settings.png` while open.
   - Then tap CLOSE and assert the panel is hidden and `#paused-overlay` still has `shown`.
-- [ ] **Step 4: Run** the test file and `npm run lint`. Expected: pass, exit 0.
-- [ ] **Step 5: Run the flow** on desktop and iphone with the repo's existing capture command. Expected: desktop 18/18, iphone 19/19, no layout problems.
-- [ ] **Step 6: Commit** `test(flow): open Settings in the device flow (#126)`
+- [x] **Step 4: Run** the test file and `npm run lint`. Expected: pass, exit 0.
+- [x] **Step 5: Run the flow** on desktop and iphone with the repo's existing capture command. Expected: desktop 18/18, iphone 19/19, no layout problems.
+- [x] **Step 6: Commit** `test(flow): open Settings in the device flow (#126)`
+  Landed 1b8a1d8. Desktop 18/18, iphone 19/19.
 
 ### After the tasks (controller)
 
