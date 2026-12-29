@@ -3,7 +3,16 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, the final boss)
+## Current Status (2026-12-29, project clean-up)
+
+**2026-12-29: clean-up (#124), PR from `chore/124-cleanup` into `visual/integration`.**
+- **Done:** `docs/captures`, `src/ui/HUD.js` and `scripts/validate-pr4.mjs` deleted; a checkout's tracked files go from 142 MB to 74 MB. Rally and move scene tests use `src/scenes/fixtureMap.testutil.js`, so redrawing map 0 breaks no scene test. The two `runT4Sweep` tests share one sweep.
+- **Left alone:** `waveTiming.test.js`; which strategy notices a timeout differs by map, so none of its runs is spare.
+- **Unused, kept for the user to decide:** `burnSource`, and map 0's old backdrop `public/assets/backgrounds/map_0_outpost_sigma.webp` with its `@0.5x` copy.
+- **Suite command:** on this Mac it needs `--minWorkers=1` beside `--maxWorkers=5`, or Vitest exits with a thread-count error.
+- **Next:** the user decides which old worktrees to remove. The release to `main` is still theirs.
+
+## Earlier Status (2026-12-29, the final boss)
 
 **2026-12-29: Veth Overmind (#102), #203 merged into `visual/integration`, not released to `main`.** Hit timing (#202) merged too. Spec: `docs/superpowers/specs/2026-12-28-final-boss-design.md`.
 - **Done:** a three-phase boss in the last wave of map 10, with her own art, health bar, story lines and music cue. If she reaches the gate the map is lost. Map 10 countdown 29 to 31 s.
@@ -1075,7 +1084,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - 122. `[auto]` **Mute and volume changes are lost while music fades.** `_fadeTo` in `AudioManager.js` works out its target volume when the fade starts, so its next tick overwrites the change; muting in the first 1.5 s of a wave can leave the combat track playing. The test "volume and mute reach every playing track" misses it because it checks before a fade tick.
 - 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
-- 124. `[review]` **Project cleanup** (audited 2026-12-27, nothing removed; the user picks what goes).
+- 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR from `chore/124-cleanup`; old worktrees wait for the user's pick.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).
   - Unused files: `src/ui/HUD.js` (empty stub), `scripts/validate-pr4.mjs` (points at one machine's npx cache). Used by tests only: `burnSource` in `sourceBuilders.js`.
