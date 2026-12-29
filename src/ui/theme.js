@@ -1,7 +1,8 @@
 import '@fontsource/orbitron/latin-700.css';
 import '@fontsource/rajdhani/latin-500.css';
 import '@fontsource/rajdhani/latin-700.css';
-import { PALETTE, MIX, FONTS, FONT_FACES, TYPE_SCALE, SPACING, EFFECTS } from '../data/theme.js';
+import './icons.css';
+import { PALETTE, MIX, FONTS, FONT_FACES, ICON_FAMILY, TYPE_SCALE, SPACING, EFFECTS } from '../data/theme.js';
 
 const BLACK = '#000000';
 const VARIANTS = ['neutral', 'primary', 'danger', 'currency'];
@@ -96,6 +97,9 @@ export async function loadThemeFonts(doc) {
   const fonts = doc?.fonts;
   if (!fonts?.load) return;
   await Promise.allSettled(
-    FONT_FACES.map(({ family, weight }) => Promise.resolve().then(() => fonts.load(`${weight} 16px "${family}"`))),
+    [
+      ...FONT_FACES.map(({ family, weight }) => `${weight} 16px "${family}"`),
+      `16px "${ICON_FAMILY}"`, // Phaser bakes text once, so the icons must be in before a scene draws any
+    ].map((face) => Promise.resolve().then(() => fonts.load(face))),
   );
 }

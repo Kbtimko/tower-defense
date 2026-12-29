@@ -54,7 +54,7 @@ export const TOWER_DEFS = {
     ability: { label: 'Blizzard', cooldown: 25, description: 'Freeze all enemies in range' },
   },
   sniper: {
-    name: 'Sniper', icon: '🎯', cost: 120, color: 0x556b2f,
+    name: 'Sniper', icon: '🔭', cost: 120, color: 0x556b2f,
     range: 200, damage: 80, fireRate: 0.3, splashRadius: 0, pierce: true, slow: 0,
     tier2: { cost: 80, damage: 130, range: 220, label: 'Long Barrel' },
     tier3: { cost: 110, damage: 200, range: 240, label: 'Dead Eye' },

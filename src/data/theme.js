@@ -32,9 +32,13 @@ export const MIX = Object.freeze({
   bevelLo: 0.55, // panel -> black
 });
 
+// Colour icons drawn over the emoji code points (scripts/icons). Second in each stack, ahead of
+// the system faces, so an emoji in any text becomes our icon and still shows if the file fails.
+export const ICON_FAMILY = 'Last Light Icons';
+
 export const FONTS = Object.freeze({
-  heading: '"Orbitron", "Bahnschrift", "Segoe UI", system-ui, sans-serif',
-  body: '"Rajdhani", "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif-condensed, "Bahnschrift SemiCondensed", "Helvetica Neue", Arial, sans-serif',
+  heading: '"Orbitron", "Last Light Icons", "Bahnschrift", "Segoe UI", system-ui, sans-serif',
+  body: '"Rajdhani", "Last Light Icons", "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif-condensed, "Bahnschrift SemiCondensed", "Helvetica Neue", Arial, sans-serif',
 });
 
 // Must match the @fontsource imports in src/ui/theme.js (a test enforces it).
