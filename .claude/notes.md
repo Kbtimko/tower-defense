@@ -3,11 +3,16 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, the Codex during a level)
+## Current Status (2026-12-29, the "Abandon level?" question)
 
-**2026-12-29: #127, PR from `fix/127-codex-in-level` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-codex-in-level-design.md`.
+**2026-12-29: #128, PR from `fix/128-paused-over-question` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-paused-over-question-design.md`.
+- **Done:** the question sits above PAUSED and is wide enough to hide the word; Tab no longer reaches it behind Settings.
+- **Next:** the release PR from `visual/integration` to `main`, which the user asked for on 2026-12-29 and merges themselves. After it, #114 (outside players). `[review]` items #121 and #125 wait for the user.
+
+## Earlier Status (2026-12-29, the Codex during a level)
+
+**2026-12-29: #127, #209 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-codex-in-level-design.md`.
 - **Done:** the Codex in a level now behaves like Settings: drawn over PAUSED, level keys and the HUD are dead behind it, and closing it resumes only a level that was running. Space or Pause pressed twice under "Abandon level?" no longer resumes the game.
-- **Next:** #128 (`[auto]`, small). `[review]` items #121 and #125 wait for the user. The release to `main` is the user's call.
 
 ## Earlier Status (2026-12-29, device checks notice sleep)
 
@@ -1113,7 +1118,8 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
 - ~~126. `[review]` **No mute or volume control during a level.**~~ Done 2026-12-29, PR from `feat/126-settings-in-level`.
 - ~~127. `[auto]` **The Codex in a level has the faults Settings avoids.**~~ Done 2026-12-29, PR from `fix/127-codex-in-level`.
-- 128. `[auto]` **PAUSED covers the "Abandon level?" question.** Pause, then Exit (or the other way round): the word is drawn across the title and text (`#game-msg` z 20, `#paused-overlay` z 30; seen in a browser 2026-12-29). Settings and the Codex (z 31) must stay above the box. Also make `#game-msg` inert in `SettingsOverlay`, as `CodexOverlay` does: with Settings open over the question, Tab still reaches Cancel, which resumes the level behind the panel (from the code).
+- ~~128. `[auto]` **PAUSED covers the "Abandon level?" question.**~~ Done 2026-12-29, PR from `fix/128-paused-over-question`.
+- 129. `[auto]` **An open enemy or hero card may cover "Abandon level?".** `_showConfirmExit` does not dismiss the inspector cards (z 40) as `_openSettings` and `_openCodex` do. From the code in review 2026-12-29; not checked whether a card can sit over the box.
 - 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).
