@@ -145,7 +145,7 @@ describe('totalEnemyHpForMap', () => {
   // but it should not happen unnoticed.
   const EXPECTED = {
     0:  7220, 1:  8120, 2: 11000, 3: 10770, 4: 18500,
-    5: 18080, 6: 24440, 7: 31430, 8: 40970, 9: 59780,
+    5: 18080, 6: 24440, 7: 31430, 8: 40970, 9: 59280,
   };
 
   for (const [mapId, hp] of Object.entries(EXPECTED)) {

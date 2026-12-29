@@ -1,13 +1,14 @@
 import { ENEMY_DEFS } from './enemies.js';
 import { HEROES, HERO_ORDER } from './heroes.js';
 
+// The Overmind takes the titan's column, so what a player has learned to build still works.
 export const WEAKNESS_MATRIX = {
-  archer:   {                       skitter: 1.25, brute: 0.75, colossus: 0.75, phantom: 1.25, titan: 0.5,  mender: 1.25 },
-  mage:     { drone:  1.25,                                     colossus: 1.25, phantom: 1.5,  titan: 1.25 },
-  cannon:   { drone:  0.75, skitter: 0.5,  brute: 1.5, colossus: 1.5,  phantom: 0.5,  titan: 1.25 },
-  ice:      {                                                                                  titan: 0.75 },
-  sniper:   {               skitter: 0.75, brute: 1.25, colossus: 1.5, phantom: 0.75, titan: 1.5,  mender: 1.5  },
-  barracks: {               skitter: 1.25, brute: 1.25,                phantom: 0.5,  titan: 0.75 },
+  archer:   {                       skitter: 1.25, brute: 0.75, colossus: 0.75, phantom: 1.25, titan: 0.5, overmind: 0.5,  mender: 1.25 },
+  mage:     { drone:  1.25,                                     colossus: 1.25, phantom: 1.5,  titan: 1.25, overmind: 1.25 },
+  cannon:   { drone:  0.75, skitter: 0.5,  brute: 1.5, colossus: 1.5,  phantom: 0.5,  titan: 1.25, overmind: 1.25 },
+  ice:      {                                                                                  titan: 0.75, overmind: 0.75 },
+  sniper:   {               skitter: 0.75, brute: 1.25, colossus: 1.5, phantom: 0.75, titan: 1.5, overmind: 1.5,  mender: 1.5  },
+  barracks: {               skitter: 1.25, brute: 1.25,                phantom: 0.5,  titan: 0.75, overmind: 0.75 },
 };
 
 export const TIER4_OVERRIDES = {
@@ -15,7 +16,7 @@ export const TIER4_OVERRIDES = {
   mage:   { B: {                       brute: 1.5,  colossus: 1.5                           } },
   cannon: { A: { skitter: 2.0                                                               } },
   ice:    { B: {                       brute: 1.5,  colossus: 1.5                           } },
-  sniper: { A: {                                    colossus: 2.0,                titan: 2.5 } },
+  sniper: { A: {                                    colossus: 2.0,                titan: 2.5, overmind: 2.5 } },
 };
 
 export function getWeaknessMultiplier(source, enemyType) {
@@ -34,7 +35,8 @@ export function getWeaknessMultiplier(source, enemyType) {
   return 1.0;
 }
 
-const ENEMY_TYPES         = Object.keys(ENEMY_DEFS);
+// Not the final boss: she would sit beside the titan in every tower's lists from map 1 on.
+const ENEMY_TYPES         = Object.keys(ENEMY_DEFS).filter(t => !ENEMY_DEFS[t].boss);
 const EFFECTIVE_THRESHOLD = 1.25;
 const WEAK_THRESHOLD      = 0.75;
 

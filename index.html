@@ -242,6 +242,23 @@
     #boss-frame { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0;
       box-shadow: inset 0 0 48px 8px var(--boss-warning-color, #ff4d4d); }
     #boss-frame.show { animation: boss-frame var(--boss-warning-ms, 2400ms) ease-in-out forwards; }
+    /* The final boss's health (src/ui/BossBar.js), in the wave banner's place once that has
+       faded; --boss-warning-ms is set on #wave-banner-boss, so the wait is written out. */
+    #boss-bar { position: absolute; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 400ms;
+      top: calc(var(--map-top, 0px) + 6px); width: calc(var(--map-width, 100%) * 0.46);
+      left: calc(var(--map-left, 0px) + var(--map-width, 100%) * 0.27);
+      text-align: center; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+    #boss-bar.show { opacity: 1; transition-delay: 2.4s; }
+    #boss-bar-name { font-size: 14px; font-weight: bold; letter-spacing: 1px; margin-bottom: 2px; }
+    #boss-bar-track { position: relative; height: 10px; background: rgba(10,4,18,0.8); overflow: hidden;
+      border: 2px solid #ffc83d; border-radius: 6px; box-shadow: 0 1px 4px #000; }
+    #boss-bar-track > i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px #1a0c26; }
+    #boss-bar-fill { height: 100%; transform-origin: left; background: #b57bff; transition: transform 120ms linear; }
+    #boss-bar[data-phase="1"] #boss-bar-fill { background: #ffb02e; }
+    #boss-bar[data-phase="2"] #boss-bar-fill { background: #ff4530; }
+    #boss-bar-line { font-size: 14px; margin: 4px -50% 0; opacity: 0; } /* wider than the bar, to stay on one line */
+    #boss-bar-line.show { animation: boss-line 4500ms ease-out; }
+    @keyframes boss-line { 0%, 100% { opacity: 0; } 6%, 88% { opacity: 1; } }
     @keyframes wave-banner {
       0%   { opacity: 0; transform: translateX(-50%) translateY(-12px); }
       12%  { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -1328,6 +1345,11 @@
     <div id="wave-banner"></div>
     <div id="wave-banner-boss"></div>
     <div id="boss-frame"></div>
+    <div id="boss-bar" data-phase="0">
+      <div id="boss-bar-name"></div>
+      <div id="boss-bar-track"><div id="boss-bar-fill"></div></div>
+      <div id="boss-bar-line"></div>
+    </div>
     <div id="story-banner" class="story-banner ui-panel">
       <div class="story-content">
         <div id="story-headline"></div>

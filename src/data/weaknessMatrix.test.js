@@ -103,7 +103,7 @@ describe('matrix shape sanity', () => {
     }
   });
   it('HEROES.rael.matchups only references known enemy types', () => {
-    const known = ['drone', 'skitter', 'brute', 'colossus', 'phantom', 'titan'];
+    const known = ['overmind', 'drone', 'skitter', 'brute', 'colossus', 'phantom', 'titan'];
     for (const enemy of Object.keys(HEROES.rael.matchups)) {
       expect(known).toContain(enemy);
     }
@@ -241,5 +241,19 @@ describe('describeEnemyMatchups walks all heroes in HERO_ORDER', () => {
   it('phantom shows rael as vulnerable-to via hero:rael', () => {
     const { vulnerableTo } = describeEnemyMatchups('phantom');
     expect(vulnerableTo).toContain('hero:rael');
+  });
+});
+
+describe('the Overmind', () => {
+  it('answers every tower and hero as the titan does', () => {
+    const sources = [
+      ...Object.keys(WEAKNESS_MATRIX).flatMap(type => [[1, null], [4, 'A'], [4, 'B']].map(([tier, branch]) => ({ kind: 'tower', type, tier, branch }))),
+      ...['rael', 'engineer', 'scout', 'pyro'].map(heroId => ({ kind: 'hero', heroId })),
+    ];
+    for (const s of sources) expect(getWeaknessMultiplier(s, 'overmind'), JSON.stringify(s)).toBe(getWeaknessMultiplier(s, 'titan'));
+  });
+  it('is left out of every tower and hero list, which players read from map 1', () => {
+    expect(describeMatchups({ kind: 'tower', type: 'sniper', tier: 1, branch: null }).effective).toContain('titan');
+    expect(describeMatchups({ kind: 'tower', type: 'sniper', tier: 1, branch: null }).effective).not.toContain('overmind');
   });
 });

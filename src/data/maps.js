@@ -342,7 +342,7 @@ export const MAPS = [
     overworldArt: 'overworld_9_last_light.png',
     rewardMult: 0.31,
     // waveCountdownSec = calibrated so auto-send overlap leaves sim difficulty no harder than send-on-clear (#51).
-    waveCountdownSec: 29,
+    waveCountdownSec: 31,
     unlockCost: 0,
     waveCount: 18,
     maxTierAllowed: 4,

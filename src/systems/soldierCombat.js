@@ -27,12 +27,19 @@ export function soldierRespawnDuration(stats, modifiers = {}) {
   return stats.respawnDuration * (modifiers.soldierRespawnMult ?? 1);
 }
 
+// A boss walks clear of the portal before anyone can hold it, or the fight would be spent
+// half off the map.
+function arriving(enemy) {
+  return enemy.waypointIndex < (enemy.def?.heldFrom ?? 0);
+}
+
 // Whether this soldier may halt this enemy at all, ignoring distance. A soldier
 // still walking off an engagement (disengageLeftPx > 0) must not re-block, or a
 // rallied squad could never leave a fight. Flyers pass over ground soldiers.
 export function soldierCanBlock(soldier, enemy) {
   if (soldier.dead) return false;
   if (soldier.disengageLeftPx > 0) return false;
+  if (arriving(enemy)) return false;
   return !enemy.def?.flying || !!soldier.canBlockFlyers;
 }
 
@@ -84,6 +91,7 @@ export function tickSoldier(soldier, dt) {
 // have to reason about.
 export function heroBlocksEnemy(hero, enemy) {
   if (!hero || hero.dead) return false;
+  if (arriving(enemy)) return false;
   if (enemy.def?.flying) return false;  // flyers pass over the hero, as over ground soldiers
   return Math.hypot(enemy.x - hero.x, enemy.y - hero.y) < MELEE_RANGE;
 }

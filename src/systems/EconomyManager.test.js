@@ -40,6 +40,12 @@ describe('EconomyManager', () => {
     expect(mgr.lives).toBe(24);
   });
 
+  it('a boss leak takes every life at once and ends the game', () => {
+    mgr.loseLife(Infinity);
+    expect(mgr.lives).toBe(0);
+    expect(emitter.emit).toHaveBeenCalledWith('game:defeat');
+  });
+
   it('lives cannot go below zero', () => {
     for (let i = 0; i < 30; i++) mgr.loseLife();
     expect(mgr.lives).toBe(0);

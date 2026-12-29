@@ -327,9 +327,13 @@ describe('describeEnemy ability (#101)', () => {
     finally { ENEMY_DEFS.mender.heal = heal; }
   });
 
+  it('warns what the Overmind costs at the gate', () => {
+    expect(describeEnemy('overmind').ability).toMatch(/reaches the gate, the map is lost/);
+  });
+
   it('is null for every enemy without one', () => {
     for (const type of Object.keys(ENEMY_DEFS)) {
-      if (!ENEMY_DEFS[type].heal) expect(describeEnemy(type).ability, type).toBeNull();
+      if (!ENEMY_DEFS[type].heal && !ENEMY_DEFS[type].boss) expect(describeEnemy(type).ability, type).toBeNull();
     }
   });
 });

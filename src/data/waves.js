@@ -171,7 +171,7 @@ export const MAP_WAVES = {
     [{ type: 'phantom', count: 20, interval: 640  }, { type: 'titan',   count: 3,  interval: 4500 }, { type: 'brute', count: 10, interval: 900 }],
     [{ type: 'titan',   count: 4,  interval: 5000 }, { type: 'colossus', count: 2, interval: 4000 }, { type: 'skitter', count: 16, interval: 660 }, { type: 'phantom', count: 14, interval: 660 }],
     [{ type: 'titan',   count: 5,  interval: 5000 }, { type: 'drone',   count: 22, interval: 720 }, { type: 'phantom', count: 16, interval: 650 }],
-    [{ type: 'titan',   count: 6,  interval: 5500 }, { type: 'phantom', count: 24, interval: 620 }, { type: 'brute', count: 8,  interval: 880 }, { type: 'mender',  count: 4, interval: 880 }],
+    [{ type: 'overmind', count: 1, interval: 5500 }, { type: 'titan', count: 2, interval: 5500 }, { type: 'phantom', count: 24, interval: 620 }, { type: 'brute', count: 8,  interval: 880 }, { type: 'mender',  count: 4, interval: 880 }],
   ],
 };
 
