@@ -7,6 +7,7 @@ export const SPRITE_2X = new Set([
   'assets/sprites/enemies/colossus.png',
   'assets/sprites/enemies/drone.png',
   'assets/sprites/enemies/mender.png',
+  'assets/sprites/enemies/overmind.png',
   'assets/sprites/enemies/phantom.png',
   'assets/sprites/enemies/skitter.png',
   'assets/sprites/enemies/titan.png',

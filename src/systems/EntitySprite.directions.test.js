@@ -23,6 +23,17 @@ const CONFIGS = {
     directions: 3, scale: 1, ground: { footY: 10, width: 20 }, atlas: { key: 'ppl', path: 'p.png' },
     states: Object.fromEntries(['idle', 'attack', 'death'].map(s => [s, { atlasPrefix: `t1_${s}`, frameWidth: 8, frameHeight: 8, frames: 4, frameRate: 8 }])),
   },
+  queen: {
+    directions: 3, scale: 1, atlas: { key: 'qn', path: 'q.png' },
+    states: {
+      move:    { atlasPrefix: 't1_move', frameWidth: 8, frameHeight: 8, frames: 4, frameRate: 8 },
+      shatter: { atlasPrefix: 't1_shatter', frameWidth: 8, frameHeight: 8, frames: 3, frameRate: 8, directions: 1, linger: 700 },
+    },
+    variants: {
+      t2: { states: { move: { atlasPrefix: 't2_move', frameWidth: 8, frameHeight: 8, frames: 4, frameRate: 8 } } },
+      t3: { tint: 0xff8a78, states: { move: { atlasPrefix: 't2_move', frameWidth: 8, frameHeight: 8, frames: 4, frameRate: 14 } } },
+    },
+  },
   plain: { scale: 1, states: { move: sheet(4), attack: sheet(4) } },
 };
 vi.mock('../data/sprites.js', () => ({ getSpriteConfig: (_c, type) => CONFIGS[type] ?? null }));
@@ -33,7 +44,7 @@ function make(type) {
   const keys = [...Object.keys(cfg.states).map(s => `sprite-x-${type}-${s}`),
     ...Object.entries(cfg.variants ?? {}).flatMap(([v, d]) => Object.keys(d.states).map(s => `sprite-x-${type}-${s}-${v}`))];
   const sprite = { flipX: false, anims: { currentFrame: null, stop: vi.fn() }, destroy: vi.fn(), displayWidth: 96, displayHeight: 96, y: 0 };
-  for (const m of ['setOrigin', 'setScale', 'on', 'once', 'clearTint', 'setVisible']) sprite[m] = vi.fn(() => sprite);
+  for (const m of ['setOrigin', 'setScale', 'on', 'once', 'clearTint', 'setTint', 'setVisible']) sprite[m] = vi.fn(() => sprite);
   sprite.setFlipX = vi.fn(v => { sprite.flipX = v; return sprite; });
   sprite.setTexture = vi.fn(() => sprite);
   sprite.play = vi.fn(() => sprite);
@@ -218,5 +229,29 @@ describe('falling and getting up', () => {
     const { e, sprite } = make('plain');
     e.die();
     expect(sprite.setVisible).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('a boss sheet', () => {
+  it('a state drawn from one side plays that side whichever way she faces', () => {
+    const { e, sprite, created } = make('queen');
+    e.setHeading(0, -5);
+    e.setState('shatter');
+    const { key } = lastPlay(sprite);
+    const names = created.find(a => a.key === key).frames.map(f => f.frame);
+    expect(names).toEqual(['t1_shatter_0_0', 't1_shatter_0_1', 't1_shatter_0_2']);
+    expect(created.filter(a => a.key.includes('shatter'))).toHaveLength(1);
+  });
+  it('linger holds the last frame only', () => {
+    const { created } = make('queen');
+    expect(created.find(a => a.key.includes('shatter')).frames.map(f => f.duration)).toEqual([undefined, undefined, 700]);
+  });
+  it('a variant tint comes and goes with the variant', () => {
+    const { e, sprite } = make('queen');
+    e.setVariant('t3');
+    expect(sprite.setTint).toHaveBeenLastCalledWith(0xff8a78);
+    sprite.clearTint.mockClear();
+    e.setVariant('t2');
+    expect(sprite.clearTint).toHaveBeenCalled();
   });
 });
