@@ -208,13 +208,14 @@ checked after scaling.
 | colossus | 72 | 76×66 | +6 % (Blender art, 2026-12-27) |
 | phantom | 46 | 42×40, wings 56 across | −9 % (Blender art, 2026-12-27) |
 | titan | 104 | 111×76 | +7 % (Blender art, 2026-12-27) |
+| overmind | 154 | t1 body 120×210 | final boss (Blender art, 2026-12-28) |
 | towers | ~80 | one 51 px wide platform for all; weapons 45–85 tall | none (Blender art, 2026-12-27) |
 | heroes | ~56 | 45–48 × 59–60 | none (Blender art, 2026-12-27) |
 | soldiers | ~36 | 37–41 × 44–47 | none (Blender art, 2026-12-27) |
 | sentries | ~36 | 34×29 | none (Blender art, 2026-12-27) |
 
 Hierarchy rule (must hold whatever the final numbers are):
-skitter < drone ≈ phantom < brute < colossus < titan, and soldier < hero < tower.
+skitter < drone ≈ phantom < brute < colossus < titan < overmind, and soldier < hero < tower.
 
 **[G1 ✓] The Appendix A targets are adopted.** Most units scale up 25–60 %,
 which needs the 2× re-bake (4.1) to stay crisp. The colossus inversion and the

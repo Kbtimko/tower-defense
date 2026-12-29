@@ -3,7 +3,14 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-28, hits timed to the animations)
+## Current Status (2026-12-29, the final boss)
+
+**2026-12-29: Veth Overmind (#102), PR open from `visual/final-boss`.** Spec: `docs/superpowers/specs/2026-12-28-final-boss-design.md`.
+- **Done:** a three-phase boss in the last wave of map 10, with her own art, health bar, story lines and music cue. If she reaches the gate the map is lost. Map 10 countdown 29 to 31 s.
+- **Known gaps:** not checked: a real phone, `npm run perf`. Map 10 balance is touchy: re-run `npm run balance -- --map 9` after any change.
+- **Next:** item 124 (clean-up) has a ready prompt. #125 is new.
+
+## Earlier Status (2026-12-28, hits timed to the animations)
 
 **2026-12-28: hit timing, PR open from `visual/hit-timing`.** Spec: `docs/superpowers/specs/2026-12-28-hit-timing-design.md`.
 - **Done:** swings start early so the weapon arrives when the damage does; damage timing and balance are unchanged. Hero and enemy blows show an effect where they land. Animations run at game speed at 2x.
@@ -1030,7 +1037,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **A. More to decide each wave**
 - 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
 - 101. `[review]` **Enemy abilities.** The other six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy. **Healer first, chosen by the user 2026-12-22: spec and plan `2026-12-22-healer-enemy`. _Done, PR open from `feat/101-healer`._** Loose ends: the tap inspector does not mention healing (`InspectController.js`); `sfxKeys.test.js` hardcodes six enemy types. Still to choose: shield, splitter, disabler.
-- 102. `[review]` **A real final boss.** Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
+- 102. `[review]` ~~**A real final boss.**~~ PR open from `visual/final-boss`. Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
 
 **B. Teach it, and give a reason to return**
 - 103. `[review]` **Guided first level**: prompted build, upgrade, send wave and hero move on map 1, skippable, once per save.
@@ -1067,6 +1074,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - 122. `[auto]` **Mute and volume changes are lost while music fades.** `_fadeTo` in `AudioManager.js` works out its target volume when the fade starts, so its next tick overwrites the change; muting in the first 1.5 s of a wave can leave the combat track playing. The test "volume and mute reach every playing track" misses it because it checks before a fade tick.
+- 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
 - 124. `[review]` **Project cleanup** (audited 2026-12-27, nothing removed; the user picks what goes).
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
   - Unused files: `src/ui/HUD.js` (empty stub), `scripts/validate-pr4.mjs` (points at one machine's npx cache). Used by tests only: `burnSource` in `sourceBuilders.js`.
