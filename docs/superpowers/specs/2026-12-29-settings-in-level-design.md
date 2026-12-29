@@ -1,6 +1,6 @@
 # Settings during a level (#126)
 
-Status: waiting for Keith's approval
+Status: approved by Keith, 2026-12-29
 Branch: `feat/126-settings-in-level`, started from #206 (`fix/122-mute-during-fade`). PR into `visual/integration`.
 
 ## What was asked
