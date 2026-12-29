@@ -1,6 +1,6 @@
 // Backlog #48: barracks rally mode wired into the REAL GameScene — create, the
 // tap pipeline, the frame loop and shutdown — with real Barracks/Soldier entities
-// on map 0's road. Phaser's scene graph is stubbed; Graphics layers record their
+// on the fixture map's road. Phaser's scene graph is stubbed; Graphics layers record their
 // calls so the overlay, route and flag can be read back.
 vi.mock('phaser', () => ({
   default: {
@@ -38,6 +38,11 @@ vi.mock('../entities/Enemy.js', () => ({
 vi.mock('../systems/AmbientBackgroundLayer.js', () => ({
   AmbientBackgroundLayer: class { update() {} destroy() {} },
 }));
+// These tests are about modes, marches and rings, not about a shipped map.
+vi.mock('../data/maps.js', async (importOriginal) => {
+  const { withFixtureMap } = await import('./fixtureMap.testutil.js');
+  return withFixtureMap(await importOriginal());
+});
 // The shipped lineWidth equals routeDotRadius (both 2), so a stroke drawn with the
 // wrong one would look identical; one px apart here the test can tell them apart.
 vi.mock('../data/soldiers.js', async (importOriginal) => {
@@ -47,6 +52,7 @@ vi.mock('../data/soldiers.js', async (importOriginal) => {
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { loadShippedDOM, liveScene, startLevel } from './gameSceneHarness.js';
+import { BACK_PAD, HOME_PAD, NEAR_PAD, SPARE_PAD } from './fixtureMap.testutil.js';
 import { pointAtProgress } from '../systems/pathGeometry.js';
 import { isMarching } from '../systems/soldierMarch.js';
 import { MELEE_RANGE } from '../systems/soldierCombat.js';
@@ -60,14 +66,15 @@ const OK = hexToInt(RALLY_FLAG.ok);
 const BAD = hexToInt(RALLY_FLAG.bad);
 const HALO = hexToInt(RALLY_FLAG.halo);
 const FRAME_MS = 100;
-// Map 0, pad 6 at (898, 246): its squad rests near progress 0.74. These road
-// points sit inside (0.79, 0.69) and outside (0.60) its 130 px range; the pad
-// fixture test below pins that, so a map edit fails loudly instead of silently.
-const PAD = 6;
-const IN_RANGE = 0.79;
-const IN_RANGE_BACK = 0.69;
-const OUT_OF_RANGE = 0.60;
-const OFF_ROAD = { x: 898, y: 330 };
+// HOME_PAD's squad rests near progress 0.53. These road points sit inside
+// (0.60, 0.47) and outside (0.42) its 130 px range; the pad fixture test below
+// pins that, so an edit to the fixture map fails loudly instead of silently.
+const PAD = HOME_PAD;
+const IN_RANGE = 0.60;
+const IN_RANGE_BACK = 0.47;
+const OUT_OF_RANGE = 0.42;
+const ENEMY_AHEAD = 0.575; // between the resting squad and IN_RANGE
+const OFF_ROAD = { x: 700, y: 250 };
 
 // Every Graphics records its calls; `calls` survives clear() so a test can see one happened.
 function recGfx() {
@@ -168,7 +175,7 @@ function enemyNear(scene, pt, speed = 0) {
   return e;
 }
 
-describe('rally fixtures (map 0, pad 6)', () => {
+describe('rally fixtures (fixture map, home pad)', () => {
   beforeEach(() => { localStorage.clear(); loadShippedDOM(); });
 
   it('the chosen road points are inside / outside the barracks range and on / off the road', () => {
@@ -311,11 +318,11 @@ describe('Move hands the squad a new rally point (R5, S3)', () => {
     const s = level();
     const b = buildBarracks(s);
     const start = b.soldiers.map(sd => sd.pathProgress);
-    const pad = s.placementManager.getZones()[8];
+    const pad = s.placementManager.getZones()[NEAR_PAD];
     s._openRing(b);
     s._onRadialActivate(s.radial._items.find(i => i.id === 'reposition'));
     s._onTap(pad.cx, pad.cy);
-    expect(b.zoneIndex).toBe(8);
+    expect(b.zoneIndex).toBe(NEAR_PAD);
     const target = s.pathMgr.getNearestPathProgress(pad.cx, pad.cy);
     expect(b.soldierPathProgress).toBe(target);
     expect(b.rallyFlag?.progress).toBe(target);
@@ -335,7 +342,7 @@ describe('march in the frame loop (Decision 2, R9, E14b)', () => {
     const s = level();
     const b = buildBarracks(s);
     rallyTo(s, b, IN_RANGE);
-    const e = enemyNear(s, road(s, 0.77), 10);
+    const e = enemyNear(s, road(s, ENEMY_AHEAD), 10);
     const lead = b.soldiers[0];
     let halted = false;
     for (let i = 0; i < 100 && !halted; i++) {
@@ -583,12 +590,12 @@ describe('spec edge cases in the scene (E4, E9, E10/E14e, E34)', () => {
     const mid = b.soldiers.map(sd => sd.pathProgress);
     enemyNear(s, b.soldiers[0]);
     expect(b.soldiers.every(sd => sd.disengageLeftPx === 0)).toBe(true);
-    const pad = s.placementManager.getZones()[3];
+    const pad = s.placementManager.getZones()[BACK_PAD];
     s._openRing(b);
     s._onRadialActivate(s.radial._items.find(i => i.id === 'reposition'));
     s._onTap(pad.cx, pad.cy);
     const target = s.pathMgr.getNearestPathProgress(pad.cx, pad.cy);
-    expect(b.zoneIndex).toBe(3);
+    expect(b.zoneIndex).toBe(BACK_PAD);
     expect(b.soldierPathProgress).toBe(target);
     expect(target).toBeLessThan(mid[0]); // the new point is back the way they came
     expect(b.soldiers.map(sd => sd.pathProgress)).toEqual(mid);
@@ -728,7 +735,7 @@ describe('newest intent wins: arming a tower or an aim exits rally mode (ruling 
     expect(s.selectedType).toBe('archer');
     expect(cancelShown()).toBe(true); // still armed: the build is what Cancel now drops
 
-    const pad = s.placementManager.getZones()[1];
+    const pad = s.placementManager.getZones()[SPARE_PAD];
     s._buildCursorX = pad.cx; s._buildCursorY = pad.cy;
     frame(s);
     expect(sinceClear(overlay(s))).toEqual([]);
@@ -736,7 +743,7 @@ describe('newest intent wins: arming a tower or an aim exits rally mode (ruling 
 
     const before = toasts().length;
     s._onTap(pad.cx, pad.cy);
-    expect(s.placementManager.getTowers().find(t => t.zoneIndex === 1)?.type).toBe('archer');
+    expect(s.placementManager.getTowers().find(t => t.zoneIndex === SPARE_PAD)?.type).toBe('archer');
     expect(b.soldierPathProgress).toBe(target);
     expect(b.rallyFlag).toBeNull();
     expect(toasts().length).toBe(before);

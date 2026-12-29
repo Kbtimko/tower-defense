@@ -1,6 +1,6 @@
 // Backlog #63: barracks move mode's ghost range ring, driven through the real
 // GameScene (create, the tap pipeline, the frame loop) with real Barracks entities
-// on map 0's road. Phaser's scene graph is stubbed; Graphics record their calls.
+// on the fixture map's road. Phaser's scene graph is stubbed; Graphics record their calls.
 vi.mock('phaser', () => ({
   default: {
     Scene: class { constructor(key) { this._key = key; } },
@@ -37,6 +37,11 @@ vi.mock('../entities/Enemy.js', () => ({
 vi.mock('../systems/AmbientBackgroundLayer.js', () => ({
   AmbientBackgroundLayer: class { update() {} destroy() {} },
 }));
+// These tests are about modes, marches and rings, not about a shipped map.
+vi.mock('../data/maps.js', async (importOriginal) => {
+  const { withFixtureMap } = await import('./fixtureMap.testutil.js');
+  return withFixtureMap(await importOriginal());
+});
 // The shipped lineWidth equals routeDotRadius (both 2), so a stroke drawn with the
 // wrong one would look identical; one px apart here the test can tell them apart.
 vi.mock('../data/soldiers.js', async (importOriginal) => {
@@ -46,22 +51,22 @@ vi.mock('../data/soldiers.js', async (importOriginal) => {
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { loadShippedDOM, liveScene, startLevel } from './gameSceneHarness.js';
+import { BACK_PAD, HOME_PAD, NEAR_PAD } from './fixtureMap.testutil.js';
 import { MAPS } from '../data/maps.js';
 import { RALLY_FLAG } from '../data/soldiers.js';
 import { REPOSITION_SNAP_RADIUS, TAP_TOWER_RADIUS } from '../data/input.js';
 import { hexToInt } from '../ui/theme.js';
 
 // Backlog #63: barracks move mode ghosts the range at the pad a tap would land on,
-// in the rally style, on the rally overlay layer. Real GameScene, map 0; Graphics record calls.
+// in the rally style, on the rally overlay layer. Real GameScene, fixture map; Graphics record calls.
 const OK = hexToInt(RALLY_FLAG.ok);
 const BAD = hexToInt(RALLY_FLAG.bad);
 const HALO = hexToInt(RALLY_FLAG.halo);
 const HALO_WIDTH = RALLY_FLAG.lineWidth + 2 * RALLY_FLAG.haloPx;
-// Map 0: pad 8 (1024, 448) hosts the barracks. Pad 9 (1128, 496) is 114 px from it,
-// just inside two 60 px snaps, so one cursor can sit nearer the barracks yet reach the free pad.
-const PAD = 8;
-const NEAR_PAD = 9;
-const FAR_PAD = 3;
+// NEAR_PAD is 114 px from the barracks' pad, just inside two 60 px snaps, so one
+// cursor can sit nearer the barracks yet reach the free pad.
+const PAD = HOME_PAD;
+const FAR_PAD = BACK_PAD;
 
 function recGfx() {
   const target = { calls: [], destroyed: false };
@@ -121,7 +126,7 @@ function enterMove(scene, b) {
 }
 const overlay = (scene) => scene._rallyOverlayGfx;
 
-describe('reposition overlay (#63, map 0)', () => {
+describe('reposition overlay (#63, fixture map)', () => {
   beforeEach(() => { localStorage.clear(); loadShippedDOM(); });
 
   it('the ghost ring sits on the free pad a tap would land on', () => {
