@@ -97,15 +97,7 @@ export class AudioManager {
     const musicVol = this.getEffectiveVolume('music');
     for (const s of this._game.sound.sounds) {
       if (!s.isPlaying) continue;
-      if (s.__channel === 'music') {
-        if (s === this._music.combat && !this._music.combatActive) {
-          s.setVolume(0);
-        } else {
-          s.setVolume(musicVol);
-        }
-      } else {
-        s.setVolume(sfxVol);
-      }
+      s.setVolume(s.__channel === 'music' ? s.__level * musicVol : sfxVol);
     }
   }
 
@@ -173,8 +165,10 @@ export class AudioManager {
     this._wanted[layer] = key;
     const sound = this._addMusic(key);
     this._music[layer] = sound;
-    const silent = layer === 'combat' && !this._music.combatActive;
-    if (sound) sound.play({ volume: silent ? 0 : this.getEffectiveVolume('music'), loop: true });
+    if (!sound) return;
+    // Volume is always level x the music setting, so a fade never overwrites a mute.
+    sound.__level = layer === 'combat' && !this._music.combatActive ? 0 : 1;
+    sound.play({ volume: sound.__level * this.getEffectiveVolume('music'), loop: true });
   }
 
   _onAudioAdded(_cache, key) {
@@ -188,8 +182,7 @@ export class AudioManager {
     if (this._music.boss) return;
     this._music.combatActive = Boolean(active); // kept for a combat track still loading
     if (!this._music.combat) return;
-    const target = active ? this.getEffectiveVolume('music') : 0;
-    this._fadeTo(this._music.combat, target, 1500);
+    this._fadeTo(this._music.combat, active ? 1 : 0, 1500);
   }
 
   stopMusic(fadeMs = 500) {
@@ -237,19 +230,19 @@ export class AudioManager {
     return sound;
   }
 
-  _fadeTo(sound, targetVol, durationMs, onDone) {
+  _fadeTo(sound, targetLevel, durationMs, onDone) {
     if (sound.__fadeTimer) {
       clearInterval(sound.__fadeTimer);
       sound.__fadeTimer = null;
     }
     const steps   = Math.max(1, Math.round(durationMs / 50));
-    const start   = sound.volume ?? 0;
-    const delta   = (targetVol - start) / steps;
+    const start   = sound.__level;
+    const delta   = (targetLevel - start) / steps;
     let   i       = 0;
     const timer = setInterval(() => {
       i++;
-      const v = i >= steps ? targetVol : start + delta * i;
-      sound.setVolume(v);
+      sound.__level = i >= steps ? targetLevel : start + delta * i;
+      sound.setVolume(sound.__level * this.getEffectiveVolume('music'));
       if (i >= steps) {
         clearInterval(timer);
         sound.__fadeTimer = null;
