@@ -36,6 +36,9 @@
 // presets in WebKit (needs `npx playwright install webkit`), pixel and the desktops in
 // Chromium. --screens and plain captures use Chromium for every device.
 //
+// A --flow or --screens device that fails after the Mac slept (or the harness was
+// suspended) is run once more; report.json records sleptMs and attempts (sleepWatch.mjs).
+//
 // --flow --serve <dir> [--base-path /html/12345] skips the capture build and Vite
 // preview and instead serves <dir> (e.g. an unpacked itch zip) with scripts/staticServer.mjs
 // mounted at --base-path (default /), the way itch hosts a game. <dir> must be a
@@ -47,6 +50,7 @@ import { build, preview } from 'vite';
 import { chromium, webkit, devices } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
 import { startStaticServer } from './staticServer.mjs';
+import { runAwake } from './sleepWatch.mjs';
 import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem, launchOptions, gpuFallbackWarning, rendererOf, engineFor, fullscreenButtonProblems } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
@@ -2541,11 +2545,15 @@ async function main() {
         if (warn) console.log(warn);
       }
       if (opts.flow) {
-        results.push({ ...await captureFlow(browser, base, deviceName, exp), engine });
+        const r = await runAwake(() => captureFlow(browser, base, deviceName, exp),
+          { failed: f => !f.pass, label: `${deviceName} (${engine}) flow` });
+        results.push({ ...r, engine });
         continue;
       }
       if (opts.screens) {
-        const r = await captureScreens(browser, base, deviceName, opts);
+        // layout holds an entry per audit, clean ones too; console problems alone don't fail the run.
+        const r = await runAwake(() => captureScreens(browser, base, deviceName, opts),
+          { failed: s => s.layout.some(l => l.problems.length > 0), label: `${deviceName} screens` });
         results.push(r);
         r.screens.forEach(f => console.log(f));
         if (r.problems.length) console.log(`  (${r.problems.length} console problems)`);
@@ -2575,6 +2583,8 @@ async function main() {
     console.log(`\n${lines.join('\n')}`);
     if (failedDevices > 0) process.exitCode = 1;
   }
+  // Last, so it is read next to the failures it explains.
+  for (const { sleepNote } of results) if (sleepNote) console.log(sleepNote);
 }
 
 main().catch(err => { console.error(err); process.exit(1); });
