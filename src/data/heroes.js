@@ -56,7 +56,7 @@ export const HEROES = {
     abilities: {
       q: { id:'overcharge', label:'Overcharge', icon:'⚡', cooldown:30, aim:false, run: raelOvercharge,
            tooltip:'+50% tower fire rate for 6s' },
-      w: { id:'airstrike',  label:'Airstrike',  icon:'🎯', cooldown:25, aim:true,  radius: AIRSTRIKE_RADIUS, run: raelAirstrike,
+      w: { id:'airstrike',  label:'Airstrike',  icon:'🚀', cooldown:25, aim:true,  radius: AIRSTRIKE_RADIUS, run: raelAirstrike,
            tooltip:'Click ground — 70px AoE, 80 damage' },
       e: { id:'emp_pulse',  label:'EMP Pulse',  icon:'💥', cooldown:45, aim:false, run: raelEmp,
            tooltip:'Stun all enemies for 3s' },
