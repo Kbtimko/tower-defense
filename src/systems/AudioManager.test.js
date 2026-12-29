@@ -647,6 +647,72 @@ describe('AudioManager loading and releasing music', () => {
     expect(game.sound.sounds).toHaveLength(2);
   });
 
+  describe('settings changed while music fades', () => {
+    const FULL = 0.8 * 0.6; // default master x music
+    const volumeOf = key => game.find(key).volume;
+    // Every 50 ms step, so a single stale write is caught.
+    const volumesDuring = (key, ms) => Array.from({ length: ms / 50 }, () => {
+      vi.advanceTimersByTime(50);
+      return volumeOf(key);
+    });
+    const allZero = n => Array(n).fill(0);
+
+    beforeEach(() => { boot(); openMap(0); });
+
+    it('mute during the fade into combat stays silent to the end', () => {
+      am.setCombatActive(true);
+      vi.advanceTimersByTime(500);
+      expect(volumeOf('map-0-combat')).toBeGreaterThan(0);
+      am.setMuted(true);
+      expect(volumesDuring('map-0-combat', 1500)).toEqual(allZero(30));
+      expect(volumeOf('map-0-ambient')).toBe(0);
+    });
+
+    it('unmute during a fade carries on from where the fade has got to', () => {
+      am.setMuted(true);
+      am.setCombatActive(true);
+      vi.advanceTimersByTime(750);
+      am.setMuted(false);
+      expect(volumeOf('map-0-combat')).toBeCloseTo(FULL / 2);
+      vi.advanceTimersByTime(750);
+      expect(volumeOf('map-0-combat')).toBeCloseTo(FULL);
+    });
+
+    it('a volume change during a fade applies in proportion and sets where it ends', () => {
+      am.setCombatActive(true);
+      vi.advanceTimersByTime(750);
+      am.setMusicVolume(0.2);
+      expect(volumeOf('map-0-combat')).toBeCloseTo(0.8 * 0.2 / 2);
+      vi.advanceTimersByTime(750);
+      expect(volumeOf('map-0-combat')).toBeCloseTo(0.8 * 0.2);
+    });
+
+    it('mute during the fade out of combat stays silent, and unmute does not bring the track back', () => {
+      am.setCombatActive(true);
+      vi.advanceTimersByTime(1500);
+      am.setCombatActive(false);
+      vi.advanceTimersByTime(500);
+      am.setMuted(true);
+      expect(volumesDuring('map-0-combat', 1500)).toEqual(allZero(30));
+      am.setMuted(false);
+      expect(volumeOf('map-0-combat')).toBe(0);
+      expect(volumeOf('map-0-ambient')).toBeCloseTo(FULL);
+    });
+
+    it('mute while leaving a map silences the old track, which is still removed', () => {
+      const old = game.find('map-0-ambient');
+      am.stopMusic(500);
+      vi.advanceTimersByTime(200);
+      am.setMuted(true);
+      expect(volumesDuring('map-0-ambient', 250)).toEqual(allZero(5));
+      am.setMuted(false);
+      expect(old.volume).toBeCloseTo(FULL * 0.1); // no jump back to full
+      vi.advanceTimersByTime(50);
+      expect(old.destroyed).toBe(true);
+      expect(game.sound.sounds).toEqual([]);
+    });
+  });
+
   it('after several maps and back, the cache and sound list are the menu\'s size', () => {
     boot();
     for (const id of [0, 4, 9, 2]) {
