@@ -47,7 +47,45 @@ export const MUZZLE_FX = {
     speed: { min: 15, max: 35 }, scale: { start: 0.2, end: 0 },
     alpha: { start: 0.8, end: 0 }, blendMode: 'ADD',
   },
+  // Melee blows, shown where they land.
+  slash: {
+    texture: 'fx-spark', tint: 0x8fefff, lifespan: 180, quantity: 5,
+    speed: { min: 40, max: 110 }, scale: { start: 0.4, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'ADD',
+  },
+  clang: {
+    texture: 'fx-spark', tint: 0xffe9a0, lifespan: 180, quantity: 5,
+    speed: { min: 40, max: 100 }, scale: { start: 0.4, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'ADD',
+  },
+  flame: {
+    texture: 'fx-ember', tint: 0xff8a1f, lifespan: 280, quantity: 7,
+    speed: { min: 20, max: 80 }, scale: { start: 0.5, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'ADD',
+  },
+  bite: {
+    texture: 'fx-spark', tint: 0xff5a4a, lifespan: 180, quantity: 4,
+    speed: { min: 30, max: 80 }, scale: { start: 0.35, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'NORMAL',
+  },
+  slam: {
+    texture: 'fx-smoke', tint: 0xb0a48f, lifespan: 380, quantity: 7,
+    speed: { min: 25, max: 75 }, scale: { start: 0.25, end: 0.6 },
+    alpha: { start: 0.65, end: 0 }, blendMode: 'NORMAL',
+  },
 };
+
+// Hero blows: the MUZZLE_FX key shown at the hit, and for a bow the colour of the
+// arrow's streak (`life` in seconds, `reach` px from the hero to the bow). The hit is instant, so the streak is only a picture.
+export const HERO_STRIKE_FX = {
+  rael:     { fx: 'slash' },
+  engineer: { fx: 'clang' },
+  scout:    { fx: 'clang', streak: { color: 0xd8ff9a, life: 0.12, reach: 16 } },
+  pyro:     { fx: 'flame' },
+};
+
+// What an enemy's blow throws up, by DEATH_CLASS size: teeth or fists.
+export const ENEMY_STRIKE_FX = { small: 'bite', large: 'slam', boss: 'slam' };
 
 export const IMPACT_FX = {
   spark: {
@@ -194,10 +232,11 @@ export const DEATH_CLASS = {
   titan: 'boss',
 };
 
-// Per class: effect (IMPACT_FX key) fired `delay` ms after death.
+// Per class: effect (IMPACT_FX key) fired `delay` ms after death, timed to the death
+// frames: a large body hits the ground 400 ms in, the boss fades from 750 ms.
 export const DEATH_FX = {
   small: [{ effect: 'pop', delay: 0 }],
-  large: [{ effect: 'deathBurst', delay: 0 }, { effect: 'debris', delay: 0 }],
+  large: [{ effect: 'deathBurst', delay: 0 }, { effect: 'debris', delay: 400 }],
   boss: [
     { effect: 'deathBurst', delay: 0 },
     { effect: 'deathBurst', delay: 250 },

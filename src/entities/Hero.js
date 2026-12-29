@@ -227,6 +227,7 @@ export class Hero extends Phaser.GameObjects.Container {
   }
 
   update(dt, enemies) {
+    this.struck = null; // the enemy hit this frame, for the scene to draw the blow on
     this.setDepth(unitDepth(this.y));
     for (const slot of ['q','w','e']) {
       if (this._timers[slot] > 0) this._timers[slot] = Math.max(0, this._timers[slot] - dt);
@@ -275,13 +276,7 @@ export class Hero extends Phaser.GameObjects.Container {
 
     this._attackTimer -= dt;
     if (this._attackTimer <= 0) {
-      let nearest = null, nearestDist = Infinity;
-      const range = this.def.stats.attackRange;
-      for (const e of enemies) {
-        if (e.dead) continue;
-        const d = Math.hypot(e.x - this.x, e.y - this.y);
-        if (d <= range && d < nearestDist) { nearest = e; nearestDist = d; }
-      }
+      const nearest = this._nearestInReach(enemies);
       if (nearest) {
         const dmg = heroAttackDamage(this.def.stats, this.level) * this._attackDamageMult;
         const dealt = nearest.takeDamage(dmg, { source: heroSource(this.heroId) });
@@ -291,9 +286,28 @@ export class Hero extends Phaser.GameObjects.Container {
         const am = this.scene.game?.registry?.get('audio');
         if (am) am.playSfx('hero-attack');
         this._sprite?.setHeading?.(nearest.x - this.x, nearest.y - this.y);
-        this._sprite?.setState('attack');
+        this._sprite?.land?.();
+        this.struck = nearest;
         this._attackTimer = 1 / this.def.stats.attackRate;
       }
+    } else if (this._attackTimer <= (this._sprite?.windUp ?? 0)) {
+      // Start the swing early, so its blow lands on the frame the damage is dealt.
+      const nearest = this._nearestInReach(enemies);
+      if (nearest) {
+        this._sprite.setHeading?.(nearest.x - this.x, nearest.y - this.y);
+        this._sprite.setState('attack');
+      }
     }
+  }
+
+  _nearestInReach(enemies) {
+    let nearest = null, nearestDist = Infinity;
+    const range = this.def.stats.attackRange;
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - this.x, e.y - this.y);
+      if (d <= range && d < nearestDist) { nearest = e; nearestDist = d; }
+    }
+    return nearest;
   }
 }

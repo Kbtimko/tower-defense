@@ -395,6 +395,7 @@ describe('Soldier in a fight', () => {
       active: true, acting: false,
       hasState: n => states.includes(n),
       getDisplaySize: () => ({ width: 30, height: 46 }),
+      windUp: 0.1, land: () => log.states.push('land'),
       setState: n => log.states.push(n), setFacing() {}, setHeading: (x, y) => log.headings.push([Math.sign(Math.round(x)), Math.sign(Math.round(y))]),
       die: vi.fn(), revive: vi.fn(),
     };
@@ -407,11 +408,21 @@ describe('Soldier in a fight', () => {
     expect(log.headings.at(-1)).toEqual([0, 1]); // upstream, where enemies come from
     s.strike({ x: s.drawnPosition().x + 40, y: s.drawnPosition().y });
     expect(log.headings.at(-1)).toEqual([1, 0]);
-    expect(log.states.at(-1)).toBe('attack');
+    expect(log.states.at(-1)).toBe('land');
     s.update(1 / s.attackRate);
     expect(log.headings.at(-1)).toEqual([1, 0]);
     s.update(1 / s.attackRate);
     expect(log.headings.at(-1)).toEqual([0, 1]);
+  });
+
+  it('starts the swing only when its blow is about to be due', () => {
+    const { s, log } = fighter();
+    const enemy = { x: s.drawnPosition().x + 40, y: s.drawnPosition().y };
+    s.attackTimer = 0.11; s.windUp(enemy);
+    expect(log.states).toEqual([]);
+    s.attackTimer = 0.1; s.windUp(enemy);
+    expect(log.states).toEqual(['attack']);
+    expect(log.headings.at(-1)).toEqual([1, 0]);
   });
 
   it('does not turn mid-swing', () => {

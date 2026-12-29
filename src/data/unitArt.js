@@ -9,11 +9,12 @@ function state(tier, name, frames, frameRate) {
   return { atlasPrefix: `${tier}_${name}`, frameWidth: CELL, frameHeight: CELL, frames, frameRate };
 }
 
+// `hit` is the attack frame the weapon lands on (or the bow looses on), counted from 0.
 // `stride` is the walk's frame rate: fast enough that the planted foot does not slide.
 const person = (tier, stride) => ({
   idle: state(tier, 'idle', 4, 5),
   move: state(tier, 'move', 8, stride),
-  attack: state(tier, 'attack', 5, 14),
+  attack: { ...state(tier, 'attack', 5, 14), hit: 1 },
   death: state(tier, 'death', 6, 10),
 });
 

@@ -3,12 +3,18 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-28, last three Blender maps)
+## Current Status (2026-12-28, hits timed to the animations)
 
-**2026-12-28: icons (#111), PR open from `visual/blender-icons`.** Spec: `docs/superpowers/specs/2026-12-28-icon-font-design.md`.
+**2026-12-28: hit timing, PR open from `visual/hit-timing`.** Spec: `docs/superpowers/specs/2026-12-28-hit-timing-design.md`.
+- **Done:** swings start early so the weapon arrives when the damage does; damage timing and balance are unchanged. Hero and enemy blows show an effect where they land. Animations run at game speed at 2x.
+- **Known gaps:** not checked: a real phone, `npm run perf`.
+- **Next:** the final boss (#102), `[review]`: its design needs the owner's approval. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, icons and last three Blender maps)
+
+**2026-12-28: icons (#111), PR #201 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-icon-font-design.md`.
 - **Done:** forty icons replace every emoji through one colour font; the nine replaced backdrops of maps 6, 9, 10 are deleted.
 - **Known gaps:** not checked: Firefox, a real phone, `npm run perf`. The hero still starts half hidden by the burrow.
-- **Next:** time hits and effects to the new frames, then the final boss (#102). Item 124 has a ready prompt for the clean-up.
 
 **2026-12-28: #200 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-blender-last-maps-design.md`.
 - **What it ships:** maps 6 (Titan's Reach), 9 (Enemy Homeworld) and 10 (Last Light) have new roads, pads and Blender backdrops. All ten maps are now painted, each with its own road.

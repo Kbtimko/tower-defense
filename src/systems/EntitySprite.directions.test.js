@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const sheet = (frames, rows) => ({ path: 'p.png', frameWidth: 8, frameHeight: 8, frames, frameRate: 10, rows });
 const CONFIGS = {
-  brute: { directions: 3, scale: 1, body: { width: 30, height: 50 }, states: { move: sheet(10, 3), attack: sheet(9, 3), death: sheet(9, 3) } },
+  brute: { directions: 3, scale: 1, body: { width: 30, height: 50 }, states: { move: sheet(10, 3), attack: { ...sheet(9, 3), hit: 5 }, death: sheet(9, 3) } },
   cannon: {
     directions: 16, ownTierSize: true, scale: 1, ground: { footY: 10, width: 20 }, muzzle: { reach: 20, lift: 5 },
     states: { idle: sheet(1, 16), attack: sheet(4, 16) },
@@ -81,6 +81,30 @@ describe('directional sheets', () => {
     e.endAttack(); expect(sprite.play).not.toHaveBeenCalled();
     e.setState('attack'); e.endAttack();
     expect(lastPlay(sprite).key).toBe('sprite-x-brute-move');
+  });
+  const at = (sprite, frame) => { sprite.anims.currentFrame = { index: frame + 1 }; }; // Phaser counts from one
+  it('windUp is the time from the start of the swing to its hit frame', () => {
+    expect(make('brute').e.windUp).toBeCloseTo(0.5, 6);
+    expect(make('plain').e.windUp).toBe(0);
+  });
+  it('land cuts to the hit frame unless the swing is already there', () => {
+    const { e, sprite } = make('brute');
+    e.land();
+    expect(lastPlay(sprite)).toEqual({ key: 'sprite-x-brute-attack', startFrame: 5, repeat: 0 });
+    for (const [frame, plays] of [[5, 0], [4, 1], [3, 1], [6, 1]]) {
+      at(sprite, frame); sprite.play.mockClear(); e.land();
+      expect(sprite.play, `frame ${frame}`).toHaveBeenCalledTimes(plays);
+    }
+  });
+  it('takeBlow reports each swing once, on its hit frame', () => {
+    const { e, sprite } = make('brute');
+    expect(e.takeBlow()).toBe(false); // walking
+    e.setState('attack');
+    at(sprite, 4); expect(e.takeBlow()).toBe(false);
+    at(sprite, 5); expect(e.takeBlow()).toBe(true);
+    e.setState('attack'); at(sprite, 6); expect(e.takeBlow()).toBe(false);
+    e._onAnimComplete(); e.setState('attack'); at(sprite, 5);
+    expect(e.takeBlow()).toBe(true);
   });
   it('lays the HP bar out from the body, not the padded cell', () => {
     expect(make('brute').e.getDisplaySize()).toEqual({ width: 30, height: 50 });

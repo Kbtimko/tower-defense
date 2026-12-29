@@ -620,7 +620,7 @@ describe('Hero facing', () => {
     const hero = new Hero(makeScene(), { x: 0, y: 0, pathPoints: [{ x: 0, y: 0 }, { x: 0, y: 400 }] });
     const headings = [];
     hero._sprite = {
-      active: true, acting: false, setState: vi.fn(), setFacing() {}, getDisplaySize: () => null,
+      active: true, acting: false, windUp: 0.1, land: vi.fn(), setState: vi.fn(), setFacing() {}, getDisplaySize: () => null,
       setHeading: (x, y) => headings.push([Math.sign(x), Math.sign(y)]), die: vi.fn(), revive: vi.fn(),
     };
     return { hero, headings };
@@ -642,6 +642,34 @@ describe('Hero facing', () => {
     hero._sprite.acting = true;
     hero.moveToProgress(0.5); hero.update(0.01, []);
     expect(headings).toHaveLength(1);
+  });
+
+  it('swings ahead of the damage, which still lands exactly when it is due', () => {
+    const { hero } = spied();
+    const enemy = makeEnemy(20, 0, 9999);
+    hero.update(0.01, [enemy]);
+    expect(enemy._calls).toHaveLength(1);
+    expect(hero._sprite.land).toHaveBeenCalledTimes(1);
+    expect(hero.struck).toBe(enemy);
+
+    const rest = 1 / hero.def.stats.attackRate;
+    hero._sprite.setState.mockClear();
+    hero.update(rest - 0.12, [enemy]);
+    expect(hero._sprite.setState).not.toHaveBeenCalledWith('attack');
+    hero.update(0.04, [enemy]);
+    expect(hero._sprite.setState).toHaveBeenCalledWith('attack');
+    expect(enemy._calls).toHaveLength(1);
+    expect(hero.struck).toBeNull();
+    hero.update(0.09, [enemy]);
+    expect(enemy._calls).toHaveLength(2);
+    expect(hero._sprite.land).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not swing at an enemy out of reach', () => {
+    const { hero } = spied();
+    hero._attackTimer = 0.05;
+    hero.update(0.01, [makeEnemy(500, 0)]);
+    expect(hero._sprite.setState).not.toHaveBeenCalledWith('attack');
   });
 
   it('falls on death and gets up on respawn', () => {

@@ -58,6 +58,7 @@ export class EntitySprite {
     this.shadow   = null;
     this.platform = null; // still image under art that stands on a shared base
     this._busy    = false; // true while a one-shot (attack/death) anim is playing
+    this._landed  = false; // this swing's blow has been reported by takeBlow()
     this._down    = false; // fallen; stays off the field until revive()
     this._flashed = false;
     this._squashX = 1;
@@ -275,8 +276,44 @@ export class EntitySprite {
       this.sprite.setTexture(...this._stillFrame(name));
       return;
     }
+    if (!this._busy) this._landed = false;
     this._busy = oneShot;
     this.sprite.play({ key: this._animKey(name), repeat: oneShot ? 0 : -1 }, true);
+  }
+
+  // Seconds from the start of a swing to the frame its blow lands on, so a caller
+  // that knows when the damage is due can start the swing that much earlier.
+  get windUp() {
+    if (!this.hasState('attack')) return 0;
+    const { hit = 0, frameRate } = this._config.states.attack;
+    return hit / frameRate;
+  }
+
+  // The blow lands now: a swing already on that frame carries on, anything else (a
+  // tick behind, cut short, or no wind-up at all) cuts straight to it.
+  land() {
+    if (!this.hasState('attack') || this._down) return;
+    const { hit = 0 } = this._config.states.attack;
+    if (this._swinging && this._frame === hit) return;
+    this._lastState = 'attack';
+    this._busy = true;
+    this.sprite.play({ key: this._animKey('attack'), startFrame: hit, repeat: 0 });
+  }
+
+  // True once per swing, when it reaches the frame its blow lands on.
+  takeBlow() {
+    if (!this._swinging || this._landed || this._frame < (this._config.states.attack.hit ?? 0)) return false;
+    this._landed = true;
+    return true;
+  }
+
+  get _swinging() {
+    return this._busy && this._lastState === 'attack';
+  }
+
+  // Zero-based, as the art tables count; Phaser counts from one.
+  get _frame() {
+    return (this.sprite.anims.currentFrame?.index ?? 1) - 1;
   }
 
   playOnce(name, onComplete) {
@@ -424,7 +461,7 @@ export class EntitySprite {
     const def = this._config.states[name];
     if (!this._directional(def)) return;
     if (!def.frames || def.frames <= 1) { this.sprite.setTexture(...this._stillFrame(name)); return; }
-    const startFrame = Math.max(0, (this.sprite.anims.currentFrame?.index ?? 1) - 1);
+    const startFrame = Math.max(0, this._frame);
     this.sprite.play({ key: this._animKey(name), startFrame, repeat: LOOPING.has(name) ? -1 : 0 });
   }
 
@@ -435,7 +472,7 @@ export class EntitySprite {
 
   // Drops an unfinished attack, for a unit that walks off mid-swing.
   endAttack() {
-    if (!this._busy || this._lastState !== 'attack') return;
+    if (!this._swinging) return;
     this._busy = false;
     this.setState(this._defaultState);
   }

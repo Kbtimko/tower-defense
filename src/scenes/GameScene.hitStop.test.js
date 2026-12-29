@@ -16,6 +16,7 @@ const typeOf = (cls) => Object.keys(ENEMY_DEFS).find((t) => deathClass(t) === cl
 
 function makeScene({ ambient = true, userPaused = false, over = false, won = false, since = HIT_STOP.cooldown } = {}) {
   const s = Object.create(GameScene.prototype);
+  s.speed = 1; s.anims = { globalTimeScale: 1 };
   s.over = over; s.won = won; s._userPaused = userPaused;
   s._hitStopTimer = 0; s._sinceHitStop = since;
   s.game = { registry: { get: (k) => (k === 'ambientMotion' ? ambient : undefined) } };
@@ -125,13 +126,33 @@ describe('GameScene hit-stop', () => {
   });
 });
 
+describe('GameScene animation speed', () => {
+  it('sprites hold their pose through a hit-stop, then carry on at game speed', () => {
+    const s = makeScene();
+    s.speed = 2;
+    s._tryHitStop();
+    expect(s.anims.globalTimeScale).toBe(0);
+    s._endHitStop();
+    expect(s.anims.globalTimeScale).toBe(2);
+  });
+
+  it('the speed button speeds up the sprites too', () => {
+    const s = makeScene();
+    s._renderSpeedButton = vi.fn();
+    s._toggleSpeed();
+    expect(s.anims.globalTimeScale).toBe(2);
+    s._toggleSpeed();
+    expect(s.anims.globalTimeScale).toBe(1);
+  });
+});
+
 describe('GameScene._fadeOutDeadEnemy death effects', () => {
   it('spawns the death FX for a killed enemy with its class and colour', () => {
     const s = makeScene();
     const type = typeOf('small');
     s._fadeOutDeadEnemy(enemy(type));
     expect(s.particleSpawner.spawnDeath).toHaveBeenCalledOnce();
-    expect(s.particleSpawner.spawnDeath).toHaveBeenCalledWith('small', 5, 6, 0xabcdef);
+    expect(s.particleSpawner.spawnDeath).toHaveBeenCalledWith('small', 5, 6, 0xabcdef, 1);
   });
 
   it('never spawns death FX or hit-stops for a leaked enemy, and still fades it', () => {
