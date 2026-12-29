@@ -6,6 +6,8 @@ const CHANNELS = [
   { id: 'sfx',    input: 'vol-sfx',    val: 'vol-sfx-val',    setter: 'setSfxVolume',    key: 'sfxVol'    },
   { id: 'music',  input: 'vol-music',  val: 'vol-music-val',  setter: 'setMusicVolume',  key: 'musicVol'  },
 ];
+// What a level leaves focusable behind the panel; "Abandon level?" is outside the HUD.
+const BEHIND = ['hud-layer', 'game-msg'];
 
 export class SettingsOverlay {
   constructor(audioManager, game = null) {
@@ -111,8 +113,8 @@ export class SettingsOverlay {
     // Focus left on a HUD button would let Space or Enter press it behind the
     // panel. The container, not CLOSE: a held Enter would repeat into closing.
     if (inLevel) {
-      // Keeps Tab off the HUD buttons behind the panel.
-      document.getElementById('hud-layer')?.setAttribute('inert', '');
+      // Keeps Tab off the buttons behind the panel.
+      for (const id of BEHIND) document.getElementById(id)?.setAttribute('inert', '');
       document.getElementById('settings-overlay-inner')?.focus();
     }
   }
@@ -127,7 +129,7 @@ export class SettingsOverlay {
     this._overlay.removeEventListener('click', this._onBackdrop);
     document.removeEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'none';
-    document.getElementById('hud-layer')?.removeAttribute('inert');
+    for (const id of BEHIND) document.getElementById(id)?.removeAttribute('inert');
     const onClosed = this._onClosed;
     this._onClosed = null;
     if (notify) onClosed?.();
