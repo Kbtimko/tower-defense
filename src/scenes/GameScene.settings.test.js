@@ -185,4 +185,14 @@ describe('GameScene Settings during a level', () => {
     $('open-settings-level').click();
     expect(panel()).toBe('none');
   });
+
+  it('shutdown with the panel open leaves the HUD usable for the next level', () => {
+    scene._openSettings();
+    expect($('hud-layer').hasAttribute('inert')).toBe(true);
+
+    scene.shutdown();
+    live = false;
+
+    expect($('hud-layer').hasAttribute('inert')).toBe(false);
+  });
 });

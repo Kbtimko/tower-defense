@@ -220,4 +220,22 @@ describe('UIScene keys with the Settings panel over a level', () => {
     expect(document.getElementById('settings-overlay').style.display).toBe('none');
     expect(emit).not.toHaveBeenCalled();
   });
+
+  // The repeats of the Escape that closed the panel arrive once it is hidden.
+  it('a held Escape closes the panel without cancelling; a fresh press cancels', () => {
+    panel('none');
+    const { scene, emit } = makeUIScene('paused');
+    scene._bindDOMEvents();
+    new SettingsOverlay({ getSettings: () => ({ masterVol: 1, sfxVol: 1, musicVol: 1, muted: false }) })
+      .open({ inLevel: true });
+
+    press('Escape');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true }));
+
+    expect(document.getElementById('settings-overlay').style.display).toBe('none');
+    expect(emit).not.toHaveBeenCalled();
+
+    press('Escape');
+    expect(emit).toHaveBeenCalledWith('ui:cancel');
+  });
 });

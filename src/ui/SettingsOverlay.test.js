@@ -418,4 +418,26 @@ describe('SettingsOverlay', () => {
     new SettingsOverlay(makeAm(), makeGame()).open();
     expect(document.activeElement).toBe(button);
   });
+
+  // Tab must not reach Exit, Pause or Send Wave behind the in-level panel.
+  const hudInert = () => document.getElementById('hud-layer').hasAttribute('inert');
+
+  it.each([
+    ['CLOSE', () => document.getElementById('settings-close').click()],
+    ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+  ])('an in-level open makes the HUD inert until closed by %s', (_name, dismiss) => {
+    loadShippedDOM();
+    // An inert ancestor would take the panel with it.
+    expect(document.getElementById('hud-layer').contains(document.getElementById('settings-overlay'))).toBe(false);
+    new SettingsOverlay(makeAm(), makeGame()).open({ inLevel: true });
+    expect(hudInert()).toBe(true);
+    dismiss();
+    expect(hudInert()).toBe(false);
+  });
+
+  it('a world-map open leaves the HUD alone', () => {
+    loadShippedDOM();
+    new SettingsOverlay(makeAm(), makeGame()).open();
+    expect(hudInert()).toBe(false);
+  });
 });

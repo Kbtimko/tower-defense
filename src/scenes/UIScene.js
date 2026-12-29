@@ -92,7 +92,8 @@ export default class UIScene extends Phaser.Scene {
       }
       // GameScene ignores this unless a build/aim/reposition mode is active.
       if (e.key === 'Escape') {
-        this.game.events.emit('ui:cancel');
+        // A held Escape that closed Settings must not go on to disarm a tower.
+        if (!e.repeat) this.game.events.emit('ui:cancel');
         return;
       }
       const key = e.key.toLowerCase();

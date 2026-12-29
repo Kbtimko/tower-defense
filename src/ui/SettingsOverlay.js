@@ -110,7 +110,11 @@ export class SettingsOverlay {
     this._overlay.style.display = 'flex';
     // Focus left on a HUD button would let Space or Enter press it behind the
     // panel. The container, not CLOSE: a held Enter would repeat into closing.
-    if (inLevel) document.getElementById('settings-overlay-inner')?.focus();
+    if (inLevel) {
+      // Keeps Tab off the HUD buttons behind the panel.
+      document.getElementById('hud-layer')?.setAttribute('inert', '');
+      document.getElementById('settings-overlay-inner')?.focus();
+    }
   }
 
   // notify: false is for a scene shutting down, which must not be resumed.
@@ -123,6 +127,7 @@ export class SettingsOverlay {
     this._overlay.removeEventListener('click', this._onBackdrop);
     document.removeEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'none';
+    document.getElementById('hud-layer')?.removeAttribute('inert');
     const onClosed = this._onClosed;
     this._onClosed = null;
     if (notify) onClosed?.();
