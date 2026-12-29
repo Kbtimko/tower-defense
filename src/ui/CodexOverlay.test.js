@@ -191,6 +191,36 @@ describe('CodexOverlay', () => {
     expect(dom.overlay.style.display).toBe('none');
   });
 
+  const pressAndRelease = (from) => {
+    from.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    dom.overlay.dispatchEvent(new Event('click', { bubbles: true }));
+  };
+
+  // Selecting text and releasing outside the panel clicks the overlay.
+  it('stays open when a press starting inside the panel is released on the backdrop', () => {
+    codex.open(buildCatalog(ALL));
+    pressAndRelease(dom.detail);
+    expect(dom.overlay.style.display).toBe('flex');
+  });
+
+  it('closes on a press that starts on the backdrop', () => {
+    codex.open(buildCatalog(ALL));
+    pressAndRelease(dom.detail);
+    pressAndRelease(dom.overlay);
+    expect(dom.overlay.style.display).toBe('none');
+  });
+
+  it('forgets an inside press from before it was reopened', () => {
+    codex.open(buildCatalog(ALL));
+    dom.detail.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    codex.close();
+
+    codex.open(buildCatalog(ALL));
+    dom.overlay.dispatchEvent(new Event('click', { bubbles: true }));
+
+    expect(dom.overlay.style.display).toBe('none');
+  });
+
   it('calls onClose when it closes', () => {
     let closed = 0;
     codex.open(buildCatalog(ALL), { onClose: () => closed++ });

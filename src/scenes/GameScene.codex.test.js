@@ -43,6 +43,7 @@ vi.mock('../systems/AmbientBackgroundLayer.js', () => ({
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import GameScene from './GameScene.js';
+import { CodexOverlay } from '../ui/CodexOverlay.js';
 import { loadShippedDOM, liveScene, startLevel } from './gameSceneHarness.js';
 
 function el(tag, attrs, parent) {
@@ -264,6 +265,8 @@ describe('GameScene Codex during a level (#127)', () => {
     });
     startLevel(scene, { mapId: 0, heroId: 'rael' });
     live = true;
+    // The briefing covers the HUD until dismissed, and takes Escape while up.
+    scene._storyDialog.close();
   });
 
   afterEach(() => { if (live) scene.shutdown(); });
@@ -279,6 +282,34 @@ describe('GameScene Codex during a level (#127)', () => {
 
     expect($('hud-layer').hasAttribute('inert')).toBe(true);
     expect(document.activeElement).toBe($('codex-overlay-inner'));
+  });
+
+  // #game-msg sits outside the HUD: Enter on its Cancel would resume behind the panel.
+  const CLOSERS = [
+    ['the close button', () => $('codex-close').click()],
+    ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+    ['the backdrop', () => $('codex-overlay').click()],
+    ['leaving the level', () => leave()],
+  ];
+
+  it.each(CLOSERS)('keeps the abandon question inert until %s closes it', (_name, shut) => {
+    scene._showConfirmExit();
+    $('open-codex').click();
+    expect($('hud-layer').hasAttribute('inert')).toBe(true);
+    expect($('game-msg').hasAttribute('inert')).toBe(true);
+
+    shut();
+
+    expect(panel()).toBe('none');
+    expect($('hud-layer').hasAttribute('inert')).toBe(false);
+    expect($('game-msg').hasAttribute('inert')).toBe(false);
+  });
+
+  it('touches neither the HUD nor the question when opened outside a level', () => {
+    new CodexOverlay().open(null);
+
+    expect($('hud-layer').hasAttribute('inert')).toBe(false);
+    expect($('game-msg').hasAttribute('inert')).toBe(false);
   });
 
   it('does not pause again or resume under the "Abandon level?" question', () => {

@@ -4,6 +4,8 @@
 import { formatCounters } from './matchupText.js';
 
 const TABS = ['towers', 'heroes', 'enemies'];
+// What a level leaves focusable behind the panel; "Abandon level?" is outside the HUD.
+const BEHIND = ['hud-layer', 'game-msg'];
 
 function line(cls, text) {
   const el = document.createElement('div');
@@ -47,7 +49,11 @@ export class CodexOverlay {
 
     const close = () => this.close();
     this._bind(this._closeBtn, 'click', close, 'chrome');
-    this._bind(this._overlay, 'click', (e) => { if (e.target === this._overlay) this.close(); }, 'chrome');
+    // Selecting text and releasing outside the panel clicks the overlay, so the
+    // press has to have started there too.
+    let pressedInside = false;
+    this._bind(this._overlay, 'pointerdown', (e) => { pressedInside = e.target !== this._overlay; }, 'chrome');
+    this._bind(this._overlay, 'click', (e) => { if (e.target === this._overlay && !pressedInside) this.close(); }, 'chrome');
     this._bind(document, 'keydown', (e) => { if (e.key === 'Escape') this.close(); }, 'chrome');
 
     for (const btn of this._tabs.querySelectorAll('.codex-tab')) {
@@ -57,8 +63,8 @@ export class CodexOverlay {
     this._overlay.style.display = 'flex';
     this._renderList(initialEntry);
     if (inLevel) {
-      // Keeps Tab and Enter off the HUD buttons behind the panel.
-      document.getElementById('hud-layer')?.setAttribute('inert', '');
+      // Keeps Tab and Enter off the buttons behind the panel.
+      for (const id of BEHIND) document.getElementById(id)?.setAttribute('inert', '');
       document.getElementById('codex-overlay-inner')?.focus();
     }
   }
@@ -68,7 +74,7 @@ export class CodexOverlay {
     if (!this._overlay) return;
     this._teardown();
     this._overlay.style.display = 'none';
-    document.getElementById('hud-layer')?.removeAttribute('inert');
+    for (const id of BEHIND) document.getElementById(id)?.removeAttribute('inert');
     const cb = this._onClose;
     this._onClose = null;
     if (notify) cb?.();
