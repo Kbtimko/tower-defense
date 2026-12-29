@@ -3,9 +3,16 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, Settings during a level)
+## Current Status (2026-12-29, device checks notice sleep)
 
-**2026-12-29: #126, PR from `feat/126-settings-in-level` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-settings-in-level-design.md`.
+**2026-12-29: #123, PR from `fix/123-sleep-aware-checks` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-sleep-aware-checks-design.md`.
+- **Done:** a `--flow` or `--screens` device that fails after the Mac slept runs once more (`scripts/sleepWatch.mjs`). A `RERUN` line gives the first failure's reason; a `SLEEP` line means the rerun was hit too.
+- **Known gaps:** `--screens` uses the same wrapper but was not run with a sleep. `npm run perf` and the unit tests do not notice a sleep.
+- **Next:** #127 (`[auto]`, the Codex in a level). The release to `main` is the user's call.
+
+## Earlier Status (2026-12-29, Settings during a level)
+
+**2026-12-29: #126, #207 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-settings-in-level-design.md`.
 - **Done:** a Settings button under Send Wave opens the existing panel and pauses the game; closing it resumes only if the game was running. The Progress (save) tools stay on the world map only.
 - **Known gaps:** not checked on a real phone. No mute key or one-tap mute.
 - **Next:** #123 (`[auto]`, device checks when the Mac sleeps). #127 is new. The release to `main` is the user's call.
@@ -1094,7 +1101,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
   - Done 2026-12-24 for the device flow, PR from `feat/118-webkit-checks`.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
-- 123. `[auto]` **Device checks fail when the Mac sleeps mid-run.** On 2026-12-24 (battery, lid closed) all 15 failed flows had been interrupted by a sleep in `pmset -g log`; the page clock stops while the harness timeout runs on. `caffeinate -i` did not prevent it. Have the harness notice a sleep (wall clock against page clock) and rerun that device, or say so in the failure. Until then keep the lid open and the charger in, and check the power log before blaming load or the code.
+- ~~123. `[auto]` **Device checks fail when the Mac sleeps mid-run.**~~ Done 2026-12-29, PR from `fix/123-sleep-aware-checks`. A long sleep still costs a rerun, so keep the lid open and the charger in.
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - ~~122. `[auto]` **Mute and volume changes are lost while music fades.**~~ Done 2026-12-29, PR from `fix/122-mute-during-fade`.
