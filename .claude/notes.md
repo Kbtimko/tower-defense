@@ -5,13 +5,13 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 
 ## Current Status (2026-12-29, project clean-up)
 
-**2026-12-29: clean-up (#124), PR from `chore/124-cleanup` into `visual/integration`.**
+**2026-12-29: clean-up (#124), #204 merged into `visual/integration`.**
 - **Done:** `docs/captures`, `src/ui/HUD.js` and `scripts/validate-pr4.mjs` deleted; a checkout's tracked files go from 142 MB to 74 MB. Rally and move scene tests use `src/scenes/fixtureMap.testutil.js`, so redrawing map 0 breaks no scene test. The two `runT4Sweep` tests share one sweep.
 - **Left alone:** `waveTiming.test.js`; which strategy notices a timeout differs by map, so none of its runs is spare.
-- **Unused, kept for the user to decide:** `burnSource`, and map 0's old backdrop `public/assets/backgrounds/map_0_outpost_sigma.webp` with its `@0.5x` copy.
+- **Follow-up PR from `chore/124-unused-leftovers`:** deletes `burnSource` and map 0's old backdrop (both sizes). Its source PNG stays in `assets-src/backgrounds`.
 - **Suite command:** on this Mac it needs `--minWorkers=1` beside `--maxWorkers=5`, or Vitest exits with a thread-count error.
-- **Worktrees:** 16 old ones removed, their branches kept. Left: `release-zip` (built itch zip and media), `tower-art-42` (art candidates, two auto journals) and `blender-maps-2`, which can go once this PR merges.
-- **Next:** the release to `main`, the user's call.
+- **Worktrees:** 18 old ones removed, their branches kept. Left: `release-zip` (built itch zip and media) and `tower-art-42` (art candidates, two auto journals).
+- **Next:** #122 (mute lost while music fades). The release to `main` is the user's call.
 
 ## Earlier Status (2026-12-29, the final boss)
 

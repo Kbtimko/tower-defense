@@ -10,7 +10,3 @@ export function heroAbilitySource(heroId, ability) {
   return { kind:'hero', heroId, ability };
 }
 
-export function burnSource() {
-  return { kind:'status', type:'burn' };
-}
-

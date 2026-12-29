@@ -3,7 +3,6 @@ import {
   soldierSource,
   heroSource,
   heroAbilitySource,
-  burnSource,
 } from './sourceBuilders.js';
 
 describe('source builders', () => {
@@ -24,9 +23,5 @@ describe('source builders', () => {
   it('heroAbilitySource carries heroId and ability label', () => {
     expect(heroAbilitySource('pyro', 'firefield'))
       .toEqual({ kind:'hero', heroId:'pyro', ability:'firefield' });
-  });
-
-  it('burnSource is a status-kind tag', () => {
-    expect(burnSource()).toEqual({ kind:'status', type:'burn' });
   });
 });
