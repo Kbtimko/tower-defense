@@ -6,4 +6,4 @@
 - Only `GameScene.rally` and `GameScene.reposition` depended on map 0's layout. The other files in the grep use its id, name or lives, so they stay on the shipped map.
 - `waveTiming.test.js` keeps all 50 timeout runs: on map 7 only `none` noticed one break, on map 9 only the two `ground` runs did.
 
-**Where we left off:** PR open. The worktree list is with the user; nothing was removed.
+**Where we left off:** PR #204 open. With the user's yes, 16 old worktrees were removed without `--force`; `release-zip`, `tower-art-42` and `blender-maps-2` stay.
