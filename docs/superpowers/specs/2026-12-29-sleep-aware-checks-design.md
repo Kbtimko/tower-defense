@@ -14,12 +14,13 @@ battery with the lid closed.
   a second. A gap of 3 s or more between ticks on the wall clock means the
   process was suspended. The gaps' lost time adds up to `sleptMs`.
 - A run that **failed** and was suspended is run once more, from the start.
-  The harness says so when it happens.
+  The harness says so when it happens, with the first failure's reason, because
+  the rerun deletes its screenshots.
 - The second result is final. If it also failed and was suspended, the failure
   carries a note saying so, printed after the summary, where it will be read.
 - A run that failed without a suspension fails as today: no rerun, no note.
 - A run that passed is kept, suspended or not.
-- `report.json` gets `sleptMs` and `attempts` for every flow and screens result.
+- `report.json` gets `sleptMs`, `attempts` and `firstFailure` for every flow and screens result.
 
 ## Approaches
 1. **Heartbeat in the harness (picked).** Works for lid sleep, dark wakes and
