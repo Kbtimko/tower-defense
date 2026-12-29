@@ -3,16 +3,26 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, the final boss)
+## Current Status (2026-12-29, project clean-up)
 
-**2026-12-29: Veth Overmind (#102), PR open from `visual/final-boss`.** Spec: `docs/superpowers/specs/2026-12-28-final-boss-design.md`.
+**2026-12-29: clean-up (#124), PR from `chore/124-cleanup` into `visual/integration`.**
+- **Done:** `docs/captures`, `src/ui/HUD.js` and `scripts/validate-pr4.mjs` deleted; a checkout's tracked files go from 142 MB to 74 MB. Rally and move scene tests use `src/scenes/fixtureMap.testutil.js`, so redrawing map 0 breaks no scene test. The two `runT4Sweep` tests share one sweep.
+- **Left alone:** `waveTiming.test.js`; which strategy notices a timeout differs by map, so none of its runs is spare.
+- **Unused, kept for the user to decide:** `burnSource`, and map 0's old backdrop `public/assets/backgrounds/map_0_outpost_sigma.webp` with its `@0.5x` copy.
+- **Suite command:** on this Mac it needs `--minWorkers=1` beside `--maxWorkers=5`, or Vitest exits with a thread-count error.
+- **Worktrees:** 16 old ones removed, their branches kept. Left: `release-zip` (built itch zip and media), `tower-art-42` (art candidates, two auto journals) and `blender-maps-2`, which can go once this PR merges.
+- **Next:** the release to `main`, the user's call.
+
+## Earlier Status (2026-12-29, the final boss)
+
+**2026-12-29: Veth Overmind (#102), #203 merged into `visual/integration`, not released to `main`.** Hit timing (#202) merged too. Spec: `docs/superpowers/specs/2026-12-28-final-boss-design.md`.
 - **Done:** a three-phase boss in the last wave of map 10, with her own art, health bar, story lines and music cue. If she reaches the gate the map is lost. Map 10 countdown 29 to 31 s.
 - **Known gaps:** not checked: a real phone, `npm run perf`. Map 10 balance is touchy: re-run `npm run balance -- --map 9` after any change.
-- **Next:** item 124 (clean-up) has a ready prompt. #125 is new.
+- **Next:** item 124 (clean-up): paste its prompt into a new session. #125 is new. The art upgrade (#192-#203) waits for a release to `main`, the user's call.
 
 ## Earlier Status (2026-12-28, hits timed to the animations)
 
-**2026-12-28: hit timing, PR open from `visual/hit-timing`.** Spec: `docs/superpowers/specs/2026-12-28-hit-timing-design.md`.
+**2026-12-28: hit timing, #202 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-hit-timing-design.md`.
 - **Done:** swings start early so the weapon arrives when the damage does; damage timing and balance are unchanged. Hero and enemy blows show an effect where they land. Animations run at game speed at 2x.
 - **Known gaps:** not checked: a real phone, `npm run perf`.
 - **Next:** the final boss (#102), `[review]`: its design needs the owner's approval. Item 124 has a ready prompt for the clean-up.
@@ -1037,7 +1047,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **A. More to decide each wave**
 - 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
 - 101. `[review]` **Enemy abilities.** The other six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy. **Healer first, chosen by the user 2026-12-22: spec and plan `2026-12-22-healer-enemy`. _Done, PR open from `feat/101-healer`._** Loose ends: the tap inspector does not mention healing (`InspectController.js`); `sfxKeys.test.js` hardcodes six enemy types. Still to choose: shield, splitter, disabler.
-- 102. `[review]` ~~**A real final boss.**~~ PR open from `visual/final-boss`. Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
+- 102. `[review]` ~~**A real final boss.**~~ Done 2026-12-29, #203. Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
 
 **B. Teach it, and give a reason to return**
 - 103. `[review]` **Guided first level**: prompted build, upgrade, send wave and hero move on map 1, skippable, once per save.
@@ -1075,43 +1085,54 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - 122. `[auto]` **Mute and volume changes are lost while music fades.** `_fadeTo` in `AudioManager.js` works out its target volume when the fade starts, so its next tick overwrites the change; muting in the first 1.5 s of a wave can leave the combat track playing. The test "volume and mute reach every playing track" misses it because it checks before a fade tick.
 - 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
-- 124. `[review]` **Project cleanup** (audited 2026-12-27, nothing removed; the user picks what goes).
+- 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
+    - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).
   - Unused files: `src/ui/HUD.js` (empty stub), `scripts/validate-pr4.mjs` (points at one machine's npx cache). Used by tests only: `burnSource` in `sourceBuilders.js`.
-  - Eight worktrees whose work is merged. Look at the uncommitted file in six of them before removing.
+  - 19 worktrees besides the main checkout (2026-12-29), most of them merged. See step 5 of the prompt.
   - Tests: keep them, but move scene tests off map 0's live coordinates onto a small fixture map, and see whether `t4Sweep` and `waveTiming` (47 s of 129 s test time) can sample fewer cases.
   - **Kick-off prompt (paste into a new session; pasting it approves the deletions it names):**
 
     ```text
     Do backlog item 124 (project cleanup) in .claude/notes.md. Work in a fresh worktree on a
-    branch cut from origin/visual/integration, and open one PR into visual/integration.
+    branch cut from origin/visual/integration. First cherry-pick the newest commit of
+    origin/chore/session-log-2026-12-29, so the notes are current. Open one PR into
+    visual/integration. Pasting this approves the deletions it names, and nothing else.
 
-    I approve deleting these tracked files:
-    1. docs/captures (all of it). First list every link to it outside docs/captures. Leave the
-       old specs, plans and notes alone, but add one line to .claude/notes.md giving the last
-       commit that still has the screenshots.
-    2. src/ui/HUD.js and scripts/validate-pr4.mjs, after checking again that nothing imports
-       or runs them.
-    Keep docs/superpowers, docs/art-pilot, docs/baseline, docs/readme and assets-src.
+    Delete these tracked files, in one commit:
+    1. docs/captures (250 files, 68 MB). The only links to it are in old specs, plans, prompts
+       and .claude/notes.md. Leave those alone, but add one line to .claude/notes.md giving the
+       last commit that still has the screenshots.
+    2. src/ui/HUD.js and scripts/validate-pr4.mjs, after checking again that nothing imports or
+       runs them.
+    Keep docs/superpowers, docs/art-pilot, docs/baseline, docs/readme and assets-src. If you find
+    anything else unused (burnSource in src/data/sourceBuilders.js is used only by its test),
+    list it for me and leave it in place.
 
     Then the tests, in separate commits:
     3. Move scene tests that depend on map 0's live road and pads onto one small fixture map.
+       Start from: git grep -lE "MAPS\[0\]|mapId: 0" -- 'src/scenes/*.test.js' (16 files).
        Keep tests that are really about the shipped maps. Drop no assertions.
        Prove it: move a pad and a road point of map 0 in a scratch copy, and show that only
        tests about the shipped map fail.
     4. See whether src/sim/t4Sweep.test.js and src/sim/waveTiming.test.js can sample fewer
        cases. Only cut a case if breaking the code on purpose is still caught without it.
        Report the time before and after. If nothing can go safely, say so and leave them.
+       Do not re-record src/sim/__fixtures__/preRefactorMaps.json.
 
     Worktrees, which are not part of the PR:
-    5. List every worktree with its branch, PR state, uncommitted files and commits missing
-       from origin/main and origin/visual/integration. For each one whose work is fully
-       merged, show me any uncommitted or untracked file and what it contains, then ask me
-       before removing any of them. Never use --force, and skip any worktree another session
-       is using.
+    5. There are 19 besides the main checkout. List each with its branch, PR state, uncommitted
+       files, and commits missing from origin/main and origin/visual/integration. On 2026-12-29
+       the uncommitted files were a deleted .claude/session-wrapped marker and three
+       auto-generated journal files (*-auto.md); six branches, five of them session logs, had one
+       commit that git did not find in visual/integration. Check these again and show me what
+       each one contains. Then ask me before removing any worktree. Never use --force, and skip
+       any worktree another session is using.
 
-    Finish with the full test suite, lint, build and the desktop device flow. Report the test
-    count, repo size and test time before and after.
+    Finish with the full test suite, lint, build and the desktop device flow. The suite had 4,914
+    passing tests on 2026-12-29, and runs in about a minute as two halves at once:
+    npx vitest run --shard=1/2 --maxWorkers=5 and --shard=2/2 (same flags). Report the test count,
+    checkout size and test time before and after.
     ```
 
 ### Older items
