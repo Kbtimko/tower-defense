@@ -30,8 +30,17 @@ export class SettingsOverlay {
     this._onEsc     = (e) => { if (e.key === 'Escape') this.close(); };
   }
 
-  open() {
-    if (this._overlay.style.display === 'flex') return;
+  get isOpen() {
+    return this._overlay.style.display === 'flex';
+  }
+
+  open({ inLevel = false, onClose = null } = {}) {
+    if (this.isOpen) return;
+    this._onClosed = onClose;
+    // Erasing or replacing progress mid-level is too easy a mistake; the block
+    // stays on the world map only.
+    const saveBlock = document.getElementById('save-tools');
+    if (saveBlock) saveBlock.hidden = inLevel;
     const s = this._am.getSettings();
     for (const ch of CHANNELS) {
       const input = document.getElementById(ch.input);
@@ -92,16 +101,24 @@ export class SettingsOverlay {
       autoSendCb.addEventListener('change', autoSendHandler);
       this._listeners.push({ el: autoSendCb, evt: 'change', fn: autoSendHandler });
     }
-    this._saveTools.open();
+    if (!inLevel) this._saveTools.open();
     this._closeBtn.addEventListener('click', this._onClose);
     this._pressedInside = false;
     this._overlay.addEventListener('pointerdown', this._onPress);
     this._overlay.addEventListener('click', this._onBackdrop);
     document.addEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'flex';
+    // Focus left on a HUD button would let Space or Enter press it behind the
+    // panel. The container, not CLOSE: a held Enter would repeat into closing.
+    if (inLevel) {
+      // Keeps Tab off the HUD buttons behind the panel.
+      document.getElementById('hud-layer')?.setAttribute('inert', '');
+      document.getElementById('settings-overlay-inner')?.focus();
+    }
   }
 
-  close() {
+  // notify: false is for a scene shutting down, which must not be resumed.
+  close({ notify = true } = {}) {
     this._saveTools.close();
     for (const l of this._listeners) l.el.removeEventListener(l.evt, l.fn);
     this._listeners = [];
@@ -110,5 +127,9 @@ export class SettingsOverlay {
     this._overlay.removeEventListener('click', this._onBackdrop);
     document.removeEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'none';
+    document.getElementById('hud-layer')?.removeAttribute('inert');
+    const onClosed = this._onClosed;
+    this._onClosed = null;
+    if (notify) onClosed?.();
   }
 }

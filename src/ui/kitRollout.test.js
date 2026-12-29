@@ -167,3 +167,19 @@ describe('adopted surfaces leave painting to the kit', () => {
     expect(bad).toEqual([]);
   });
 });
+
+// #126: Settings during a level.
+describe('in-level Settings markup', () => {
+  it('the rail button is a primary kit button in the right rail', () => {
+    const button = doc.querySelector('#rail-right #open-settings-level');
+    expect(button?.className).toBe('ui-btn ui-btn--primary');
+    expect(button.textContent).toBe('🔧 Settings');
+  });
+
+  // Below the PAUSED layer the word prints across the panel.
+  it('the Settings panel stacks above the PAUSED layer', () => {
+    const z = (id) => Number(parseRules(css).find((r) => r.selector === id && /z-index/.test(r.body))
+      .body.match(/z-index:\s*(\d+)/)[1]);
+    expect(z('#settings-overlay')).toBeGreaterThan(z('#paused-overlay'));
+  });
+});

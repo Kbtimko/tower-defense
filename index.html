@@ -201,6 +201,10 @@
        GameScene toggles [hidden]; its cell stays reserved so nothing moves. */
     #cancel-btn { font-weight: bold; }
     #cancel-btn[hidden] { display: none; }
+    /* Out of flow: the rail centres its content, so another row would shift the
+       towers and Send Wave. */
+    #open-settings-level { position: absolute; left: 0; bottom: calc(28px * var(--hud-k));
+                           width: calc(2 * var(--hud-cell)); height: var(--hud-cell); }
 
     #pause-btn { font-weight: bold; }
     /* Paused is a state you can get stuck in, so the way back out is the
@@ -1048,10 +1052,13 @@
     .upgrade-node.locked-threshold { opacity:0.7; }
     .upgrade-node.locked-hero { opacity:0.4; cursor:not-allowed; }
     .upgrade-branch-subtitle { font-size:11px; color:#8899aa; margin-bottom:8px; margin-top:-6px; }
-    #settings-overlay { display:none; position:absolute; inset:0; z-index:16;
+    /* Above #paused-overlay (30): in a level the panel opens over a paused game. */
+    #settings-overlay { display:none; position:absolute; inset:0; z-index:31;
       background:rgba(0,0,0,0.7); align-items:center; justify-content:center; padding:24px; }
     #settings-overlay-inner { width:100%; max-width:420px;
-      border-radius:8px; padding:18px 22px; }
+      border-radius:8px; padding:18px 22px;
+      /* Takes focus in a level (not a control), so no ring. */
+      outline:none; }
     #settings-overlay-header { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
     #settings-overlay-title { font-size:18px; color:#6bf; font-weight:bold; flex:1; }
     #settings-close { padding:4px 10px; font-family:inherit; border-radius:4px; }
@@ -1328,6 +1335,7 @@
           <button id="wave-btn" class="ui-btn ui-btn--danger">▶ Send Wave 1</button>
           <div id="wave-preview" class="wave-preview ui-panel ui-panel--primary" role="tooltip" aria-hidden="true"></div>
         </span>
+        <button id="open-settings-level" class="ui-btn ui-btn--primary">🔧 Settings</button>
       </div>
       <!-- Radial build/upgrade menu (roadmap 3.3), driven by src/ui/RadialMenu.js.
            Items come before the hub: DOM order is slot order, so Tab matches the arrows. -->
@@ -1480,7 +1488,7 @@
       </div>
     </div>
     <div id="settings-overlay">
-      <div id="settings-overlay-inner" class="ui-panel">
+      <div id="settings-overlay-inner" class="ui-panel" tabindex="-1">
         <div id="settings-overlay-header">
           <span id="settings-overlay-title">Settings</span>
           <button id="settings-close" class="ui-btn ui-btn--danger">CLOSE</button>

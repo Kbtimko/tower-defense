@@ -117,13 +117,15 @@ const BLOCKED_ART_SAVE = {
 // A skip must end the arrival at once; the natural end (ARRIVAL.totalMs) and the
 // cardAtMs re-select would otherwise satisfy the end-state checks on their own.
 const SKIP_DONE_MS = 300;
-const IN_GAME_TARGETS = ['#pause-btn', '#speed-btn', '#open-codex', '.tower-btn', '#exit-btn', '#wave-btn', '.ability-btn-wrap'];
+const IN_GAME_TARGETS = ['#pause-btn', '#speed-btn', '#open-codex', '#open-settings-level', '.tower-btn', '#exit-btn', '#wave-btn', '.ability-btn-wrap'];
 // DOM overlays opened from map select. Their controls are in CSS px (not the scaled canvas), so
 // touch devices hold them to the full 44 px. Labels, not checkboxes: the label row is the target.
 // Only the first codex entries: the list scrolls, and every entry shares one rule.
 const CODEX_TARGETS = ['#codex-close', '.codex-tab', '#codex-list .codex-entry:nth-child(-n+3)'];
 const SETTINGS_TARGETS = ['#settings-close', '#settings-overlay input[type=range]', '.settings-mute label', '.save-tools button'];
-const OVERLAY_AUDITS = new Set([CODEX_TARGETS, SETTINGS_TARGETS]);
+// The in-level panel hides the save tools, so auditing them there would report them missing.
+const LEVEL_SETTINGS_TARGETS = SETTINGS_TARGETS.filter(s => s !== '.save-tools button');
+const OVERLAY_AUDITS = new Set([CODEX_TARGETS, SETTINGS_TARGETS, LEVEL_SETTINGS_TARGETS]);
 // Real HUD control that is hidden by design until a tower is armed: held to the rail rules
 // when visible, but never reported as `hidden` by layoutProblems.
 const RAIL_ONLY_TARGETS = ['#cancel-btn'];
@@ -433,13 +435,15 @@ async function worldMapAudit(page, pointerFine) {
     .map(p => `world map: ${p}`);
 }
 
-// Opens a map-select overlay with a real tap, audits + shoots it, closes it with a real tap.
-async function auditOverlay(page, deviceName, { open, root, close, targets, label, file }) {
+// Opens a DOM overlay with a real tap, audits + shoots it, closes it with a real tap.
+// `inspect` runs while it is still open.
+async function auditOverlay(page, deviceName, { open, root, close, targets, label, file, inspect }) {
   await tap(page, deviceName, open);
   await page.locator(root).waitFor({ state: 'visible', timeout: 5_000 });
   await page.waitForTimeout(400);
   const result = await audit(page, deviceName, label, targets);
   await shoot(page, file);
+  await inspect?.();
   await tap(page, deviceName, close);
   await page.locator(root).waitFor({ state: 'hidden', timeout: 5_000 });
   return { result, file };
@@ -2410,6 +2414,23 @@ const FLOW_ACTIONS = {
     await page.waitForTimeout(500);
     const b = await mapShot(page);
     if (!a.equals(b)) throw new Error('map changed while paused');
+  },
+  // Runs on the level step 18 left paused: the panel has to sit over PAUSED and leave it paused.
+  async 'level-settings'({ page, deviceName }, step, dir) {
+    const file = join(dir, shotName(step));
+    const { result } = await auditOverlay(page, deviceName, {
+      open: '#open-settings-level', root: '#settings-overlay', close: '#settings-close',
+      targets: LEVEL_SETTINGS_TARGETS, label: 'flow-level-settings', file,
+      async inspect() {
+        await expectVisible(page, '#save-tools', false);
+        const z = await page.evaluate(() => ['#settings-overlay', '#paused-overlay']
+          .map(sel => Number(getComputedStyle(document.querySelector(sel)).zIndex)));
+        if (!(z[0] > z[1])) throw new Error(`#settings-overlay z-index ${z[0]} not above #paused-overlay ${z[1]}`);
+      },
+    });
+    if (result.problems.length) throw new Error(result.problems.join('; '));
+    if (!await hasClass(page, '#paused-overlay', 'shown')) throw new Error('level not paused after CLOSE');
+    return { file };
   },
 };
 

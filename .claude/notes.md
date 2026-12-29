@@ -3,9 +3,16 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, mute during music fades)
+## Current Status (2026-12-29, Settings during a level)
 
-**2026-12-29: #122, PR from `fix/122-mute-during-fade` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-mute-during-fade-design.md`.
+**2026-12-29: #126, PR from `feat/126-settings-in-level` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-settings-in-level-design.md`.
+- **Done:** a Settings button under Send Wave opens the existing panel and pauses the game; closing it resumes only if the game was running. The Progress (save) tools stay on the world map only.
+- **Known gaps:** not checked on a real phone. No mute key or one-tap mute.
+- **Next:** #123 (`[auto]`, device checks when the Mac sleeps). #127 is new. The release to `main` is the user's call.
+
+## Earlier Status (2026-12-29, mute during music fades)
+
+**2026-12-29: #122, #206 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-mute-during-fade-design.md`.
 - **Done:** a fade moves a 0-1 level and multiplies it by the current music volume, so mute and slider changes hold.
 - **Smaller than logged:** Settings opens only from the world map, so players could hit it only in the last 0.25 s of music after leaving a map.
 - **Next:** #123 (`[auto]`, device checks when the Mac sleeps). #126 is new. The release to `main` is the user's call.
@@ -1092,7 +1099,8 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - ~~122. `[auto]` **Mute and volume changes are lost while music fades.**~~ Done 2026-12-29, PR from `fix/122-mute-during-fade`.
 - 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
-- 126. `[review]` **No mute or volume control during a level.** Settings opens only from the world map, so silencing the game mid-level means abandoning the level. Found 2026-12-29 while fixing #122.
+- ~~126. `[review]` **No mute or volume control during a level.**~~ Done 2026-12-29, PR from `feat/126-settings-in-level`.
+- 127. `[auto]` **The Codex in a level has the faults Settings avoids.** PAUSED is drawn across its text (z 20 against 30), and Space resumes the game behind it (both seen in a browser 2026-12-29). From the code: closing it resumes the game under "Abandon level?", and Space pressed twice does the same without the Codex. Copy what #126 did in `_openSettings` and `SettingsOverlay`.
 - 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).

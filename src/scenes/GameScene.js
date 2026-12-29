@@ -87,6 +87,7 @@ import { RadialMenu, RADIAL_HUB } from '../ui/RadialMenu.js';
 import { buildItems, ringItems, ringHub, unlockMapNumber, previewRadius } from '../systems/radialItems.js';
 import { describeBranchPreview, describeUpgradeDelta } from '../systems/towerDetail.js';
 import { summarizeWave }      from '../systems/wavePreview.js';
+import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 import { CodexOverlay }       from '../ui/CodexOverlay.js';
 import { shouldAutoPause }    from '../systems/shellLifecycle.js';
 import { PHONE_PORTRAIT_QUERY } from '../data/mobile.js';
@@ -520,6 +521,7 @@ export default class GameScene extends Phaser.Scene {
     });
     document.getElementById('pause-btn').addEventListener('click', () => this._onPauseToggle());
     document.getElementById('open-codex')?.addEventListener('click', () => this._openCodex());
+    document.getElementById('open-settings-level')?.addEventListener('click', () => this._openSettings());
     this._hintDetachers = [
       attachHint(document.getElementById('pause-btn'), () => HINTS.pause),
       attachHint(document.getElementById('open-codex'), () => HINTS.codex),
@@ -616,6 +618,26 @@ export default class GameScene extends Phaser.Scene {
     if (!this._userPaused) this.scene.pause();
     this._codexOverlay.open(buildCatalog(progressFromSave(this.game.registry.get('save'))), {
       onClose: () => { if (!this._userPaused) this.scene.resume(); },
+    });
+  }
+
+  // Unlike the codex, this remembers whether the level was running: it can be
+  // opened under "Abandon level?", which has already paused the scene.
+  _openSettings() {
+    if (this.over || this.won || this._settingsOverlay?.isOpen) return;
+    const am = this.game.registry.get('audio');
+    if (!am) return;
+    this._closeRadial();
+    // The inspector cards stack above the panel and would take its Escape.
+    this.inspector?.dismiss();
+    this.inspector?.hidePeek();
+    const wasRunning = !this.scene.isPaused();
+    if (wasRunning) this.scene.pause();
+    this._settingsOverlay ??= new SettingsOverlay(am, this.game);
+    this._settingsOverlay.open({
+      inLevel: true,
+      // Auto-pause can set _userPaused while the panel is up.
+      onClose: () => { if (wasRunning && !this._userPaused) this.scene.resume(); },
     });
   }
 
@@ -725,6 +747,8 @@ export default class GameScene extends Phaser.Scene {
     this._wavePreview = null;
     this._codexOverlay?.close();
     this._codexOverlay = null;
+    this._settingsOverlay?.close({ notify: false });
+    this._settingsOverlay = null;
     this._storyDialog?.close();
     this._results?.close();
     this._inputCtl?.destroy();
@@ -759,7 +783,7 @@ export default class GameScene extends Phaser.Scene {
     document.getElementById('game')?.classList.remove('life-lost-frame');
     document.querySelectorAll('#game .game-toast').forEach(el => el.remove());
     // Remove all DOM listeners without tracking refs: clone replaces the node
-    ['wave-btn','speed-btn','pause-btn','msg-btn','msg-cancel-btn','exit-btn','story-dismiss','open-codex','cancel-btn'].forEach(id => {
+    ['wave-btn','speed-btn','pause-btn','msg-btn','msg-cancel-btn','exit-btn','story-dismiss','open-codex','open-settings-level','cancel-btn'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.replaceWith(el.cloneNode(true));
     });
