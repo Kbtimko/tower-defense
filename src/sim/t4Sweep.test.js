@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { ANCHOR_TIERS, anchoredPlan, runT4Sweep, sweepMaps, watchAnchor } from './t4Sweep.js';
 import { WIN_MULTIPLIER_MAX } from './deficit.js';
 import { rankSlots } from './buildPolicy.js';
@@ -141,9 +141,12 @@ describe('sweepMaps', () => {
 });
 
 describe('runT4Sweep', () => {
+  // A sweep is hundreds of whole-map runs, so both tests read this one.
+  const map = MAPS.find(m => m.id === 6);
+  let res;
+  beforeAll(() => { res = runT4Sweep(map, MAP_WAVES[map.id]); }, 120000);
+
   it('returns a baseline and one row per tower type and anchor tier on a real map', () => {
-    const map = sweepMaps()[0];
-    const res = runT4Sweep(map, MAP_WAVES[map.id]);
     expect(res.map).toBe(map);
     expect(res.baseline.label).toEqual(expect.any(String));
     expect(res.rows).toHaveLength(Object.keys(TOWER_DEFS).length * 3);
@@ -161,14 +164,13 @@ describe('runT4Sweep', () => {
     expect(res.rows.some(r => r.tier !== 'T3' && r.multiplier !== null && r.reachedWave !== null)).toBe(true);
     expect(res.baseline.livesKept).toBeGreaterThanOrEqual(0);
     expect(res.baseline.livesKept).toBeLessThanOrEqual(1);
-  }, 120000);
+  });
 
   // Map 6's barracks 4A wins at x1.27 holding 4A, but its anchor dies short of
   // 4A at the baseline's x1.00: reach read from the lives run printed it as @-.
   it('reads reach from the win run (map 6 barracks 4A)', () => {
-    const map = MAPS.find(m => m.id === 6);
-    const row = runT4Sweep(map, MAP_WAVES[map.id]).rows.find(r => r.type === 'barracks' && r.tier === '4A');
+    const row = res.rows.find(r => r.type === 'barracks' && r.tier === '4A');
     expect(row.multiplier).not.toBeNull();
     expect(row.reachedWave).not.toBeNull();
-  }, 120000);
+  });
 });
