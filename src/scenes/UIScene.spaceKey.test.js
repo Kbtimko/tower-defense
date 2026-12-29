@@ -16,6 +16,7 @@ vi.mock('phaser', () => ({
 // MAPS is read at UIScene module load — keep import order consistent with sibling tests.
 import UIScene from './UIScene.js';
 import { SettingsOverlay } from '../ui/SettingsOverlay.js';
+import { CodexOverlay } from '../ui/CodexOverlay.js';
 
 function setupMinimalDOM() {
   document.body.textContent = '';
@@ -233,6 +234,58 @@ describe('UIScene keys with the Settings panel over a level', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true }));
 
     expect(document.getElementById('settings-overlay').style.display).toBe('none');
+    expect(emit).not.toHaveBeenCalled();
+
+    press('Escape');
+    expect(emit).toHaveBeenCalledWith('ui:cancel');
+  });
+});
+
+// #127: the same for the Codex.
+describe('UIScene keys with the Codex over a level', () => {
+  beforeEach(setupMinimalDOM);
+
+  const panel = (display) => {
+    for (const id of ['codex-overlay', 'codex-tabs', 'codex-list', 'codex-detail', 'codex-close']) {
+      const n = document.createElement('div');
+      n.id = id;
+      document.body.appendChild(n);
+    }
+    document.getElementById('codex-overlay').style.display = display;
+  };
+
+  it('open: Space, Q, W, E and Escape emit nothing and Space keeps its default', () => {
+    panel('flex');
+    const { scene, emit } = makeUIScene('paused');
+    scene._bindDOMEvents();
+
+    const space = press(' ');
+    for (const k of ['q', 'w', 'e', 'Escape']) press(k);
+
+    expect(emit).not.toHaveBeenCalled();
+    expect(space.defaultPrevented).toBe(false);
+  });
+
+  it('hidden: Space toggles pause', () => {
+    panel('none');
+    const { scene, emit } = makeUIScene();
+    scene._bindDOMEvents();
+
+    press(' ');
+
+    expect(emit).toHaveBeenCalledWith('ui:pause-toggle');
+  });
+
+  it('a held Escape closes the real panel without cancelling; a fresh press cancels', () => {
+    panel('none');
+    const { scene, emit } = makeUIScene('paused');
+    scene._bindDOMEvents();
+    new CodexOverlay().open(null, { inLevel: true });
+
+    press('Escape');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true }));
+
+    expect(document.getElementById('codex-overlay').style.display).toBe('none');
     expect(emit).not.toHaveBeenCalled();
 
     press('Escape');

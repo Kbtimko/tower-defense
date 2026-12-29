@@ -80,11 +80,13 @@ export default class UIScene extends Phaser.Scene {
       // a scene.pause(), and Space must still resume it.
       if (!this.scene.isActive('GameScene') && !this.scene.isPaused('GameScene')) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      // Level keys are dead behind the Settings panel. No preventDefault: Space
-      // still presses a focused CLOSE. Escape is left to the panel, which works
-      // because this listener was added before the panel's own, so it still sees
-      // the panel open.
-      if (document.getElementById('settings-overlay')?.style.display === 'flex') return;
+      // Level keys are dead behind the Settings and Codex panels. No
+      // preventDefault: Space still presses a focused CLOSE. Escape is left to
+      // the panel, which works because this listener was added before the panel's
+      // own, so it still sees the panel open.
+      const panelOpen = ['settings-overlay', 'codex-overlay']
+        .some(id => document.getElementById(id)?.style.display === 'flex');
+      if (panelOpen) return;
       if (e.key === ' ') {
         e.preventDefault();
         this.game.events.emit('ui:pause-toggle');
@@ -92,7 +94,7 @@ export default class UIScene extends Phaser.Scene {
       }
       // GameScene ignores this unless a build/aim/reposition mode is active.
       if (e.key === 'Escape') {
-        // A held Escape that closed Settings must not go on to disarm a tower.
+        // A held Escape that closed Settings or the Codex must not go on to disarm a tower.
         if (!e.repeat) this.game.events.emit('ui:cancel');
         return;
       }

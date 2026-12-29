@@ -602,27 +602,34 @@ export default class GameScene extends Phaser.Scene {
       btn.textContent = '▶ Resume';
       btn.classList.add('paused');
     } else {
-      this.scene.resume();
+      // "Abandon level?" holds its own pause; its Cancel button resumes.
+      if (document.getElementById('game-msg').style.display !== 'block') this.scene.resume();
       overlay.classList.remove('shown');
       btn.textContent = '⏸ Pause';
       btn.classList.remove('paused');
     }
   }
 
-  // Reading a stat block should not cost lives. Opening pauses a running game;
-  // closing resumes it ONLY if the player had not paused deliberately — the
-  // same rule the exit-confirm dialog already uses.
+  // Reading a stat block should not cost lives. Remembers whether the level was
+  // running: the codex can be opened under "Abandon level?", which has already
+  // paused the scene.
   _openCodex() {
-    if (this.over || this.won) return;
-    if (!this._codexOverlay) this._codexOverlay = new CodexOverlay();
-    if (!this._userPaused) this.scene.pause();
+    if (this.over || this.won || this._codexOverlay?.isOpen) return;
+    this._closeRadial();
+    // The inspector cards stack above the panel and would take its Escape.
+    this.inspector?.dismiss();
+    this.inspector?.hidePeek();
+    const wasRunning = !this.scene.isPaused();
+    if (wasRunning) this.scene.pause();
+    this._codexOverlay ??= new CodexOverlay();
     this._codexOverlay.open(buildCatalog(progressFromSave(this.game.registry.get('save'))), {
-      onClose: () => { if (!this._userPaused) this.scene.resume(); },
+      inLevel: true,
+      // Auto-pause can set _userPaused while the panel is up.
+      onClose: () => { if (wasRunning && !this._userPaused) this.scene.resume(); },
     });
   }
 
-  // Unlike the codex, this remembers whether the level was running: it can be
-  // opened under "Abandon level?", which has already paused the scene.
+  // Same pause handshake as the codex.
   _openSettings() {
     if (this.over || this.won || this._settingsOverlay?.isOpen) return;
     const am = this.game.registry.get('audio');
@@ -745,7 +752,7 @@ export default class GameScene extends Phaser.Scene {
     this._syncAnimSpeed(1);
     this._wavePreview?.destroy();
     this._wavePreview = null;
-    this._codexOverlay?.close();
+    this._codexOverlay?.close({ notify: false });
     this._codexOverlay = null;
     this._settingsOverlay?.close({ notify: false });
     this._settingsOverlay = null;

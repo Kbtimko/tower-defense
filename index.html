@@ -1105,10 +1105,10 @@
     .wp-empty { font-size: 24px; color: #789; }
 
     /* Codex overlay */
-    #codex-overlay { display: none; position: absolute; inset: 0; z-index: 20;
+    #codex-overlay { display: none; position: absolute; inset: 0; z-index: 31;
       background: rgba(0,0,0,0.72); align-items: center; justify-content: center; padding: 20px; }
     #codex-overlay-inner { width: 100%; max-width: 900px; max-height: 100%; display: flex;
-      flex-direction: column; border-radius: 8px; padding: 16px; }
+      flex-direction: column; border-radius: 8px; padding: 16px; outline: none; }
     #codex-overlay-header { display: flex; align-items: center; gap: 14px; padding-bottom: 10px;
       border-bottom: 1px solid #2a3a4a; }
     #codex-overlay-title { font-size: 18px; color: #ffd700; font-weight: bold; }
@@ -1541,7 +1541,7 @@
       </div>
     </div>
     <div id="codex-overlay">
-      <div id="codex-overlay-inner" class="ui-panel">
+      <div id="codex-overlay-inner" class="ui-panel" tabindex="-1">
         <div id="codex-overlay-header">
           <span id="codex-overlay-title">📚 Codex</span>
           <div id="codex-tabs">
