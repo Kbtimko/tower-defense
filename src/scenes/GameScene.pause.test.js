@@ -13,7 +13,27 @@ vi.mock('phaser', () => ({
   },
 }));
 
+vi.mock('../entities/Hero.js', async () => {
+  const { HEROES } = await import('../data/heroes.js');
+  return {
+    Hero: class {
+      constructor(scene, { x, y, heroId }) {
+        Object.assign(this, { x, y, heroId, def: HEROES[heroId], level: 1, dead: false });
+      }
+      update() {}
+      destroy() {}
+    },
+  };
+});
+vi.mock('../entities/Enemy.js', () => ({
+  Enemy: class { constructor(scene, opts) { Object.assign(this, opts, { dead: false }); } },
+}));
+vi.mock('../systems/AmbientBackgroundLayer.js', () => ({
+  AmbientBackgroundLayer: class { update() {} destroy() {} },
+}));
+
 import GameScene from './GameScene.js';
+import { loadShippedDOM, liveScene, startLevel } from './gameSceneHarness.js';
 import { PHONE_PORTRAIT_QUERY } from '../data/mobile.js';
 
 function setupDOM() {
@@ -307,5 +327,47 @@ describe('GameScene._wireShellListeners', () => {
     document.removeEventListener('visibilitychange', scene._onShellChange);
     delete document.hidden;
     expect(scene._userPaused).toBe(true);
+  });
+});
+
+// #127: pausing and unpausing must not restart the level under the question.
+describe('GameScene pause toggle under "Abandon level?"', () => {
+  const $ = (id) => document.getElementById(id);
+  let scene;
+
+  beforeEach(() => {
+    loadShippedDOM();
+    scene = liveScene();
+    let paused = false;
+    Object.assign(scene.scene, {
+      pause: vi.fn(() => { paused = true; }),
+      resume: vi.fn(() => { paused = false; }),
+      isPaused: () => paused,
+    });
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    scene._showConfirmExit();
+  });
+
+  afterEach(() => { scene.shutdown(); });
+
+  it('toggled twice it never resumes, and Cancel then resumes once', () => {
+    scene._onPauseToggle();
+    scene._onPauseToggle();
+
+    expect(scene.scene.resume).not.toHaveBeenCalled();
+    expect(scene._userPaused).toBe(false);
+    expect($('paused-overlay').classList.contains('shown')).toBe(false);
+
+    $('msg-cancel-btn').click();
+
+    expect(scene.scene.resume).toHaveBeenCalledOnce();
+  });
+
+  it('toggled once, Cancel leaves the level paused', () => {
+    scene._onPauseToggle();
+
+    $('msg-cancel-btn').click();
+
+    expect(scene.scene.resume).not.toHaveBeenCalled();
   });
 });

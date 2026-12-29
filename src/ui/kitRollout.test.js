@@ -177,9 +177,10 @@ describe('in-level Settings markup', () => {
   });
 
   // Below the PAUSED layer the word prints across the panel.
-  it('the Settings panel stacks above the PAUSED layer', () => {
+  it('the Settings and Codex panels stack above the PAUSED layer', () => {
     const z = (id) => Number(parseRules(css).find((r) => r.selector === id && /z-index/.test(r.body))
       .body.match(/z-index:\s*(\d+)/)[1]);
     expect(z('#settings-overlay')).toBeGreaterThan(z('#paused-overlay'));
+    expect(z('#codex-overlay')).toBeGreaterThan(z('#paused-overlay'));
   });
 });

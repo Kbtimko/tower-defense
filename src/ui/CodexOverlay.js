@@ -33,7 +33,11 @@ export class CodexOverlay {
     this._onClose   = null;
   }
 
-  open(catalog, { initialTab = 'towers', initialEntry = null, onClose = null } = {}) {
+  get isOpen() {
+    return this._overlay?.style.display === 'flex';
+  }
+
+  open(catalog, { initialTab = 'towers', initialEntry = null, inLevel = false, onClose = null } = {}) {
     if (!this._overlay) return;
     this._catalog = catalog;
     this._tab     = TABS.includes(initialTab) ? initialTab : 'towers';
@@ -52,15 +56,22 @@ export class CodexOverlay {
 
     this._overlay.style.display = 'flex';
     this._renderList(initialEntry);
+    if (inLevel) {
+      // Keeps Tab and Enter off the HUD buttons behind the panel.
+      document.getElementById('hud-layer')?.setAttribute('inert', '');
+      document.getElementById('codex-overlay-inner')?.focus();
+    }
   }
 
-  close() {
+  // notify: false is for a scene shutting down, which must not be resumed.
+  close({ notify = true } = {}) {
     if (!this._overlay) return;
     this._teardown();
     this._overlay.style.display = 'none';
+    document.getElementById('hud-layer')?.removeAttribute('inert');
     const cb = this._onClose;
     this._onClose = null;
-    cb?.();
+    if (notify) cb?.();
   }
 
   _bind(el, evt, fn, group) {
