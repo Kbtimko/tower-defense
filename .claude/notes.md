@@ -1077,6 +1077,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
 - 124. `[review]` **Project cleanup** (audited 2026-12-27, nothing removed; the user picks what goes).
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
+    - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).
   - Unused files: `src/ui/HUD.js` (empty stub), `scripts/validate-pr4.mjs` (points at one machine's npx cache). Used by tests only: `burnSource` in `sourceBuilders.js`.
   - 19 worktrees besides the main checkout (2026-12-29), most of them merged. See step 5 of the prompt.
   - Tests: keep them, but move scene tests off map 0's live coordinates onto a small fixture map, and see whether `t4Sweep` and `waveTiming` (47 s of 129 s test time) can sample fewer cases.
