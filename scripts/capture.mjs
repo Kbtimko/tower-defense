@@ -2546,14 +2546,22 @@ async function main() {
       }
       if (opts.flow) {
         const r = await runAwake(() => captureFlow(browser, base, deviceName, exp),
-          { failed: f => !f.pass, label: `${deviceName} (${engine}) flow` });
+          {
+            failed: f => !f.pass,
+            describe: f => [...f.steps.filter(s => s.status === 'fail').map(s => `${s.id}: ${s.detail}`), ...f.problems].join('; '),
+            label: `${deviceName} (${engine}) flow`,
+          });
         results.push({ ...r, engine });
         continue;
       }
       if (opts.screens) {
         // layout holds an entry per audit, clean ones too; console problems alone don't fail the run.
         const r = await runAwake(() => captureScreens(browser, base, deviceName, opts),
-          { failed: s => s.layout.some(l => l.problems.length > 0), label: `${deviceName} screens` });
+          {
+            failed: s => s.layout.some(l => l.problems.length > 0),
+            describe: s => s.layout.flatMap(l => l.problems.map(p => `${l.label}: ${p}`)).join('; '),
+            label: `${deviceName} screens`,
+          });
         results.push(r);
         r.screens.forEach(f => console.log(f));
         if (r.problems.length) console.log(`  (${r.problems.length} console problems)`);

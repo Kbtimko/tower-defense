@@ -26,8 +26,10 @@ export function watchSleep({ now = Date.now } = {}) {
 }
 
 // Runs a device check, and once more if it failed and was suspended on the way.
-export async function runAwake(run, { failed, label, log = console.log, watch = watchSleep }) {
+export async function runAwake(run, { failed, describe, label, log = console.log, watch = watchSleep }) {
   const slept = ms => `the Mac slept (or the harness was suspended) for ${Math.round(ms / 1000)} s`;
+  // The rerun deletes the first attempt's screenshots, so this is all that is left of it.
+  let firstFailure = null;
   for (let attempts = 1; ; attempts++) {
     const watcher = watch();
     let result, error, threw = false, sleptMs;
@@ -41,7 +43,9 @@ export async function runAwake(run, { failed, label, log = console.log, watch = 
     }
     const suspect = sleptMs > 0 && (threw || failed(result));
     if (suspect && attempts === 1) {
-      log(`RERUN ${label}: it failed and ${slept(sleptMs)}`);
+      const reason = threw ? String(error?.message ?? error).split('\n')[0] : describe(result);
+      firstFailure = reason.replace(/\s*[\r\n]+\s*/g, ' ');
+      log(`RERUN ${label}: it failed and ${slept(sleptMs)}. First failure: ${firstFailure}`);
       continue;
     }
     const sleepNote = suspect ? `SLEEP ${label}: ${slept(sleptMs)}, on the rerun too, so this failure may not be the game's` : null;
@@ -54,6 +58,6 @@ export async function runAwake(run, { failed, label, log = console.log, watch = 
       }
       throw error;
     }
-    return { ...result, sleptMs, attempts, sleepNote };
+    return { ...result, sleptMs, attempts, sleepNote, firstFailure };
   }
 }

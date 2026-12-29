@@ -99,17 +99,19 @@ describe('runAwake', () => {
       return { stop };
     };
     const log = vi.fn();
-    const go = () => runAwake(run, { failed, label: 'ipad flow', log, watch });
+    const why = vi.fn(r => r.why ?? `bad ${r.id}`);
+    const go = () => runAwake(run, { failed, describe: why, label: 'ipad flow', log, watch });
     return { run, log, stops, go };
   }
 
   it('reruns a failure that slept and keeps the passing second result', async () => {
     const h = harness([fail, 12_000], [pass, 0]);
-    expect(await h.go()).toEqual({ ...pass, sleptMs: 0, attempts: 2, sleepNote: null });
+    expect(await h.go()).toEqual({ ...pass, sleptMs: 0, attempts: 2, sleepNote: null, firstFailure: 'bad bad' });
     expect(h.log).toHaveBeenCalledTimes(1);
     expect(h.log.mock.calls[0][0]).toContain('ipad flow');
     expect(h.log.mock.calls[0][0]).toContain('12 s');
-    expect(h.log.mock.calls[0][0]).toContain('the Mac slept (or the harness was suspended)');
+    expect(h.log.mock.calls[0][0]).toBe(
+      'RERUN ipad flow: it failed and the Mac slept (or the harness was suspended) for 12 s. First failure: bad bad');
   });
 
   it('runs no more than twice and notes a second slept failure', async () => {
@@ -124,26 +126,27 @@ describe('runAwake', () => {
 
   it('adds no note when the second failure did not sleep', async () => {
     const h = harness([fail, 12_000], [fail, 0]);
-    expect(await h.go()).toEqual({ ...fail, sleptMs: 0, attempts: 2, sleepNote: null });
+    expect(await h.go()).toEqual({ ...fail, sleptMs: 0, attempts: 2, sleepNote: null, firstFailure: 'bad bad' });
   });
 
   it('keeps a pass that slept', async () => {
     const h = harness([pass, 12_000], [fail, 0]);
-    expect(await h.go()).toEqual({ ...pass, sleptMs: 12_000, attempts: 1, sleepNote: null });
+    expect(await h.go()).toEqual({ ...pass, sleptMs: 12_000, attempts: 1, sleepNote: null, firstFailure: null });
     expect(h.run).toHaveBeenCalledTimes(1);
     expect(h.log).not.toHaveBeenCalled();
   });
 
   it('does not rerun a failure that never slept', async () => {
     const h = harness([fail, 0], [pass, 0]);
-    expect(await h.go()).toEqual({ ...fail, sleptMs: 0, attempts: 1, sleepNote: null });
+    expect(await h.go()).toEqual({ ...fail, sleptMs: 0, attempts: 1, sleepNote: null, firstFailure: null });
     expect(h.run).toHaveBeenCalledTimes(1);
     expect(h.log).not.toHaveBeenCalled();
   });
 
   it('reruns a throw that slept', async () => {
-    const h = harness([new Error('boom'), 12_000], [pass, 0]);
-    expect(await h.go()).toEqual({ ...pass, sleptMs: 0, attempts: 2, sleepNote: null });
+    const h = harness([new Error('boom\n  at step 3'), 12_000], [pass, 0]);
+    expect(await h.go()).toEqual({ ...pass, sleptMs: 0, attempts: 2, sleepNote: null, firstFailure: 'boom' });
+    expect(h.log.mock.calls[0][0]).toMatch(/\. First failure: boom$/);
     expect(h.stops).toHaveLength(2);
     h.stops.forEach(stop => expect(stop).toHaveBeenCalledTimes(1));
   });
@@ -167,5 +170,24 @@ describe('runAwake', () => {
     expect(boom.message).toBe('boom');
     expect(h.run).toHaveBeenCalledTimes(1);
     expect(h.stops[0]).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a multi-line reason on one line', async () => {
+    const h = harness([{ ...fail, why: 'send wave:\nno enemies\r\n  after 5 s' }, 12_000], [pass, 0]);
+    const reason = 'send wave: no enemies after 5 s';
+    expect((await h.go()).firstFailure).toBe(reason);
+    expect(h.log.mock.calls[0][0].endsWith(`First failure: ${reason}`)).toBe(true);
+    expect(h.log.mock.calls[0][0]).not.toMatch(/[\r\n]/);
+  });
+
+  it('logs the first failure when the rerun then throws after a sleep', async () => {
+    const h = harness([fail, 12_000], [new Error('browser closed'), 7000]);
+    await expect(h.go()).rejects.toThrow(/browser closed\nSLEEP ipad flow/);
+    expect(h.log.mock.calls[0][0]).toMatch(/First failure: bad bad$/);
+  });
+
+  it('returns a failing second result after a first throw', async () => {
+    const h = harness([new Error('boom'), 12_000], [fail, 0]);
+    expect(await h.go()).toEqual({ ...fail, sleptMs: 0, attempts: 2, sleepNote: null, firstFailure: 'boom' });
   });
 });
