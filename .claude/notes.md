@@ -3,12 +3,17 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, device checks notice sleep)
+## Current Status (2026-12-29, the Codex during a level)
 
-**2026-12-29: #123, PR from `fix/123-sleep-aware-checks` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-sleep-aware-checks-design.md`.
+**2026-12-29: #127, PR from `fix/127-codex-in-level` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-codex-in-level-design.md`.
+- **Done:** the Codex in a level now behaves like Settings: drawn over PAUSED, level keys and the HUD are dead behind it, and closing it resumes only a level that was running. Space or Pause pressed twice under "Abandon level?" no longer resumes the game.
+- **Next:** #128 (`[auto]`, small). `[review]` items #121 and #125 wait for the user. The release to `main` is the user's call.
+
+## Earlier Status (2026-12-29, device checks notice sleep)
+
+**2026-12-29: #123, #208 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-sleep-aware-checks-design.md`.
 - **Done:** a `--flow` or `--screens` device that fails after the Mac slept runs once more (`scripts/sleepWatch.mjs`). A `RERUN` line gives the first failure's reason; a `SLEEP` line means the rerun was hit too.
 - **Known gaps:** `--screens` uses the same wrapper but was not run with a sleep. `npm run perf` and the unit tests do not notice a sleep.
-- **Next:** #127 (`[auto]`, the Codex in a level). The release to `main` is the user's call.
 
 ## Earlier Status (2026-12-29, Settings during a level)
 
@@ -1107,7 +1112,8 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - ~~122. `[auto]` **Mute and volume changes are lost while music fades.**~~ Done 2026-12-29, PR from `fix/122-mute-during-fade`.
 - 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
 - ~~126. `[review]` **No mute or volume control during a level.**~~ Done 2026-12-29, PR from `feat/126-settings-in-level`.
-- 127. `[auto]` **The Codex in a level has the faults Settings avoids.** PAUSED is drawn across its text (z 20 against 30), and Space resumes the game behind it (both seen in a browser 2026-12-29). From the code: closing it resumes the game under "Abandon level?", and Space pressed twice does the same without the Codex. Copy what #126 did in `_openSettings` and `SettingsOverlay`.
+- ~~127. `[auto]` **The Codex in a level has the faults Settings avoids.**~~ Done 2026-12-29, PR from `fix/127-codex-in-level`.
+- 128. `[auto]` **PAUSED covers the "Abandon level?" question.** Pause, then Exit (or the other way round): the word is drawn across the title and text (`#game-msg` z 20, `#paused-overlay` z 30; seen in a browser 2026-12-29). Settings and the Codex (z 31) must stay above the box. Also make `#game-msg` inert in `SettingsOverlay`, as `CodexOverlay` does: with Settings open over the question, Tab still reaches Cancel, which resumes the level behind the panel (from the code).
 - 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).

@@ -18,7 +18,7 @@ Status: approved under the backlog's `[auto]` rule, 2026-12-29.
 ## Design
 
 - `#codex-overlay` goes to z 31, the same as Settings: above PAUSED (30), below the story dialog (55).
-- `CodexOverlay.open` takes `inLevel`; with it, `#hud-layer` is inert and focus moves to `#codex-overlay-inner` until close. `close({ notify: false })` skips `onClose`. `isOpen` as in Settings.
+- `CodexOverlay.open` takes `inLevel`; with it, `#hud-layer` and `#game-msg` ("Abandon level?") are inert and focus moves to `#codex-overlay-inner` until close. `close({ notify: false })` skips `onClose`. `isOpen` and the backdrop press guard are as in Settings.
 - `_openCodex` follows `_openSettings`: nothing if already open; close the radial and the inspector cards; pause and later resume only if the level was running.
 - `UIScene` ignores level keys while either panel is open.
 - `_onPauseToggle` does not resume while "Abandon level?" is up. It still clears the player's pause, so Cancel then resumes the level.
