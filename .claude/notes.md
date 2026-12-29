@@ -3,7 +3,14 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, project clean-up)
+## Current Status (2026-12-29, mute during music fades)
+
+**2026-12-29: #122, PR from `fix/122-mute-during-fade` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-mute-during-fade-design.md`.
+- **Done:** a fade moves a 0-1 level and multiplies it by the current music volume, so mute and slider changes hold.
+- **Smaller than logged:** Settings opens only from the world map, so players could hit it only in the last 0.25 s of music after leaving a map.
+- **Next:** #123 (`[auto]`, device checks when the Mac sleeps). #126 is new. The release to `main` is the user's call.
+
+## Earlier Status (2026-12-29, project clean-up)
 
 **2026-12-29: clean-up (#124), PR from `chore/124-cleanup` into `visual/integration`.**
 - **Done:** `docs/captures`, `src/ui/HUD.js` and `scripts/validate-pr4.mjs` deleted; a checkout's tracked files go from 142 MB to 74 MB. Rally and move scene tests use `src/scenes/fixtureMap.testutil.js`, so redrawing map 0 breaks no scene test. The two `runT4Sweep` tests share one sweep.
@@ -1083,8 +1090,9 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 123. `[auto]` **Device checks fail when the Mac sleeps mid-run.** On 2026-12-24 (battery, lid closed) all 15 failed flows had been interrupted by a sleep in `pmset -g log`; the page clock stops while the harness timeout runs on. `caffeinate -i` did not prevent it. Have the harness notice a sleep (wall clock against page clock) and rerun that device, or say so in the failure. Until then keep the lid open and the charger in, and check the power log before blaming load or the code.
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
-- 122. `[auto]` **Mute and volume changes are lost while music fades.** `_fadeTo` in `AudioManager.js` works out its target volume when the fade starts, so its next tick overwrites the change; muting in the first 1.5 s of a wave can leave the combat track playing. The test "volume and mute reach every playing track" misses it because it checks before a fade tick.
+- ~~122. `[auto]` **Mute and volume changes are lost while music fades.**~~ Done 2026-12-29, PR from `fix/122-mute-during-fade`.
 - 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
+- 126. `[review]` **No mute or volume control during a level.** Settings opens only from the world map, so silencing the game mid-level means abandoning the level. Found 2026-12-29 while fixing #122.
 - 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).

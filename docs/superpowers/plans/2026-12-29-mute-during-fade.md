@@ -16,7 +16,7 @@
 
 **Files:** Modify `src/systems/AudioManager.js`; Test `src/systems/AudioManager.test.js`
 
-- [ ] **Step 1: Add the failing tests**, directly after the `volume and mute reach every playing track, faded-out ones included` test, inside the same `describe` (it has `boot`, `openMap`, `game`, `am`):
+- [x] **Step 1: Add the failing tests**, directly after the `volume and mute reach every playing track, faded-out ones included` test, inside the same `describe` (it has `boot`, `openMap`, `game`, `am`):
 
 ```js
   describe('settings changed while music fades', () => {
@@ -86,9 +86,9 @@
   });
 ```
 
-- [ ] **Step 2: Run** `npx vitest run src/systems/AudioManager.test.js`. Expected: all five new tests FAIL on volume values, every existing test passes.
+- [x] **Step 2: Run** `npx vitest run src/systems/AudioManager.test.js`. Expected: all five new tests FAIL on volume values, every existing test passes.
 
-- [ ] **Step 3: Implement** in `src/systems/AudioManager.js`:
+- [x] **Step 3: Implement** in `src/systems/AudioManager.js`:
 
 In `_reapplyActiveVolumes`, replace the whole `if (s.__channel === 'music') { ... } else { ... }` with:
 ```js
@@ -118,6 +118,8 @@ In `_fadeTo`, rename the parameter `targetVol` to `targetLevel` and replace the 
       sound.setVolume(sound.__level * this.getEffectiveVolume('music'));
 ```
 
-- [ ] **Step 4: Run** `npx vitest run src/systems/AudioManager.test.js src/scenes/MapSelectScene.menuMusic.test.js` and `npx eslint src/systems`. Expected: all pass, exit 0.
+- [x] **Step 4: Run** `npx vitest run src/systems/AudioManager.test.js src/scenes/MapSelectScene.menuMusic.test.js` and `npx eslint src/systems`. Expected: all pass, exit 0.
 
-- [ ] **Step 5: Commit** both files by name: `fix(audio): mute and volume changes hold while music fades (#122)`, ending with the attribution lines given in the dispatch.
+- [x] **Step 5: Commit** both files by name: `fix(audio): mute and volume changes hold while music fades (#122)`, ending with the attribution lines given in the dispatch.
+
+_Done 2026-12-29 in `4388a48`: the five new tests failed first, then passed. Review: no findings in the change._
