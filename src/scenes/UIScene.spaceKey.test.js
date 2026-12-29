@@ -15,6 +15,7 @@ vi.mock('phaser', () => ({
 
 // MAPS is read at UIScene module load — keep import order consistent with sibling tests.
 import UIScene from './UIScene.js';
+import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 
 function setupMinimalDOM() {
   document.body.textContent = '';
@@ -165,5 +166,58 @@ describe('UIScene keys outside gameplay (world map after a level)', () => {
     expect(e.defaultPrevented).toBe(true);
     expect(emit).toHaveBeenCalledWith('ui:pause-toggle');
     document.removeEventListener('keydown', scene._onKeyDown);
+  });
+});
+
+// #126: Space would resume the level behind the panel and Q/W/E would fire abilities.
+describe('UIScene keys with the Settings panel over a level', () => {
+  beforeEach(setupMinimalDOM);
+
+  const panel = (display) => {
+    for (const id of ['settings-overlay', 'settings-close', 'mute-all', 'vol-master', 'vol-master-val',
+      'vol-sfx', 'vol-sfx-val', 'vol-music', 'vol-music-val']) {
+      const n = document.createElement(id.startsWith('vol-') || id === 'mute-all' ? 'input' : 'div');
+      n.id = id;
+      document.body.appendChild(n);
+    }
+    document.getElementById('settings-overlay').style.display = display;
+  };
+
+  it('open panel: Space, Q, W, E and Escape emit nothing and Space keeps its default', () => {
+    panel('flex');
+    const { scene, emit } = makeUIScene('paused');
+    scene._bindDOMEvents();
+
+    const space = press(' ');
+    for (const k of ['q', 'w', 'e', 'Escape']) press(k);
+
+    expect(emit).not.toHaveBeenCalled();
+    // Space still has to press a focused CLOSE.
+    expect(space.defaultPrevented).toBe(false);
+  });
+
+  it('hidden panel: Space toggles pause', () => {
+    panel('none');
+    const { scene, emit } = makeUIScene();
+    scene._bindDOMEvents();
+
+    press(' ');
+
+    expect(emit).toHaveBeenCalledWith('ui:pause-toggle');
+  });
+
+  // The guard reads the panel before the panel's own listener hides it, which
+  // holds because UIScene bound first. An armed tower must survive the Escape.
+  it('Escape closes the real panel without cancelling the level mode', () => {
+    panel('none');
+    const { scene, emit } = makeUIScene('paused');
+    scene._bindDOMEvents();
+    new SettingsOverlay({ getSettings: () => ({ masterVol: 1, sfxVol: 1, musicVol: 1, muted: false }) })
+      .open({ inLevel: true });
+
+    press('Escape');
+
+    expect(document.getElementById('settings-overlay').style.display).toBe('none');
+    expect(emit).not.toHaveBeenCalled();
   });
 });

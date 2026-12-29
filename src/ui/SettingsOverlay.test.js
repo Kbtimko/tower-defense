@@ -340,4 +340,65 @@ describe('SettingsOverlay', () => {
     expect(button.querySelector('.mb-label').textContent).toBe('Settings');
     expect(button.querySelector('.mb-ico').textContent).toBe('🔧');
   });
+
+  // #126: in a level the Progress block must not be reachable.
+  it('open({ inLevel: true }) hides the Progress block, and a later open() shows it again', () => {
+    loadShippedDOM();
+    const ov = new SettingsOverlay(makeAm(), makeGame());
+    ov.open({ inLevel: true });
+    expect(document.getElementById('save-tools').hidden).toBe(true);
+    ov.close();
+    ov.open();
+    expect(document.getElementById('save-tools').hidden).toBe(false);
+  });
+
+  it('open({ inLevel: true }) leaves the save buttons unwired', () => {
+    loadShippedDOM();
+    const reset = () => document.getElementById('save-reset');
+    const ov = new SettingsOverlay(makeAm(), makeGame());
+    ov.open({ inLevel: true });
+    reset().click();
+    expect(reset().textContent).toBe('Reset progress');
+    ov.close();
+    ov.open();
+    reset().click();
+    expect(reset().textContent).toBe('Erase everything');
+  });
+
+  it.each([
+    ['CLOSE', () => document.getElementById('settings-close').click()],
+    ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+    ['a backdrop press', () => {
+      const overlay = document.getElementById('settings-overlay');
+      overlay.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }],
+  ])('onClose runs once when closed by %s', (_name, dismiss) => {
+    const onClose = vi.fn();
+    const ov = new SettingsOverlay(makeAm());
+    ov.open({ onClose });
+    dismiss();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    ov.close();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('close({ notify: false }) drops onClose, also for a later open and close', () => {
+    const onClose = vi.fn();
+    const ov = new SettingsOverlay(makeAm());
+    ov.open({ onClose });
+    ov.close({ notify: false });
+    ov.open();
+    ov.close();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('isOpen follows open and close', () => {
+    const ov = new SettingsOverlay(makeAm());
+    expect(ov.isOpen).toBe(false);
+    ov.open();
+    expect(ov.isOpen).toBe(true);
+    ov.close();
+    expect(ov.isOpen).toBe(false);
+  });
 });
