@@ -210,6 +210,12 @@ shatter) optional. Author facing right, moving right.
   red seams, a jagged crown of spines along its back, a heavy head pointing right
   with several glowing red eyes, low wide stance, hive overlord
   ```
+- **overmind** — `Veth Overmind` (final boss), hive queen, tint `#b06cff`. Shipped art is `scripts/blender/overmind.py`:
+  ```
+  towering alien hive queen seen from above at a high angle, tall fan crown of
+  golden spines, violet chitin under heavy pale armour plates, a glowing yellow
+  core in her chest, two long scythe arms, six dark legs, swollen brood sac
+  ```
 - **mender** — `Veth Mender`, support healer, ground, tint `#6effaa`:
   ```
   hunched alien support creature, pale green chitin, swollen translucent sacs

@@ -29,7 +29,8 @@ function legacyView(run, want) {
 // others moved up to 27 px apart for the shared tower platform. Maps 1 and 2 followed on
 // 2026-12-28, when they were redrawn, then 3, 4, 6 and 7. The old layouts of maps 4 and 7 live on in
 // preRefactorMaps.json with their original numbers, which shows the simulator itself did not change.
-// Never re-record that file.
+// Never re-record that file. Map 9's entries were re-recorded with the final boss (#102), whose
+// wave replaced four of its last six titans.
 describe("waveTiming 'onClear' reproduces the pre-#51 simulator", () => {
   for (const map of MAPS) {
     const waves = MAP_WAVES[map.id];

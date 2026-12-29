@@ -172,7 +172,7 @@ describe('GameScene._startWave', () => {
 });
 
 describe('GameScene._spawnEnemy boss music', () => {
-  function spawnTitans(mapId, count) {
+  function spawnBosses(mapId, ...types) {
     const playMusic = vi.fn();
     const scene = Object.create(GameScene.prototype);
     Object.assign(scene, {
@@ -180,15 +180,19 @@ describe('GameScene._spawnEnemy boss music', () => {
       pathMgr: { path: [{ x: 0, y: 0 }] },
       game: { registry: { get: () => ({ playMusic }) } },
     });
-    for (let i = 0; i < count; i++) scene._spawnEnemy({ def: { type: 'titan' }, scaleFactor: 1 });
+    for (const type of types) scene._spawnEnemy({ def: { type }, scaleFactor: 1 });
     return playMusic.mock.calls;
   }
 
-  it.each([[4, 'boss-mid'], [9, 'boss-final']])('map %i switches to %s on the first titan only', (mapId, track) => {
-    expect(spawnTitans(mapId, 2)).toEqual([[track]]);
+  it.each([[4, 'boss-mid', 'titan'], [9, 'boss-final', 'overmind']])('map %i switches to %s on its first %s only', (mapId, track, boss) => {
+    expect(spawnBosses(mapId, boss, boss)).toEqual([[track]]);
+  });
+
+  it('Last Light keeps its track for the Overmind, whatever titans come first', () => {
+    expect(spawnBosses(9, 'titan', 'titan')).toEqual([]);
   });
 
   it('a map without a boss track keeps its music', () => {
-    expect(spawnTitans(5, 1)).toEqual([]);
+    expect(spawnBosses(5, 'titan')).toEqual([]);
   });
 });

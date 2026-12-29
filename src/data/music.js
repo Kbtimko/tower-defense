@@ -1,5 +1,8 @@
 export const BOSS_MUSIC = { 4: 'boss-mid', 9: 'boss-final' };
 
+// The enemy whose arrival starts the map's boss track.
+export const BOSS_MUSIC_CUE = { 4: 'titan', 9: 'overmind' };
+
 /** Every track the menu (`'menu'`) or a map can play. */
 export function musicKeysFor(id) {
   if (id === 'menu') return ['menu'];

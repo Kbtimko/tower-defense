@@ -89,7 +89,7 @@ function frameScene({ mapId = 0, lives = 1, startLives = 20, onFinalWave = true 
 function enemyAtBase() {
   return {
     x: 0, y: 0, waypointIndex: 0, currentSpeed: 10000, dead: false,
-    statusEffects: { stun: { active: false } }, update() {},
+    statusEffects: { stun: { active: false } }, update() {}, def: {},
   };
 }
 

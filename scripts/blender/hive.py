@@ -296,14 +296,15 @@ def titan():
 
 
 UNITS = dict(drone=drone, skitter=skitter, mender=mender, colossus=colossus, phantom=phantom, titan=titan)
-for unit in A.get('unit', ','.join(UNITS)).split(','):
-    reset(cell=CELL, px_per_unit=PPU[unit], foot_px=48); C, move, attack, death = UNITS[unit]()
-    for st, n in FRAMES.items():
-        fn = dict(move=move, attack=attack, death=death)[st]
-        if not fn: continue
-        if st == 'move': n = LONG_WALK.get(unit, n)
-        for row, yaw in enumerate(VIEWS.values()):
-            C.root.rotation_euler = (0, 0, math.radians(yaw))
-            for i in range(n):
-                if PREVIEW and i != dict(move=1, attack=3, death=n - 3)[st]: continue
-                C.dark(False); fn(i / n if st == 'move' else i / (n - 1)); shoot(f'{OUT}/{unit}/t1_{st}_{row}_{i}.png')
+if __name__ == '__main__':   # overmind.py borrows the rig
+    for unit in A.get('unit', ','.join(UNITS)).split(','):
+        reset(cell=CELL, px_per_unit=PPU[unit], foot_px=48); C, move, attack, death = UNITS[unit]()
+        for st, n in FRAMES.items():
+            fn = dict(move=move, attack=attack, death=death)[st]
+            if not fn: continue
+            if st == 'move': n = LONG_WALK.get(unit, n)
+            for row, yaw in enumerate(VIEWS.values()):
+                C.root.rotation_euler = (0, 0, math.radians(yaw))
+                for i in range(n):
+                    if PREVIEW and i != dict(move=1, attack=3, death=n - 3)[st]: continue
+                    C.dark(False); fn(i / n if st == 'move' else i / (n - 1)); shoot(f'{OUT}/{unit}/t1_{st}_{row}_{i}.png')

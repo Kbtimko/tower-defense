@@ -44,6 +44,7 @@ function variantConfig(config, variant) {
     directions:  'directions'  in v ? v.directions  : config.directions,
     ownTierSize: 'ownTierSize' in v ? v.ownTierSize : config.ownTierSize,
     muzzle:      'muzzle'      in v ? v.muzzle      : config.muzzle,
+    tint:        'tint'        in v ? v.tint        : config.tint,
     states: { ...config.states, ...v.states },
   };
 }
@@ -153,7 +154,11 @@ export class EntitySprite {
         scene.anims.create({
           key,
           frames: def.atlasPrefix
-            ? Array.from({ length: def.frames }, (_, i) => ({ key: this._config.atlas.key, frame: this._frameName(def, row, i) }))
+            ? Array.from({ length: def.frames }, (_, i) => ({
+                key: this._config.atlas.key, frame: this._frameName(def, row, i),
+                // Extra ms on the last frame, for a pose held past its animation.
+                ...(def.linger && i === def.frames - 1 && { duration: def.linger }),
+              }))
             : scene.anims.generateFrameNumbers(texture, { start, end: start + def.frames - 1 }),
           frameRate: def.frameRate ?? 10,
           repeat: LOOPING.has(st) ? -1 : 0,
@@ -168,12 +173,17 @@ export class EntitySprite {
   }
 
   _directional(def) {
-    return def?.rows > 1 || Boolean(def?.atlasPrefix && this._config.directions);
+    return def?.rows > 1 || Boolean(def?.atlasPrefix && this._directions(def) > 1);
+  }
+
+  // A state may be drawn from fewer sides than the rest of its atlas.
+  _directions(def) {
+    return def.directions ?? this._config.directions ?? 1;
   }
 
   // Direction rows that exist as art: a full ring stores its right half only.
   _rows(def) {
-    const n = def.atlasPrefix ? this._config.directions ?? 1 : def.rows ?? 1;
+    const n = def.atlasPrefix ? this._directions(def) : def.rows ?? 1;
     return Array.from({ length: n }, (_, r) => r).filter(r => !this.turns || !mirrorHeading(r, n).flip);
   }
 
@@ -184,7 +194,7 @@ export class EntitySprite {
   // Texture arguments for a state's first frame in the current direction.
   _stillFrame(state) {
     const def = this._config.states[state];
-    if (def.atlasPrefix) return [this._config.atlas.key, this._frameName(def, this._row, 0)];
+    if (def.atlasPrefix) return [this._config.atlas.key, this._frameName(def, this._directional(def) ? this._row : 0, 0)];
     return def.rows > 1 ? [this._keys[state], this._row] : [this._keys[state]];
   }
 
@@ -193,6 +203,7 @@ export class EntitySprite {
   setVariant(variant) {
     if (!this.active || variant === this._variant) return;
     this._variant = variant;
+    const { tint } = this._config;
     this._resolve(variant);
     if (!this._config.directions) this._row = 0;
     else if (this.turns) this._faceRow(headingRow(this._angle, this._config.directions));
@@ -203,6 +214,7 @@ export class EntitySprite {
       this.shadow.setPosition(shadow.x, shadow.y);
       this._shadowSize = { width: shadow.width, height: shadow.height };
     }
+    if (this._config.tint !== tint && !this._flashed) this._applyBaseTint();
     this._applyTierScale();
     this._createAnims();
     const state = this._states.has(this._lastState) ? this._lastState : this._defaultState;

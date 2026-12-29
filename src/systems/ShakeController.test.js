@@ -18,6 +18,16 @@ describe('ShakeController', () => {
     expect(scene._shake).toHaveBeenCalledWith(600, 0.020);
   });
 
+  it('a boss changing phase shakes the map, less than her death', () => {
+    const scene = makeScene();
+    new ShakeController(scene);
+    scene.events.emit('boss-phase', { bossType: 'overmind' });
+    scene.events.emit('boss-died', { bossType: 'overmind' });
+    const [phase, death] = scene._shake.mock.calls;
+    expect(phase[0]).toBeLessThan(death[0]);
+    expect(phase[1]).toBeLessThan(death[1]);
+  });
+
   it('airstrike-impact triggers 250ms medium shake', () => {
     const scene = makeScene();
     new ShakeController(scene);

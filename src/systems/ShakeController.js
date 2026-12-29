@@ -2,6 +2,7 @@ import { getRenderScale } from './renderScale.js';
 
 export const SHAKES = {
   'boss-died':        { duration: 600, intensity: 0.020 },
+  'boss-phase':       { duration: 350, intensity: 0.012 },
   'airstrike-impact': { duration: 250, intensity: 0.012 },
   'emp-pulse':        { duration: 200, intensity: 0.008 },
 };

@@ -7396,15 +7396,15 @@
     "totalWaves": 18,
     "livesRemaining": 6,
     "livesLost": 4,
-    "goldFinal": 366,
+    "goldFinal": 359,
     "towersBuilt": 20,
-    "kills": 480,
+    "kills": 501,
     "leaked": 4,
-    "blockedSeconds": 533.3,
-    "soldierDeaths": 421,
-    "heroBlockedSeconds": 233.6,
-    "heroDeaths": 17,
-    "heroDamageDealt": 5035,
+    "blockedSeconds": 528.2,
+    "soldierDeaths": 417,
+    "heroBlockedSeconds": 235.03,
+    "heroDeaths": 16,
+    "heroDamageDealt": 4406,
     "heroLevel": 2,
     "waveLog": [
       {
@@ -7597,11 +7597,11 @@
       {
         "wave": 18,
         "goldAtWaveStart": 24,
-        "goldAfter": 366,
+        "goldAfter": 359,
         "towersBuilt": 20,
         "livesLost": 0,
         "livesRemaining": 6,
-        "heroDamageDealt": 5035,
+        "heroDamageDealt": 4406,
         "heroLevel": 2,
         "timedOut": false
       }
@@ -7615,15 +7615,15 @@
     "totalWaves": 18,
     "livesRemaining": 10,
     "livesLost": 0,
-    "goldFinal": 346,
+    "goldFinal": 339,
     "towersBuilt": 20,
-    "kills": 484,
+    "kills": 505,
     "leaked": 0,
-    "blockedSeconds": 916.1,
-    "soldierDeaths": 295,
-    "heroBlockedSeconds": 233.6,
-    "heroDeaths": 17,
-    "heroDamageDealt": 5035,
+    "blockedSeconds": 891.4,
+    "soldierDeaths": 288,
+    "heroBlockedSeconds": 235.03,
+    "heroDeaths": 16,
+    "heroDamageDealt": 4406,
     "heroLevel": 2,
     "waveLog": [
       {
@@ -7816,11 +7816,11 @@
       {
         "wave": 18,
         "goldAtWaveStart": 4,
-        "goldAfter": 346,
+        "goldAfter": 339,
         "towersBuilt": 20,
         "livesLost": 0,
         "livesRemaining": 10,
-        "heroDamageDealt": 5035,
+        "heroDamageDealt": 4406,
         "heroLevel": 2,
         "timedOut": false
       }

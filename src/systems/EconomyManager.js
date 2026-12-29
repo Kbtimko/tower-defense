@@ -26,8 +26,8 @@ export class EconomyManager {
     this._emitter.emit('economy:update', { gold: this.gold, lives: this.lives });
   }
 
-  loseLife() {
-    this.lives = Math.max(0, this.lives - 1);
+  loseLife(count = 1) {
+    this.lives = Math.max(0, this.lives - count);
     this._emitter.emit('economy:update', { gold: this.gold, lives: this.lives });
     if (this.lives <= 0) this._emitter.emit('game:defeat');
   }

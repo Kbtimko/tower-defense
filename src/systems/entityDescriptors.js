@@ -33,6 +33,12 @@ function describeEnemyEntry(type) {
   return { kind: 'enemy', type, name: enemy.name, icon: enemy.icon };
 }
 
+function abilityText(def) {
+  if (def.heal) return `Heals nearby enemies every ${def.heal.interval}s`;
+  if (def.boss) return 'Hatches drones and skitters until her shell breaks. If she reaches the gate, the map is lost';
+  return null;
+}
+
 export function describeEnemy(type) {
   if (!Object.hasOwn(ENEMY_DEFS, type)) return null;
   const def = ENEMY_DEFS[type];
@@ -47,7 +53,7 @@ export function describeEnemy(type) {
     armor:  def.armor,
     reward: def.reward,
     flying: def.flying,
-    ability: def.heal ? `Heals nearby enemies every ${def.heal.interval}s` : null,
+    ability: abilityText(def),
     vulnerableTo: vulnerableTo.map(describeMatchupEntry),
     resists:      resists.map(describeMatchupEntry),
   };

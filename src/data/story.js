@@ -109,7 +109,7 @@ export const STORY_SEQUENCES = {
   ] },
 
   brief_last_light: { panels: [
-    { speaker: 'command', text: "Everything they have left is here, between you and the hive-core. Six waves of their absolute best." },
+    { speaker: 'command', text: "Everything they have left is here, between you and the hive-core. It will be their absolute best." },
     { speaker: 'veth',    text: 'If we fall, the silence will be very long, little commander. For both of us.' },
     { speaker: 'rael',    text: 'This is Rael, Sol Vanguard. If we hold here, Earth lives. So we hold. We do not fall.' },
   ] },
@@ -196,5 +196,11 @@ export const STORY_PANELS = {
   last_light: { waves: {
     6: { headline: 'Final Transmission — Wave 6', body: 'Six waves of their absolute best. This is what we trained for.' },
     12: { headline: "Rael's Last Log — Wave 12", body: 'Six waves left. If we fall here, no one is left to defend Earth. We do not fall.' },
+    17: { headline: 'Command — Something is waking', body: 'The Overmind is coming for you herself. Break her shell and hit the core. If she reaches the gate, we lose everything.' },
   } },
+};
+
+// Said under the boss's health bar as she enters a phase; nothing stops for it.
+export const BOSS_LINES = {
+  overmind: { 1: { speaker: 'rael', text: "Shell's cracked! Everything on the core, now!" } },
 };

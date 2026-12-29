@@ -4,6 +4,7 @@ plus the towers' shared platform image when there is one.
 /usr/bin/python3 scripts/blender/pack_atlas.py FRAMES_DIR towers 128
 /usr/bin/python3 scripts/blender/pack_atlas.py FRAMES_DIR units 160
 /usr/bin/python3 scripts/blender/pack_atlas.py FRAMES_DIR enemies 192 fade      corpses dissolve over their last two frames
+/usr/bin/python3 scripts/blender/pack_atlas.py FRAMES_DIR enemies 256 fade      the Overmind, who needs a bigger cell
 """
 import sys, json, pathlib
 from PIL import Image
@@ -46,7 +47,7 @@ for px, cell in ((1, CELL), (2, CELL * 2)):
         art = fade({f.stem: load(f, cell) for f in sorted((SRC / t).glob('*.png'))})
         boxes = {n: im.getchannel('A').getbbox() for n, im in art.items()}
         sizes = {n: (b[2] - b[0], b[3] - b[1]) for n, b in boxes.items()}
-        W, (pos, H) = min(((w, shelves(sizes, w)) for w in range(256 * px, 1024 * px + 1, 32)), key=lambda c: (max(c[0], c[1][1]) > 2048, c[0] * c[1][1]))
+        W, (pos, H) = min(((w, shelves(sizes, w)) for w in range(256 * px, 1024 * px + 1, 32)), key=lambda c: (max(c[0], c[1][1]) > 2048, max(c[0], c[1][1]) > 4096, c[0] * c[1][1]))
         sheet = Image.new('RGBA', (W, H)); frames = {}
         for n, (x, y) in pos.items():
             b, (w, h) = boxes[n], sizes[n]; sheet.paste(art[n].crop(b), (x, y))
