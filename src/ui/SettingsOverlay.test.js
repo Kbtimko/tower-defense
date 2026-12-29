@@ -401,4 +401,21 @@ describe('SettingsOverlay', () => {
     ov.close();
     expect(ov.isOpen).toBe(false);
   });
+
+  // Left on a HUD button, Space or Enter would press it behind the panel. CLOSE
+  // is not the target: a held Enter would repeat straight into it.
+  it('open({ inLevel: true }) moves focus off the HUD button into the panel', () => {
+    loadShippedDOM();
+    document.getElementById('open-settings-level').focus();
+    new SettingsOverlay(makeAm(), makeGame()).open({ inLevel: true });
+    expect(document.activeElement).toBe(document.getElementById('settings-overlay-inner'));
+  });
+
+  it('open() from the world map leaves focus where it was', () => {
+    loadShippedDOM();
+    const button = document.getElementById('open-settings');
+    button.focus();
+    new SettingsOverlay(makeAm(), makeGame()).open();
+    expect(document.activeElement).toBe(button);
+  });
 });

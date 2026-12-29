@@ -81,7 +81,9 @@ export default class UIScene extends Phaser.Scene {
       if (!this.scene.isActive('GameScene') && !this.scene.isPaused('GameScene')) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       // Level keys are dead behind the Settings panel. No preventDefault: Space
-      // still presses a focused CLOSE, and Escape is left to the panel.
+      // still presses a focused CLOSE. Escape is left to the panel, which works
+      // because this listener was added before the panel's own, so it still sees
+      // the panel open.
       if (document.getElementById('settings-overlay')?.style.display === 'flex') return;
       if (e.key === ' ') {
         e.preventDefault();
