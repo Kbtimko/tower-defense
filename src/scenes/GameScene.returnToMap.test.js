@@ -38,7 +38,7 @@ function makeScene({ mapId = 0, saved = 0, lives = null } = {}) {
   scene.won = false;
   scene.kills = 0;
   scene._userPaused = false;
-  scene.scene = { pause: vi.fn(), resume: vi.fn(), start: vi.fn() };
+  scene.scene = { pause: vi.fn(), resume: vi.fn(), start: vi.fn(), isPaused: () => false };
   scene.saveMgr = {
     getStars: (id) => stars[id] ?? 0,
     setStars: (id, s) => { stars[id] = Math.max(stars[id] ?? 0, s); },

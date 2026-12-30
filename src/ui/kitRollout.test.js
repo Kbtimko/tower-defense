@@ -168,6 +168,9 @@ describe('adopted surfaces leave painting to the kit', () => {
   });
 });
 
+const zIndex = (id) => Number(parseRules(css).find((r) => r.selector === id && /z-index/.test(r.body))
+  .body.match(/z-index:\s*(\d+)/)[1]);
+
 // #126: Settings during a level.
 describe('in-level Settings markup', () => {
   it('the rail button is a primary kit button in the right rail', () => {
@@ -178,9 +181,29 @@ describe('in-level Settings markup', () => {
 
   // Below the PAUSED layer the word prints across the panel.
   it('the Settings and Codex panels stack above the PAUSED layer', () => {
-    const z = (id) => Number(parseRules(css).find((r) => r.selector === id && /z-index/.test(r.body))
-      .body.match(/z-index:\s*(\d+)/)[1]);
-    expect(z('#settings-overlay')).toBeGreaterThan(z('#paused-overlay'));
-    expect(z('#codex-overlay')).toBeGreaterThan(z('#paused-overlay'));
+    expect(zIndex('#settings-overlay')).toBeGreaterThan(zIndex('#paused-overlay'));
+    expect(zIndex('#codex-overlay')).toBeGreaterThan(zIndex('#paused-overlay'));
+  });
+});
+
+// #128: "Abandon level?" can be asked of a paused level.
+describe('abandon question stacking', () => {
+  it('sits above the PAUSED layer', () => {
+    expect(zIndex('#game-msg')).toBeGreaterThan(zIndex('#paused-overlay'));
+  });
+
+  // At an equal z-index the later sibling paints on top.
+  it.each(['#settings-overlay', '#codex-overlay'])('stays behind %s', (panel) => {
+    expect(zIndex('#game-msg')).toBeLessThanOrEqual(zIndex(panel));
+    const question = doc.querySelector('#game-msg');
+    const over = doc.querySelector(panel);
+    expect(over.parentElement).toBe(question.parentElement);
+    expect(question.compareDocumentPosition(over) & doc.defaultView.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // PAUSED is 300px wide; a narrower box leaves a slice of the word beside it.
+  it('is wider than the word behind it', () => {
+    const rule = parseRules(css).find((r) => r.selector === '#game-msg' && /min-width/.test(r.body));
+    expect(rule?.body).toMatch(/min-width:\s*340px/);
   });
 });

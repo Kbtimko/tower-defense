@@ -396,9 +396,11 @@
     #wave-btn:disabled, .ability-btn:disabled { pointer-events: none; }
     #wave-btn-wrap:has(> #wave-btn:disabled),
     .ability-btn-wrap:has(> .ability-btn:disabled) { cursor: not-allowed; }
+    /* Above #paused-overlay (30) and wide enough to hide the word; Settings and the
+       Codex, also 31 and later in the document, still cover it. */
     #game-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-                border-radius: 12px;
-                padding: 28px 38px; text-align: center; display: none; z-index: 20; }
+                border-radius: 12px; min-width: 340px;
+                padding: 28px 38px; text-align: center; display: none; z-index: 31; }
     #game-msg h2 { font-size: 26px; margin-bottom: 8px; }
     #game-msg p { color: #aaa; margin-bottom: 14px; font-size: 13px; }
     #game-msg button { padding: 9px 22px; border-radius: 6px; font-size: 14px; }

@@ -186,13 +186,15 @@ describe('GameScene Settings during a level', () => {
     expect(panel()).toBe('none');
   });
 
-  it('shutdown with the panel open leaves the HUD usable for the next level', () => {
+  it('shutdown with the panel open leaves the HUD and the question usable for the next level', () => {
     scene._openSettings();
     expect($('hud-layer').hasAttribute('inert')).toBe(true);
+    expect($('game-msg').hasAttribute('inert')).toBe(true);
 
     scene.shutdown();
     live = false;
 
     expect($('hud-layer').hasAttribute('inert')).toBe(false);
+    expect($('game-msg').hasAttribute('inert')).toBe(false);
   });
 });

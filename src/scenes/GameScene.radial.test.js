@@ -430,7 +430,7 @@ describe('GameScene radial wiring', () => {
   describe('modes close the radial', () => {
     it('the "Abandon level?" confirm closes it, so nothing stays live under the dialog', () => {
       const s = makeScene();
-      s.scene = { pause: vi.fn() };
+      s.scene = { pause: vi.fn(), isPaused: () => false };
       tapZone(s, 0);
       s._showConfirmExit();
       expect(isOpen()).toBe(false);
