@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 import {
   planApply, setGroundLine, renderSpriteVariants, parseSpriteVariants, describeStep, CHECK_STEPS,
 } from './applyPlan.js';
-import { SPRITE_MANIFEST } from '../data/sprites.js';
+import { SPRITE_MANIFEST } from '../../scripts/art/__fixtures__/flatSprites.js';
+import { SPRITE_MANIFEST as SHIPPED } from '../data/sprites.js';
 
 const CACHE = '/c';
 const FACING = { default: true, tower_archer: false };
@@ -193,15 +194,28 @@ describe('planApply', () => {
   });
 });
 
+describe('Blender art', () => {
+  it('is refused: a flat strip would not fit an atlas or a direction sheet', () => {
+    for (const [category, type] of [['tower', 'cannon'], ['enemy', 'brute']]) {
+      const id = `${category}_${type}`;
+      expect(() => planApply({
+        picks: { batch: 'b', picks: { [id]: 0 }, flip: [], reroll: [] },
+        job: { batch: 'b', assets: [{ assetId: id, kind: 'sprite', category, type, entity: id, mirror: true }] },
+        metas: { [id]: { 0: meta() } }, cache: CACHE, manifest: SHIPPED, timestamp: 'TS',
+      })).toThrow(`${category}/${type} is Blender art`);
+    }
+  });
+});
+
 describe('setGroundLine', () => {
-  const text = readFileSync(join(process.cwd(), 'src/data/sprites.js'), 'utf8');
+  const text = readFileSync(join(process.cwd(), 'scripts/art/__fixtures__/flatSprites.js'), 'utf8');
   // Derived, not hard-coded: a re-pick of base archer rewrites this very line, and
   // these tests run as apply's own gate.
   const [archerLine, footY, width] = /\n( {4}ground: \{ footY: (-?[\d.]+), width: (-?[\d.]+) \},)/
     .exec(text.slice(text.indexOf("category: 'tower', type: 'archer',"))).slice(1);
   const current = { footY: Number(footY), width: Number(width) };
 
-  it('rewrites exactly one line of the real sprites.js', () => {
+  it('rewrites exactly one line', () => {
     const next = { footY: current.footY + 1.5, width: current.width + 2 };
     const out = setGroundLine(text, 'tower', 'archer', next);
     const before = text.split('\n');

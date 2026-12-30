@@ -13,8 +13,10 @@ vi.mock('phaser', () => ({
 
 import { Enemy } from './Enemy.js';
 import { STATUS_DRAW } from '../data/fx.js';
+import { getSpriteConfig } from '../data/sprites.js';
 import { ENEMY_DEFS } from '../data/enemies.js';
 import { hpBarGeometry } from '../systems/hpBar.js';
+import { spriteTextureKey } from '../systems/spriteKeys.js';
 
 const makeGraphics = () => ({
   clear() {}, fillStyle() {}, fillCircle() {}, fillRect() {},
@@ -677,8 +679,10 @@ describe('healer badge (#101)', () => {
       { registry: { get: k => k === 'spriteKeys' ? ['sprite-enemy-mender-move'] : null } },
       { textures: { exists: () => true }, anims: { exists: () => true } });
     expect(e._sprite.active).toBe(true);
-    expect(e._badge.y).toBe(badgeY(ENEMY_DEFS.mender, 48, 48));
-    expect(rects(e._hpBar).at(-1)[2]).toBe(hpBarGeometry(ENEMY_DEFS.mender.radius, 48, 48).top);
+    const { width, height } = getSpriteConfig('enemy', 'mender').body;
+    expect(height).not.toBe(48); // or the cell would pass for the body
+    expect(e._badge.y).toBe(badgeY(ENEMY_DEFS.mender, width, height));
+    expect(rects(e._hpBar).at(-1)[2]).toBe(hpBarGeometry(ENEMY_DEFS.mender.radius, width, height).top);
   });
 
   it('goes when the mender dies', () => {
@@ -687,5 +691,73 @@ describe('healer badge (#101)', () => {
     expect(e._badge.visible).toBe(true);
     e.playDeathAnimation();
     expect(e._badge.visible).toBe(false);
+  });
+});
+
+// #115: the first bar was drawn before the sprite existed, so it was laid out from
+// def.radius and jumped on the first hit.
+describe('Enemy first HP bar (#115)', () => {
+  const FRAME_PX = 128;
+
+  const makeSprite = () => ({
+    setOrigin() {}, setTint() {}, clearTint() {}, setTintFill() {},
+    setTexture() {}, play() {}, on() {},
+    setScale(x, y = x) { this.displayWidth = FRAME_PX * x; this.displayHeight = FRAME_PX * y; },
+  });
+  const makeShadow = () => ({
+    setPosition() { return this; }, setDisplaySize() { return this; }, setAlpha() { return this; },
+  });
+
+  const build = (def, { art }) => {
+    const graphics = () => {
+      const g = makeGraphics();
+      g.clears = 0; // the bar clears once per draw
+      g.rects = [];
+      g.clear = () => { g.clears += 1; g.rects = []; };
+      g.fillRect = (x, y, w, h) => { g.rects.push({ x, y, w, h }); };
+      g.setPosition = (x, y) => { g.pos = { x, y }; return g; };
+      return g;
+    };
+    const keys = art
+      ? ['move', 'death'].map((state) => spriteTextureKey('enemy', def.type, state))
+      : [];
+    const scene = {
+      add: { graphics, existing() {}, sprite: makeSprite, image: makeShadow },
+      textures: { exists: () => true },
+      anims: { exists: () => true },
+      events: { emit() {} },
+      game: { registry: { get: (k) => (k === 'spriteKeys' ? keys : null) } },
+    };
+    const enemy = new Enemy(scene, { def, startX: 0, startY: 0 });
+    // Outline, background, fill: the background is the bar's full rectangle.
+    const barRect = () => enemy._hpBar.rects[1];
+    return { enemy, barRect };
+  };
+
+  it.each(Object.keys(ENEMY_DEFS))('%s: the bar does not move on the first hit', (type) => {
+    const { enemy, barRect } = build(ENEMY_DEFS[type], { art: true });
+    expect(enemy._sprite.active).toBe(true);
+    expect(enemy._hpBar.clears).toBe(1);
+    const first = barRect();
+
+    enemy.takeDamage(1);
+
+    expect(barRect()).toEqual(first);
+  });
+
+  it('lays an enemy without art out from its radius', () => {
+    const def = ENEMY_DEFS.titan;
+    const { enemy, barRect } = build(def, { art: false });
+    expect(enemy._sprite.active).toBe(false);
+    expect(enemy._hpBar.clears).toBe(1);
+    expect(barRect()).toEqual({ x: -def.radius * 1.1, y: -def.radius - 8, w: def.radius * 2.2, h: 4 });
+  });
+
+  it('puts the healer badge above the first bar', () => {
+    const def = ENEMY_DEFS.mender;
+    const { enemy } = build(def, { art: true });
+    const { width, height } = enemy._sprite.getDisplaySize();
+    const { top } = hpBarGeometry(def.radius, width, height);
+    expect(enemy._badge.pos).toEqual({ x: 0, y: top - STATUS_DRAW.healBadge.lift });
   });
 });

@@ -302,4 +302,143 @@ describe('SettingsOverlay', () => {
     expect(game.registry.get('autoSend')).toBe(false);
     expect(game._store.save.setSettings).toHaveBeenCalledWith({ autoSend: false });
   });
+
+  it('a drag that starts inside the panel and ends on the backdrop does not close it', () => {
+    new SettingsOverlay(makeAm()).open();
+    const overlay = document.getElementById('settings-overlay');
+    // The browser sends that click to the common ancestor: the overlay.
+    document.getElementById('vol-master').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(overlay.style.display).toBe('flex');
+  });
+
+  it('a press and click on the backdrop closes it, also after a drag from inside', () => {
+    new SettingsOverlay(makeAm()).open();
+    const overlay = document.getElementById('settings-overlay');
+    document.getElementById('vol-master').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(overlay.style.display).toBe('none');
+  });
+
+  it('a press from before the last close does not block the next backdrop click', () => {
+    const ov = new SettingsOverlay(makeAm());
+    ov.open();
+    document.getElementById('vol-master').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    ov.close();
+    ov.open();
+    const overlay = document.getElementById('settings-overlay');
+    overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(overlay.style.display).toBe('none');
+  });
+
+  it('the map screen button that opens this panel is labelled Settings', () => {
+    loadShippedDOM();
+    const button = document.getElementById('open-settings');
+    expect(button.getAttribute('aria-label')).toBe('Settings');
+    expect(button.querySelector('.mb-label').textContent).toBe('Settings');
+    expect(button.querySelector('.mb-ico').textContent).toBe('🔧');
+  });
+
+  // #126: in a level the Progress block must not be reachable.
+  it('open({ inLevel: true }) hides the Progress block, and a later open() shows it again', () => {
+    loadShippedDOM();
+    const ov = new SettingsOverlay(makeAm(), makeGame());
+    ov.open({ inLevel: true });
+    expect(document.getElementById('save-tools').hidden).toBe(true);
+    ov.close();
+    ov.open();
+    expect(document.getElementById('save-tools').hidden).toBe(false);
+  });
+
+  it('open({ inLevel: true }) leaves the save buttons unwired', () => {
+    loadShippedDOM();
+    const reset = () => document.getElementById('save-reset');
+    const ov = new SettingsOverlay(makeAm(), makeGame());
+    ov.open({ inLevel: true });
+    reset().click();
+    expect(reset().textContent).toBe('Reset progress');
+    ov.close();
+    ov.open();
+    reset().click();
+    expect(reset().textContent).toBe('Erase everything');
+  });
+
+  it.each([
+    ['CLOSE', () => document.getElementById('settings-close').click()],
+    ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+    ['a backdrop press', () => {
+      const overlay = document.getElementById('settings-overlay');
+      overlay.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }],
+  ])('onClose runs once when closed by %s', (_name, dismiss) => {
+    const onClose = vi.fn();
+    const ov = new SettingsOverlay(makeAm());
+    ov.open({ onClose });
+    dismiss();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    ov.close();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('close({ notify: false }) drops onClose, also for a later open and close', () => {
+    const onClose = vi.fn();
+    const ov = new SettingsOverlay(makeAm());
+    ov.open({ onClose });
+    ov.close({ notify: false });
+    ov.open();
+    ov.close();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('isOpen follows open and close', () => {
+    const ov = new SettingsOverlay(makeAm());
+    expect(ov.isOpen).toBe(false);
+    ov.open();
+    expect(ov.isOpen).toBe(true);
+    ov.close();
+    expect(ov.isOpen).toBe(false);
+  });
+
+  // Left on a HUD button, Space or Enter would press it behind the panel. CLOSE
+  // is not the target: a held Enter would repeat straight into it.
+  it('open({ inLevel: true }) moves focus off the HUD button into the panel', () => {
+    loadShippedDOM();
+    document.getElementById('open-settings-level').focus();
+    new SettingsOverlay(makeAm(), makeGame()).open({ inLevel: true });
+    expect(document.activeElement).toBe(document.getElementById('settings-overlay-inner'));
+  });
+
+  it('open() from the world map leaves focus where it was', () => {
+    loadShippedDOM();
+    const button = document.getElementById('open-settings');
+    button.focus();
+    new SettingsOverlay(makeAm(), makeGame()).open();
+    expect(document.activeElement).toBe(button);
+  });
+
+  // Tab must not reach the HUD, or "Abandon level?" outside it, behind the in-level panel.
+  const inert = () => ['hud-layer', 'game-msg'].map((id) => document.getElementById(id).hasAttribute('inert'));
+
+  it.each([
+    ['CLOSE', () => document.getElementById('settings-close').click()],
+    ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+    ['the backdrop', () => document.getElementById('settings-overlay').click()],
+  ])('an in-level open makes the HUD and the question inert until closed by %s', (_name, dismiss) => {
+    loadShippedDOM();
+    // An inert ancestor would take the panel with it.
+    expect(document.getElementById('hud-layer').contains(document.getElementById('settings-overlay'))).toBe(false);
+    new SettingsOverlay(makeAm(), makeGame()).open({ inLevel: true });
+    expect(inert()).toEqual([true, true]);
+    dismiss();
+    expect(inert()).toEqual([false, false]);
+  });
+
+  it('a world-map open leaves the HUD and the question alone', () => {
+    loadShippedDOM();
+    new SettingsOverlay(makeAm(), makeGame()).open();
+    expect(inert()).toEqual([false, false]);
+  });
 });

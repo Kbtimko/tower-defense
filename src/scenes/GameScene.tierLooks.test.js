@@ -339,7 +339,7 @@ describe('live level: ring layer, frame loop and __capture.looks', () => {
     ]);
     const squad = byType(s, 'barracks').soldiers;
     expect(squad.length).toBeGreaterThan(0);
-    expect(soldiers).toEqual(squad.map(x => ({ ...x.lookSnapshot(), keyExists: false })));
+    expect(soldiers).toEqual(squad.map(x => x.lookSnapshot()));
   });
 
   it('ringPhase is what the ring animates: breath k for A, lap phase for B', () => {
@@ -403,21 +403,5 @@ describe('live level: ring layer, frame loop and __capture.looks', () => {
       expect(e.alpha).toBeCloseTo(p.alpha, 9);
     });
     expect(images.length).toBeGreaterThan(0);
-  });
-
-  it('keyExists asks the texture manager about the resolved key; a null key never exists', () => {
-    const s = level(false);
-    const squad = byType(s, 'barracks').soldiers;
-    expect(squad.length).toBeGreaterThanOrEqual(3);
-    // No art loads under jsdom, so the resolved keys are planted.
-    ['soldier-t2', 'soldier-missing', null].forEach((key, i) => {
-      const real = squad[i].lookSnapshot.bind(squad[i]);
-      vi.spyOn(squad[i], 'lookSnapshot').mockImplementation(() => ({ ...real(), key }));
-    });
-    s.textures = { exists: (k) => k !== 'soldier-missing' };
-    s.update(0, 100);
-    expect(window.__capture.looks.soldiers.slice(0, 3).map(x => [x.key, x.keyExists])).toEqual([
-      ['soldier-t2', true], ['soldier-missing', false], [null, false],
-    ]);
   });
 });

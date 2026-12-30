@@ -33,19 +33,34 @@ export function spriteAssets(manifest) {
       : spriteTextureKey(entry.category, entry.type, state),
     frames: def.frames ?? 1,
     expected: def.frameWidth && def.frameHeight
-      ? { width: def.frameWidth * (def.frames ?? 1), height: def.frameHeight }
+      ? { width: def.frameWidth * (def.frames ?? 1), height: def.frameHeight * (def.rows ?? 1) }
       : undefined,
   });
-  const out = [];
-  for (const entry of manifest) {
+  const out = atlasAssets(manifest);
+  const sheets = manifest.filter(e => !e.atlas);
+  for (const entry of sheets) {
     for (const [state, def] of Object.entries(entry.states ?? {})) out.push(record(entry, state, def));
   }
-  for (const entry of manifest) {
+  for (const entry of sheets) {
     for (const [variant, v] of Object.entries(entry.variants ?? {})) {
       for (const [state, def] of Object.entries(v.states ?? {})) out.push(record(entry, state, def, variant));
     }
   }
   return [...out, ...sprites2x(out)];
+}
+
+// An atlas holds every state of every tier in one trimmed image, so it has no fixed size;
+// `atlas` marks that a frame list (.json) of the same name must ship beside it. Required:
+// towers have no other art. The platform is one file however many towers name it.
+function atlasAssets(manifest) {
+  const files = new Map();
+  for (const { category, type, atlas, platform } of manifest) {
+    if (platform) files.set(platform.path, { id: `${category} platform`, key: platform.key });
+    if (atlas) files.set(atlas.path, { id: `${category}/${type} atlas`, key: atlas.key, atlas: true });
+  }
+  return [...files].map(([url, f]) => ({
+    kind: 'sprite', ...f, path: `${PUBLIC_ROOT}/${url}`, url, required: true, frames: 1,
+  }));
 }
 
 // A sheet in SPRITE_2X ships an @2x sibling that the game requests at render

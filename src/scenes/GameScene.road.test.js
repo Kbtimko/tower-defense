@@ -7,7 +7,7 @@ vi.mock('../systems/PathEndpoints.js', () => ({
   PathEndpoints: vi.fn(function (scene, opts) { this.opts = opts; this.update = vi.fn(); this.destroy = vi.fn(); }),
 }));
 vi.mock('../systems/PathRenderer.js', () => ({ renderPath: vi.fn() }));
-vi.mock('../systems/PlatformRenderer.js', () => ({ renderPlatforms: vi.fn() }));
+vi.mock('../systems/PlatformRenderer.js', () => ({ renderPlatforms: vi.fn(), renderPadMarkers: vi.fn() }));
 vi.mock('../systems/BlockerPlacement.js', () => ({ computeBlockerPlacements: () => [] }));
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -20,7 +20,10 @@ import { MAPS } from '../data/maps.js';
 import { BLOCKER_TYPES } from '../data/blockerTypes.js';
 import { WORLD_WIDTH, WORLD_HEIGHT, CANVAS_WIDTH } from '../data/layout.js';
 
-const map = { ...MAPS[0], blockerSeed: 7 };
+// Every shipped road is painted into its backdrop. These tests cover the road the game draws
+// itself, so one map is switched to it (GameScene also looks the map up in MAPS).
+MAPS[2].roadRenderer = 'procedural';
+const map = { ...MAPS[2], blockerSeed: 7 };
 const makeScene = (textures = new Set()) => {
   const image = { setDepth: vi.fn().mockReturnThis(), setDisplaySize: vi.fn().mockReturnThis(), destroy: vi.fn() };
   const ctx = Object.create(GameScene.prototype);

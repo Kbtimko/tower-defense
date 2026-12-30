@@ -184,6 +184,8 @@ States stack in that order: disabled beats armed beats selected beats pressed be
   what keeps a dark sprite readable on map 9 lava or map 7 void.
 - The outline is applied by `scripts/art/normalize.py` (1.3), not drawn by the
   generator. Prompts ask for "no outline".
+- Blender art (towers, brute, map 0) gets its ink outline in the render instead
+  (`scripts/blender/lastlight.py`).
 - **[G1 ✓] Plain navy for every unit**, enemies included. Faction is carried
   by the emissive colours, not the outline.
 
@@ -200,19 +202,20 @@ checked after scaling.
 
 | Entity | Target (Appendix A) | Today (measured W×H) | Gap |
 |---|---|---|---|
-| drone | 44 | 31×29 | −30 % |
-| skitter | 38 | 23×28 | −26 % |
+| drone | 44 | 49×45 | +11 % (Blender art, 2026-12-27) |
+| skitter | 38 | 39×42 | +11 % (Blender art, 2026-12-27) |
 | brute | 54 | 30×48 | −11 % |
-| colossus | 72 | 39×44 | **−39 %, and shorter than the brute** — breaks the size hierarchy |
-| phantom | 46 | 29×21 | −37 % |
-| titan | 104 | 53×112 | +8 % (fine) |
-| towers | ~80 | archer 36×81; others 31–33 × 43–67 | archer is tall; the other five are ~45 px |
-| heroes | ~56 | 23–30 × 40–41 | −27 % |
-| soldiers | ~36 | 9×14 | **−61 %, barely visible** |
-| sentries | ~36 | 13×23 | −36 % |
+| colossus | 72 | 76×66 | +6 % (Blender art, 2026-12-27) |
+| phantom | 46 | 42×40, wings 56 across | −9 % (Blender art, 2026-12-27) |
+| titan | 104 | 111×76 | +7 % (Blender art, 2026-12-27) |
+| overmind | 154 | t1 body 120×210 | final boss (Blender art, 2026-12-28) |
+| towers | ~80 | one 51 px wide platform for all; weapons 45–85 tall | none (Blender art, 2026-12-27) |
+| heroes | ~56 | 45–48 × 59–60 | none (Blender art, 2026-12-27) |
+| soldiers | ~36 | 37–41 × 44–47 | none (Blender art, 2026-12-27) |
+| sentries | ~36 | 34×29 | none (Blender art, 2026-12-27) |
 
 Hierarchy rule (must hold whatever the final numbers are):
-skitter < drone ≈ phantom < brute < colossus < titan, and soldier < hero < tower.
+skitter < drone ≈ phantom < brute < colossus < titan < overmind, and soldier < hero < tower.
 
 **[G1 ✓] The Appendix A targets are adopted.** Most units scale up 25–60 %,
 which needs the 2× re-bake (4.1) to stay crisp. The colossus inversion and the

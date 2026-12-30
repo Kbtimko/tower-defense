@@ -18,7 +18,6 @@ import { sellRefund } from '../data/towers.js';
 import { unlockMapNumber } from './radialItems.js';
 import { defaultCaptureBuild } from './debugCapture.js';
 import { SPRITE_MANIFEST } from '../data/sprites.js';
-import { TIER_SCALE } from '../data/tierLooks.js';
 import { VARIANT_KEYS } from '../assets/artJob.js';
 
 describe('clearPads', () => {
@@ -49,7 +48,7 @@ describe('clearPads', () => {
   });
   it('clears the pads the map-9 tier-look run needs at every tier footprint', () => {
     const fps = SPRITE_MANIFEST.filter((e) => e.category === 'tower').flatMap(towerFootprints);
-    expect(clearPads(MAPS[9], fps, TIER_SCALE.tower.t4a).length).toBeGreaterThanOrEqual(2 * (1 + VARIANT_KEYS.length));
+    expect(clearPads(MAPS[9], fps, 1).length).toBeGreaterThanOrEqual(2 * (1 + VARIANT_KEYS.length));
   });
 });
 
@@ -220,23 +219,29 @@ describe('worldToPagePoint', () => {
 describe('stepsFor / shotName', () => {
   it('drops the touch-only step without touch', () => {
     const s = stepsFor({ hasTouch: false });
-    expect(s).toHaveLength(17);
+    expect(s).toHaveLength(18);
     expect(s.some((x) => x.id === 'upgrade-arm')).toBe(false);
   });
-  it('keeps all 18 with touch', () => {
-    expect(stepsFor({ hasTouch: true })).toHaveLength(18);
+  it('keeps all 19 with touch', () => {
+    expect(stepsFor({ hasTouch: true })).toHaveLength(19);
   });
   it('dismisses the title as its own step between boot and the story skip', () => {
     expect(FLOW_STEPS.filter((x) => x.n <= 7).map((x) => `${x.n} ${x.id}`)).toEqual([
       '1 boot', '2 title', '3 skip-story', '4 select-map', '5 play', '6 briefing', '7 level-ready',
     ]);
   });
-  it('follows the spec step table 8-18', () => {
+  it('follows the spec step table 8-19', () => {
     expect(FLOW_STEPS.filter((x) => x.n >= 8).map((x) => `${x.n} ${x.id}`)).toEqual([
       '8 arm-tower', '9 cancel-arm', '10 open-build-radial', '11 radial-build', '12 open-ring',
       '13 upgrade-arm', '14 upgrade', '15 radial-unaffordable', '16 close-radial', '17 send-wave', '18 pause',
+      '19 level-settings',
     ]);
     expect(FLOW_STEPS.filter((x) => x.touchOnly).map((x) => x.id)).toEqual(['upgrade-arm']);
+  });
+  it('ends by opening Settings in the paused level, on touch and mouse alike', () => {
+    const last = { n: 19, id: 'level-settings', touchOnly: false };
+    expect(FLOW_STEPS.at(-1)).toEqual(last);
+    for (const hasTouch of [true, false]) expect(stepsFor({ hasTouch }).at(-1)).toEqual(last);
   });
   it('has increasing n and unique ids', () => {
     FLOW_STEPS.forEach((s, i) => { if (i) expect(s.n).toBeGreaterThan(FLOW_STEPS[i - 1].n); });
@@ -256,7 +261,7 @@ describe('summarizeFlow', () => {
   });
   it('prints passed/total for a full device', () => {
     const steps = stepsFor({ hasTouch: false }).map((x) => pass(x.n, x.id));
-    expect(summarizeFlow([{ device: 'desktop', steps, problems: [] }]).lines[0]).toBe('PASS desktop 17/17');
+    expect(summarizeFlow([{ device: 'desktop', steps, problems: [] }]).lines[0]).toBe('PASS desktop 18/18');
   });
   it('fails a device with no steps', () => {
     const r = summarizeFlow([{ device: 'd', steps: [], problems: [] }]);

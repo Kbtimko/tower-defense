@@ -368,5 +368,17 @@ class Scale2(unittest.TestCase):
         self.assertNotIn('borrows', out)
 
 
+class ShippedManifest(unittest.TestCase):
+    def test_leaves_blender_art_out(self):
+        # A bulk run would otherwise crash on the atlases and outline the brute twice.
+        # Everything shipped is Blender art now, so nothing is left to restyle.
+        self.assertEqual([f"{e['category']}/{e['type']}" for e in nz.load_manifest()], [])
+
+    def test_still_restyles_flat_art(self):
+        self.assertFalse(nz.is_blender_art(one_state_entry('blob')))
+        self.assertTrue(nz.is_blender_art({**one_state_entry('blob'), 'directions': 3}))
+        self.assertTrue(nz.is_blender_art({**one_state_entry('blob'), 'atlas': {'key': 'a'}}))
+
+
 if __name__ == '__main__':
     unittest.main()

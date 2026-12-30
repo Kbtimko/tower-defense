@@ -1,4 +1,4 @@
-import { renderPlatforms, PLATFORM_STYLE_FOR_MAP } from './PlatformRenderer.js';
+import { renderPlatforms, renderPadMarkers, PLATFORM_STYLE_FOR_MAP } from './PlatformRenderer.js';
 
 // Whitelist of methods that actually exist on Phaser.GameObjects.Graphics.
 // The mock throws on anything outside the list so HTML-Canvas-API confusion
@@ -102,5 +102,17 @@ describe('occupied pads', () => {
     // shadow + disc + 2 fills per stud
     expect(calls.filter(c => c.method === 'fillCircle')).toHaveLength(2 + STUD_COUNT * 2);
     expect(calls.filter(c => c.method === 'lineBetween')).toHaveLength(2);
+  });
+});
+
+describe('renderPadMarkers', () => {
+  it('draws one plus on each free pad and nothing on a built one', () => {
+    const g = makeGfx();
+    renderPadMarkers(g, [{ cx: 100, cy: 50 }, { cx: 300, cy: 50, occupied: true }]);
+    const lines = g._calls().filter(c => c.method === 'lineBetween').map(c => c.args);
+    expect(lines).toEqual([[93, 47, 107, 47], [100, 41.6, 100, 52.4]]);
+  });
+  it('survives a map with no pads', () => {
+    expect(() => renderPadMarkers(makeGfx(), undefined)).not.toThrow();
   });
 });

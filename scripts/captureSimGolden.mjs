@@ -7,6 +7,11 @@
 // The 8:* and 9:* entries were re-baselined on 2026-11-19 (#37) after the map
 // economy changed, so for those maps the golden pins the current simulator's
 // onClear mode, not the pre-#51 one.
+// Maps 0, 3, 5, 8 and 9 were re-baselined on 2026-12-27: map 0 was redrawn, and pads on the
+// others moved up to 27 px apart for the shared tower platform. Maps 1 and 2 followed on
+// 2026-12-28, when they were redrawn, then 3, 4, 6 and 7. The old layouts of maps 4 and 7 live on in
+// preRefactorMaps.json with their original numbers, which shows the simulator itself did not change.
+// Never re-record that file.
 import { writeFileSync } from 'node:fs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';

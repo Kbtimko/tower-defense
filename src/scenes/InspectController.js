@@ -304,7 +304,7 @@ export class InspectController {
       peek.appendChild(header);
 
       const stat = document.createElement('div');
-      stat.textContent = `HP ${Math.ceil(target.hp)} / ${target.maxHp} · Armor ${target.def.armor}`;
+      stat.textContent = `HP ${Math.ceil(target.hp)} / ${target.maxHp} · Armor ${target.armor}`;
       peek.appendChild(stat);
 
       const { vulnerableTo, resists } = describeEnemyMatchups(target.def.type);

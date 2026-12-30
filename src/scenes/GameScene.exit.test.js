@@ -39,13 +39,13 @@ function setupDOM() {
   const pauseBtn = document.createElement('button'); pauseBtn.id = 'pause-btn'; document.body.appendChild(pauseBtn);
 }
 
-function makeScene({ over = false, won = false } = {}) {
+function makeScene({ over = false, won = false, paused = false } = {}) {
   const scene = Object.create(GameScene.prototype);
   scene.over = over;
   scene.won  = won;
   scene._userPaused = false;
   scene._countdown = new WaveCountdown();
-  scene.scene = { pause: vi.fn(), resume: vi.fn(), start: vi.fn() };
+  scene.scene = { pause: vi.fn(), resume: vi.fn(), start: vi.fn(), isPaused: () => paused };
   return scene;
 }
 
@@ -62,6 +62,16 @@ describe('GameScene._showConfirmExit', () => {
     expect(document.getElementById('msg-body').textContent).toBe('Progress on this level will be lost.');
     expect(document.getElementById('msg-btn').textContent).toBe('Abandon Level');
     expect(document.getElementById('msg-cancel-btn').style.display).toBe('inline-block');
+    expect(document.getElementById('game-msg').style.display).toBe('block');
+  });
+
+  // Phaser warns "Cannot pause non-running Scene" on a second pause.
+  it('asks over an already paused scene without pausing it again', () => {
+    const scene = makeScene({ paused: true });
+
+    scene._showConfirmExit();
+
+    expect(scene.scene.pause).not.toHaveBeenCalled();
     expect(document.getElementById('game-msg').style.display).toBe('block');
   });
 

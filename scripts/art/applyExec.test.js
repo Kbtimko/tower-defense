@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +8,10 @@ import { executeSteps } from './applyExec.mjs';
 import { prepareApply, failureHints, failingTestFiles, appliedSummary } from './apply.mjs';
 import { EventEmitter } from 'node:events';
 import { planApply, parseSpriteVariants, renderSpriteVariants, CHECK_STEPS } from '../../src/assets/applyPlan.js';
-import { SPRITE_MANIFEST } from '../../src/data/sprites.js';
+import { SPRITE_MANIFEST } from './__fixtures__/flatSprites.js';
+
+// The shipped towers are Blender atlases; this pipeline works on flat sheets.
+vi.mock('../../src/data/sprites.js', () => import('./__fixtures__/flatSprites.js'));
 
 const REPO = process.cwd();
 let tmp, cache, paths;
@@ -22,7 +25,7 @@ beforeEach(() => {
     facingPath: join(tmp, 'facing.json'),
     sprite2xPath: join(tmp, 'sprite2x.js'),
   };
-  copyFileSync(join(REPO, 'src/data/sprites.js'), paths.spritesPath);
+  copyFileSync(join(REPO, 'scripts/art/__fixtures__/flatSprites.js'), paths.spritesPath);
   // An empty fixture, not the live file: the live one fills up as variants are applied.
   writeFileSync(paths.variantsPath, renderSpriteVariants({}));
   copyFileSync(join(REPO, 'scripts/art/facing.json'), paths.facingPath);

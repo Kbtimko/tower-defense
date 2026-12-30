@@ -210,14 +210,17 @@ shatter) optional. Author facing right, moving right.
   red seams, a jagged crown of spines along its back, a heavy head pointing right
   with several glowing red eyes, low wide stance, hive overlord
   ```
+- **overmind** — `Veth Overmind` (final boss), hive queen, tint `#b06cff`. Shipped art is `scripts/blender/overmind.py`:
+  ```
+  towering alien hive queen seen from above at a high angle, tall fan crown of
+  golden spines, violet chitin under heavy pale armour plates, a glowing yellow
+  core in her chest, two long scythe arms, six dark legs, swollen brood sac
+  ```
 - **mender** — `Veth Mender`, support healer, ground, tint `#6effaa`:
   ```
   hunched alien support creature, pale green chitin, swollen translucent sacs
   along its back glowing mint-green, slender feeding tendrils, calm low gait
   ```
-  It borrows the brute's sheets for now. Before `art:apply`, point every state in
-  its `manifest.js` entry at its own `mender_*` files and drop the `tint`;
-  until then `normalize.py` skips it and `art:apply` stops with "no ground".
 
 ### (c) Towers — `assets/sprites/towers/`
 
@@ -257,6 +260,8 @@ end facing right.
 - **barracks.t4b** — `#ffd34d` gold: `a fortified military bunker on a round base with its launch-bay doors open and a glowing gold signal beacon on top, thick armored cool steel and teal walls, blank unmarked walls, no signage`
 
 ### (d) Heroes / Soldiers / Sentries
+
+**Replaced 2026-12-27 by Blender art** in `units/` (see `scripts/blender/README.md`). The prompts below are kept for reference only.
 
 Heroes are small full-body unit sprites (top-down 3/4), `idle` + `move`
 (looping) + `attack` (one-shot). Match each hero's armor color so they read at a

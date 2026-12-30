@@ -15,7 +15,6 @@ import { MAP_WAVES } from '../data/waves.js';
 import { TOWER_DEFS } from '../data/towers.js';
 import { HERO_ORDER } from '../data/heroes.js';
 import { generateFxTextures } from '../systems/fxTextures.js';
-import { generateSoldierTierTextures } from '../systems/soldierTierTextures.js';
 import { BACKDROP_ART } from '../data/worldMap.js';
 
 // Existence probe only: the world map draws the art on its own 2D canvas.
@@ -71,13 +70,22 @@ export default class BootScene extends Phaser.Scene {
     // the entity keeps its Graphics fallback.
     // Declared tier variants (#49 R2) load under their variant key the same way.
     const loadState = (key, def) => {
-      if (def.frames && def.frames > 1) {
+      if (def.rows > 1 || (def.frames && def.frames > 1)) {
         this.load.spritesheet(key, def.path, { frameWidth: def.frameWidth, frameHeight: def.frameHeight });
       } else {
         this.load.image(key, def.path);
       }
     };
+    const platforms = new Set(); // one image shared by every tower
     for (const entry of spriteManifest()) {
+      if (entry.platform && !platforms.has(entry.platform.key)) {
+        platforms.add(entry.platform.key);
+        this.load.image(entry.platform.key, entry.platform.path);
+      }
+      if (entry.atlas) {
+        this.load.atlas(entry.atlas.key, entry.atlas.path, entry.atlas.path.replace('.png', '.json'));
+        continue;
+      }
       for (const [state, def] of Object.entries(entry.states ?? {})) {
         loadState(spriteTextureKey(entry.category, entry.type, state), def);
       }
@@ -99,23 +107,20 @@ export default class BootScene extends Phaser.Scene {
     // the time create() runs.
     const registeredSpriteKeys = [];
     for (const entry of spriteManifest()) {
+      // An atlas holds every state of every tier, so its one texture vouches for all of them.
+      const loaded = key => this.textures.exists(entry.atlas ? entry.atlas.key : key);
       for (const state of Object.keys(entry.states ?? {})) {
         const key = spriteTextureKey(entry.category, entry.type, state);
-        if (this.textures.exists(key)) registeredSpriteKeys.push(key);
+        if (loaded(key)) registeredSpriteKeys.push(key);
       }
       for (const [variant, vdef] of Object.entries(entry.variants ?? {})) {
         for (const state of Object.keys(vdef.states ?? {})) {
           const key = variantTextureKey(entry.category, entry.type, state, variant);
-          if (this.textures.exists(key)) registeredSpriteKeys.push(key);
+          if (loaded(key)) registeredSpriteKeys.push(key);
         }
       }
     }
-    // After the scan: loaded tier art already exists, so generation skips it (E14);
-    // a declared variant that 404'd gets the generated copy instead (E15).
-    // Failures are surfaced here, not logged: a console warning fails captures.
-    const soldierTiers = generateSoldierTierTextures(this, registeredSpriteKeys);
-    this.game.registry.set('spriteKeys', [...registeredSpriteKeys, ...soldierTiers.added]);
-    this.game.registry.set('soldierTierFailed', soldierTiers.failed);
+    this.game.registry.set('spriteKeys', registeredSpriteKeys);
 
     // Same idea for portraits, but the consumer is a DOM <img> rather than a
     // Phaser texture, so the load above is purely an existence probe.

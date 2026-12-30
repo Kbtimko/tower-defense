@@ -1,6 +1,7 @@
 import { HEROES } from '../data/heroes.js';
 import { sanitizeRecord, mergeRecord } from './runRecord.js';
 import { migrateGraphicsSetting } from './graphicsQuality.js';
+import { encodeProgress, decodeProgress, STAT_KEYS } from './saveCode.js';
 
 const STORAGE_KEY = 'lastlight_save';
 const LEGACY_KEY  = 'lastlight_progress';
@@ -16,12 +17,17 @@ function freshEnvelope() {
     version:        VERSION,
     maps:           new Array(MAP_COUNT).fill(0),
     upgrades:       [],
-    stats:          { kills: 0, gamesPlayed: 0, victories: 0, defeats: 0, bestWave: 0 },
+    stats:          Object.fromEntries(STAT_KEYS.map((key) => [key, 0])),
     settings:       defaultSettings(),
     selectedHeroId: 'rael',
     seenStoryBeats: {},
     records:        new Array(MAP_COUNT).fill(null),
   };
+}
+
+// What a save code carries and a reset clears; settings belong to the device.
+function progressOf({ maps, records, upgrades, stats, selectedHeroId, seenStoryBeats }) {
+  return { version: VERSION, maps, records, upgrades, stats, selectedHeroId, seenStoryBeats };
 }
 
 const CMD_TO_RAEL = {
@@ -273,5 +279,41 @@ export class SaveManager {
   getSeenBeats() {
     this._refresh();
     return { ...this._data.seenStoryBeats };
+  }
+
+  // ─── Save codes and reset ───
+  exportCode() {
+    this._refresh();
+    return encodeProgress(progressOf(this._data));
+  }
+
+  readCode(text) {
+    const result = decodeProgress(text, { maxVersion: VERSION, mapCount: MAP_COUNT });
+    if (!result.ok) return result;
+    const { maps } = result.progress;
+    return {
+      ok:          true,
+      stars:       maps.reduce((sum, s) => sum + s, 0),
+      mapsCleared: maps.filter((s) => s > 0).length,
+      progress:    result.progress,
+    };
+  }
+
+  replaceProgress(progress) {
+    const previous = this._data;
+    try {
+      this._refresh();
+      this._data = { ...this._data, ...progressOf(progress) };
+      this._save();
+      return true;
+    } catch (_) {
+      // Storage full or blocked: the old save is still there, so keep showing it.
+      this._data = previous;
+      return false;
+    }
+  }
+
+  resetProgress() {
+    return this.replaceProgress(freshEnvelope());
   }
 }

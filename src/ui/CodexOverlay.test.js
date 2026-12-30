@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CodexOverlay } from './CodexOverlay.js';
 import { buildCatalog } from '../systems/codexCatalog.js';
 import { HERO_ORDER } from '../data/heroes.js';
@@ -191,6 +191,36 @@ describe('CodexOverlay', () => {
     expect(dom.overlay.style.display).toBe('none');
   });
 
+  const pressAndRelease = (from) => {
+    from.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    dom.overlay.dispatchEvent(new Event('click', { bubbles: true }));
+  };
+
+  // Selecting text and releasing outside the panel clicks the overlay.
+  it('stays open when a press starting inside the panel is released on the backdrop', () => {
+    codex.open(buildCatalog(ALL));
+    pressAndRelease(dom.detail);
+    expect(dom.overlay.style.display).toBe('flex');
+  });
+
+  it('closes on a press that starts on the backdrop', () => {
+    codex.open(buildCatalog(ALL));
+    pressAndRelease(dom.detail);
+    pressAndRelease(dom.overlay);
+    expect(dom.overlay.style.display).toBe('none');
+  });
+
+  it('forgets an inside press from before it was reopened', () => {
+    codex.open(buildCatalog(ALL));
+    dom.detail.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    codex.close();
+
+    codex.open(buildCatalog(ALL));
+    dom.overlay.dispatchEvent(new Event('click', { bubbles: true }));
+
+    expect(dom.overlay.style.display).toBe('none');
+  });
+
   it('calls onClose when it closes', () => {
     let closed = 0;
     codex.open(buildCatalog(ALL), { onClose: () => closed++ });
@@ -287,5 +317,67 @@ describe('CodexOverlay enemy ability (#101)', () => {
   it('adds no line for an enemy without an ability', () => {
     const lines = detailOf('Brute');
     expect(lines[lines.indexOf('Matchups') - 1]).toContain('Bounty');
+  });
+});
+
+// #127: the Codex over a level.
+describe('CodexOverlay in a level (#127)', () => {
+  let dom, codex, hud, inner, rail;
+  beforeEach(() => {
+    dom = setupDom();
+    hud = document.createElement('div');
+    hud.id = 'hud-layer';
+    rail = document.createElement('button');
+    hud.appendChild(rail);
+    inner = document.createElement('div');
+    inner.id = 'codex-overlay-inner';
+    inner.tabIndex = -1;
+    dom.overlay.appendChild(inner);
+    document.body.appendChild(hud);
+    codex = new CodexOverlay();
+    rail.focus();
+  });
+
+  const CLOSERS = [
+    ['the close button', () => dom.close.click()],
+    ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+    ['the backdrop', () => dom.overlay.click()],
+  ];
+
+  it.each(CLOSERS)('holds the HUD inert and takes focus until %s closes it', (_name, shut) => {
+    codex.open(buildCatalog(ALL), { inLevel: true });
+    expect(hud.hasAttribute('inert')).toBe(true);
+    expect(document.activeElement).toBe(inner);
+
+    shut();
+
+    expect(dom.overlay.style.display).toBe('none');
+    expect(hud.hasAttribute('inert')).toBe(false);
+  });
+
+  it('leaves focus and the HUD alone outside a level', () => {
+    codex.open(buildCatalog(ALL));
+
+    expect(hud.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(rail);
+  });
+
+  it('close({ notify: false }) drops onClose for good', () => {
+    const onClose = vi.fn();
+    codex.open(buildCatalog(ALL), { inLevel: true, onClose });
+
+    codex.close({ notify: false });
+    codex.open(buildCatalog(ALL));
+    codex.close();
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('isOpen follows open and close', () => {
+    expect(codex.isOpen).toBe(false);
+    codex.open(buildCatalog(ALL));
+    expect(codex.isOpen).toBe(true);
+    codex.close();
+    expect(codex.isOpen).toBe(false);
   });
 });

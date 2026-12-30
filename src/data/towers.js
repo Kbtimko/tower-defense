@@ -5,6 +5,8 @@ export const PROJECTILE_HIT_RADIUS = 10;
 // Seconds a tower-applied slow lasts; Projectile defaults to it so ice and
 // frost-mage slows expire on the same clock.
 export const TOWER_SLOW_DURATION = 2;
+// Radians per second a turning turret follows its target between shots.
+export const TOWER_TURN_RATE = 7;
 
 // Share of total gold spent on a tower that selling returns.
 export const SELL_REFUND_RATIO = 0.6;
@@ -52,7 +54,7 @@ export const TOWER_DEFS = {
     ability: { label: 'Blizzard', cooldown: 25, description: 'Freeze all enemies in range' },
   },
   sniper: {
-    name: 'Sniper', icon: '🎯', cost: 120, color: 0x556b2f,
+    name: 'Sniper', icon: '🔭', cost: 120, color: 0x556b2f,
     range: 200, damage: 80, fireRate: 0.3, splashRadius: 0, pierce: true, slow: 0,
     tier2: { cost: 80, damage: 130, range: 220, label: 'Long Barrel' },
     tier3: { cost: 110, damage: 200, range: 240, label: 'Dead Eye' },

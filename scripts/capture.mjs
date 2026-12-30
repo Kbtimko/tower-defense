@@ -11,8 +11,8 @@
 //   npm run matrix -- [--devices iphone] [--no-build]     (= capture.mjs --flow)
 //
 // Chromium runs on the Metal GPU on macOS (GPU_ARGS), so phones render at their real k without
-// SwiftShader's 2-3x frame cost (#79). --software-gl keeps Chromium's default software GL. The
-// renderer in use prints as the first `GL:` line.
+// SwiftShader's 2-3x frame cost (#79). --software-gl keeps Chromium's default software GL; WebKit
+// ignores it. Each engine's renderer prints on a `GL:` line when it launches.
 //
 // --screens shoots the non-gameplay screens instead (title, first-run story, world
 // map, in-game, tower ring, build radial, defeat and victory results, post-win arrival) into
@@ -32,6 +32,12 @@
 // the game state after every step and shooting <device>/flow/NN-id.png. It
 // always uses map 0 and ignores --maps/--wave/--build/--hero/--video; without
 // --devices it runs desktop,iphone,pixel,ipad. Exits 1 if any device fails.
+// Each device runs in the engine its Playwright descriptor names: iphone, ipad and the phone
+// presets in WebKit (needs `npx playwright install webkit`), pixel and the desktops in
+// Chromium. --screens and plain captures use Chromium for every device.
+//
+// A --flow or --screens device that fails after the Mac slept (or the harness was
+// suspended) is run once more; report.json records sleptMs and attempts (sleepWatch.mjs).
 //
 // --flow --serve <dir> [--base-path /html/12345] skips the capture build and Vite
 // preview and instead serves <dir> (e.g. an unpacked itch zip) with scripts/staticServer.mjs
@@ -41,10 +47,11 @@ import { mkdirSync, writeFileSync, renameSync, rmSync, existsSync } from 'node:f
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { build, preview } from 'vite';
-import { chromium, devices } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import { DEVICES } from './captureDevices.mjs';
 import { startStaticServer } from './staticServer.mjs';
-import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem, launchOptions, gpuFallbackWarning, rendererOf } from './captureCore.mjs';
+import { runAwake } from './sleepWatch.mjs';
+import { captureUrl, watchProblems, shootBusiestFrame, contextOptions, marchTimeProblem, motionOffFadeProblem, launchOptions, gpuFallbackWarning, rendererOf, engineFor, fullscreenButtonProblems } from './captureCore.mjs';
 import { MAPS } from '../src/data/maps.js';
 import { MAP_WAVES } from '../src/data/waves.js';
 import { TOWER_DEFS } from '../src/data/towers.js';
@@ -74,13 +81,12 @@ import { formatDuration } from '../src/utils/display.js';
 import { stepsFor, shotName, worldToPagePoint, flowExpectations, summarizeFlow, freePad, padWorldPoint, buildStates, pickPads, clearPads } from '../src/systems/deviceFlow.js';
 import { expectedTowerLook, towerFootprints } from '../src/systems/tierLookMath.js';
 import { resolveSpriteKey, tierVariant, variantTextureKey } from '../src/systems/spriteKeys.js';
-import { meanHue, hueDistance, rgbToHue } from '../src/systems/colorMatrix.js';
-import { TIER_SCALE, SOLDIER_4A_HUE } from '../src/data/tierLooks.js';
 import { SPRITE_MANIFEST } from '../src/data/sprites.js';
 
 const OUT_DIR   = '.art-cache/captures';
 const DIST_DIR  = '.art-cache/capture-dist';
 const PORT      = 4188;
+const ENGINES   = { chromium, webkit };
 // The roadmap's three touch devices plus a fine-pointer desktop (104-px rails).
 const FLOW_DEVICES = ['desktop', 'iphone', 'pixel', 'ipad'];
 const FLOW_TOWER = 'archer';
@@ -115,13 +121,15 @@ const BLOCKED_ART_SAVE = {
 // A skip must end the arrival at once; the natural end (ARRIVAL.totalMs) and the
 // cardAtMs re-select would otherwise satisfy the end-state checks on their own.
 const SKIP_DONE_MS = 300;
-const IN_GAME_TARGETS = ['#pause-btn', '#speed-btn', '#open-codex', '.tower-btn', '#exit-btn', '#wave-btn', '.ability-btn-wrap'];
+const IN_GAME_TARGETS = ['#pause-btn', '#speed-btn', '#open-codex', '#open-settings-level', '.tower-btn', '#exit-btn', '#wave-btn', '.ability-btn-wrap'];
 // DOM overlays opened from map select. Their controls are in CSS px (not the scaled canvas), so
 // touch devices hold them to the full 44 px. Labels, not checkboxes: the label row is the target.
 // Only the first codex entries: the list scrolls, and every entry shares one rule.
 const CODEX_TARGETS = ['#codex-close', '.codex-tab', '#codex-list .codex-entry:nth-child(-n+3)'];
-const SETTINGS_TARGETS = ['#settings-close', '#settings-overlay input[type=range]', '.settings-mute label'];
-const OVERLAY_AUDITS = new Set([CODEX_TARGETS, SETTINGS_TARGETS]);
+const SETTINGS_TARGETS = ['#settings-close', '#settings-overlay input[type=range]', '.settings-mute label', '.save-tools button'];
+// The in-level panel hides the save tools, so auditing them there would report them missing.
+const LEVEL_SETTINGS_TARGETS = SETTINGS_TARGETS.filter(s => s !== '.save-tools button');
+const OVERLAY_AUDITS = new Set([CODEX_TARGETS, SETTINGS_TARGETS, LEVEL_SETTINGS_TARGETS]);
 // Real HUD control that is hidden by design until a tower is armed: held to the rail rules
 // when visible, but never reported as `hidden` by layoutProblems.
 const RAIL_ONLY_TARGETS = ['#cancel-btn'];
@@ -309,7 +317,7 @@ async function audit(page, deviceName, label, selectors, railOnly = []) {
         const visible = el.checkVisibility
           ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
           : getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0;
-        targets.push({ name: /^#[\w-]+$/.test(sel) ? sel : `${sel}[${i}]`, rect: plain(el.getBoundingClientRect()), visibleRect: clipRect(el), visible });
+        targets.push({ name: /^#[\w-]+$/.test(sel) ? sel : `${sel}[${i}]`, id: el.id, rect: plain(el.getBoundingClientRect()), visibleRect: clipRect(el), visible });
       });
     }
     const rect = sel => { const el = document.querySelector(sel); return el ? plain(el.getBoundingClientRect()) : null; };
@@ -319,10 +327,14 @@ async function audit(page, deviceName, label, selectors, railOnly = []) {
       rails: { left: rect('#rail-left'), right: rect('#rail-right') },
       canvas: rect(gameCanvas),
       pointerFine: matchMedia(pointerFineQuery).matches,
+      // The browser's own flags, not the game's helper, so a broken helper is caught.
+      fullscreenSupported: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
     };
   }, { sels: [...selectors, ...railOnly], pointerFineQuery: POINTER_FINE_QUERY, gameCanvas: GAME_CANVAS });
   const viewport = page.viewportSize();
-  const problems = layoutProblems({ ...metrics, device: viewport, targets: metrics.targets.filter(t => !railOnly.includes(t.name)) });
+  // Where the browser has no fullscreen, the hidden button is correct, not a missing target.
+  const targets = metrics.fullscreenSupported ? metrics.targets : metrics.targets.filter(t => t.id !== 'fullscreen-btn');
+  const problems = layoutProblems({ ...metrics, device: viewport, targets: targets.filter(t => !railOnly.includes(t.name)) });
   // Rails only exist in-game; the map-select audits list no HUD controls.
   if (selectors === IN_GAME_TARGETS) {
     const device = DEVICES[deviceName];
@@ -339,9 +351,13 @@ async function audit(page, deviceName, label, selectors, railOnly = []) {
     }));
   }
   if (OVERLAY_AUDITS.has(selectors) || selectors === MAP_SELECT_TARGETS) {
-    problems.push(...overlayProblems({ device: { hasTouch: !!DEVICES[deviceName].hasTouch }, targets: metrics.targets }));
+    problems.push(...overlayProblems({ device: { hasTouch: !!DEVICES[deviceName].hasTouch }, targets }));
   }
-  if (selectors === MAP_SELECT_TARGETS) problems.push(...await worldMapAudit(page, metrics.pointerFine));
+  if (selectors === MAP_SELECT_TARGETS) {
+    const visible = metrics.targets.some(t => t.id === 'fullscreen-btn' && t.visible);
+    problems.push(...fullscreenButtonProblems({ supported: metrics.fullscreenSupported, visible }));
+    problems.push(...await worldMapAudit(page, metrics.pointerFine));
+  }
   // Spec 7: Skip and Next are >= 44x44 on touch, and in compact for any pointer (a
   // zoomed laptop is compact with a mouse).
   if (selectors === STORY_TARGETS) {
@@ -423,13 +439,15 @@ async function worldMapAudit(page, pointerFine) {
     .map(p => `world map: ${p}`);
 }
 
-// Opens a map-select overlay with a real tap, audits + shoots it, closes it with a real tap.
-async function auditOverlay(page, deviceName, { open, root, close, targets, label, file }) {
+// Opens a DOM overlay with a real tap, audits + shoots it, closes it with a real tap.
+// `inspect` runs while it is still open.
+async function auditOverlay(page, deviceName, { open, root, close, targets, label, file, inspect }) {
   await tap(page, deviceName, open);
   await page.locator(root).waitFor({ state: 'visible', timeout: 5_000 });
   await page.waitForTimeout(400);
   const result = await audit(page, deviceName, label, targets);
   await shoot(page, file);
+  await inspect?.();
   await tap(page, deviceName, close);
   await page.locator(root).waitFor({ state: 'hidden', timeout: 5_000 });
   return { result, file };
@@ -1633,15 +1651,14 @@ const LOOK_EPS = 1e-6;
 // World px round a tower's pad: T4 art and embers above, ring and pips below.
 const TIER_CROP = { halfW: 44, up: 92, down: 64 };
 
-const hexHue = hex => rgbToHue(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
 
 // Pads are taken most-central first (clear of the rails on every device) and kept
-// only when no pairing of any tower tier's footprint at the T4 scale stacks contact
+// only when no pairing of any tower tier's footprint stacks contact
 // shadows with a kept pad. Every batch reuses the same 10 pads.
 function tierLooksPlan() {
   const map = MAPS[TIER_LOOKS_MAP];
   const kinds = SPRITE_MANIFEST.filter(e => e.category === 'tower');
-  const s = TIER_SCALE.tower.t4a;
+  const s = 1; // each tier is modelled at its own size
   const pads = clearPads(map, kinds.flatMap(towerFootprints), s);
   const need = 2 * TIER_LOOKS_TIERS.length;
   if (pads.length < need) throw new Error(`map ${TIER_LOOKS_MAP}: only ${pads.length} pads clear of each other at scale ${s}, need ${need}`);
@@ -1687,14 +1704,13 @@ function tierLookProblems(looks, batch, spriteKeys) {
     variants.add(v);
     const key = resolveSpriteKey('soldier', 'default', 'idle', v, spriteKeys);
     if (s.key !== key) problems.push(`(c) ${v} soldier key ${s.key}, expected ${key}`);
-    // T1 has no -t1 key (E42); every other tier has a generated one, so a boot that
-    // made none must fail here rather than agree with its own base-key fallback.
+    // T1 has no -t1 key (E42); every other tier has art of its own, so a boot that
+    // registered none must fail here rather than agree with its own base-key fallback.
     const tierKey = variantTextureKey('soldier', 'default', 'idle', v);
     if (v !== 't1' && key !== tierKey) problems.push(`(c) ${v} soldier key resolves to ${key}, expected the tier key ${tierKey}`);
-    if (s.keyExists !== true) problems.push(`(c) ${v} soldier key ${s.key} has no texture`);
-    if (Math.abs(s.scale - TIER_SCALE.soldier[v]) > LOOK_EPS) problems.push(`(c) ${v} soldier scale ${s.scale}, expected ${TIER_SCALE.soldier[v]}`);
-    const shield = v === 't4a' && !s.dead;
-    if (s.shield !== shield) problems.push(`(c) ${v} soldier${s.dead ? ' (dead)' : ''} shield ${s.shield}, expected ${shield}`);
+    if (s.drawnTier !== v) problems.push(`(c) ${v} soldier draws a ${s.drawnTier} frame`);
+    // Each tier is modelled at its own size.
+    if (Math.abs(s.scale - 1) > LOOK_EPS) problems.push(`(c) ${v} soldier scale ${s.scale}, expected 1`);
   }
   const squads = batch.towers.filter(t => t.type === 'barracks').map(t => tierVariant(t.level, t.branch));
   const missing = squads.filter(v => !variants.has(v));
@@ -1703,13 +1719,11 @@ function tierLookProblems(looks, batch, spriteKeys) {
   return problems;
 }
 
-// (d), moving: some ember and some ring moved between the snapshots.
+// (d), moving: some ring moved between the snapshots.
 function motionProblems(a, b) {
   const pairs = a.towers.map((t, i) => [t, b.towers[i]]);
-  const embers = pairs.some(([p, q]) => p.emberDy.some((y, j) => Math.abs(y - q.emberDy[j]) > LOOK_EPS));
   const rings = pairs.some(([p, q]) => p.ringPhase !== null && Math.abs(p.ringPhase - q.ringPhase) > LOOK_EPS);
   const problems = [];
-  if (!embers) problems.push(`(d) no emberDy changed in ${TIER_LOOKS_GAP_MS}+ ms`);
   if (!rings) problems.push(`(d) no ringPhase changed in ${TIER_LOOKS_GAP_MS}+ ms`);
   return problems;
 }
@@ -1730,34 +1744,6 @@ async function worldClip(page, { left, top, right, bottom }) {
   return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 }
 
-// R26: in a frozen frame, the live 4A soldier's idle texture reads blue, not slow-cyan.
-async function soldier4aHueProblems(page, looks) {
-  const s = looks.soldiers.find(x => tierVariant(x.level, x.branch) === 't4a' && !x.dead);
-  if (!s) return ['R26: no live 4A soldier'];
-  const r = await page.evaluate(key => {
-    const scene = window.__game;
-    const sys = scene.sys;
-    sys.pause();
-    const frame = scene.textures.get(key).get(0);
-    const c = document.createElement('canvas');
-    c.width = frame.cutWidth;
-    c.height = frame.cutHeight;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(frame.source.image, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, frame.cutWidth, frame.cutHeight);
-    return { paused: sys.isPaused(), rgba: Array.from(ctx.getImageData(0, 0, c.width, c.height).data) };
-  }, s.key);
-  if (!r.paused) return ['R26: GameScene did not pause'];
-  const { target, avoid, maxTargetDeg, minAvoidDeg } = SOLDIER_4A_HUE;
-  const hue = meanHue(r.rgba, 0.2);
-  if (hue === null) return [`R26: ${s.key} has no saturated opaque pixels`];
-  const problems = [];
-  const toTarget = hueDistance(hue, hexHue(target));
-  const toAvoid = hueDistance(hue, hexHue(avoid));
-  if (toTarget > maxTargetDeg) problems.push(`R26: ${s.key} mean hue ${hue.toFixed(1)} is ${toTarget.toFixed(1)} deg from ${target} (max ${maxTargetDeg})`);
-  if (toAvoid < minAvoidDeg) problems.push(`R26: ${s.key} mean hue ${hue.toFixed(1)} is ${toAvoid.toFixed(1)} deg from slow ${avoid} (min ${minAvoidDeg})`);
-  return problems;
-}
-
 // R20 / R21: one page load per batch, no `wave`, so the board stays quiet.
 function tierLooksRun(browser, base, deviceName, dir, { still }) {
   const label = still ? 'tier-looks-still' : 'tier-looks';
@@ -1773,9 +1759,8 @@ function tierLooksRun(browser, base, deviceName, dir, { still }) {
       await page.waitForFunction(() => window.__game, null, { timeout: 30_000 });
       const reg = await page.evaluate(() => {
         const r = window.__game.registry;
-        return { failed: r.get('soldierTierFailed'), spriteKeys: r.get('spriteKeys'), ambientMotion: r.get('ambientMotion') };
+        return { spriteKeys: r.get('spriteKeys'), ambientMotion: r.get('ambientMotion') };
       });
-      if (!Array.isArray(reg.failed) || reg.failed.length) fail([`soldierTierFailed ${JSON.stringify(reg.failed)}, expected []`]);
       // Without this, a run with motion on would pass the identical check by luck of timing.
       if (still && reg.ambientMotion !== false) fail([`ambientMotion ${reg.ambientMotion}, expected false under reducedMotion: 'reduce'`]);
       const { errors } = await page.evaluate(() => ({ errors: window.__capture.errors }));
@@ -1797,7 +1782,6 @@ function tierLooksRun(browser, base, deviceName, dir, { still }) {
         const clip = await worldClip(page, { left: p.x - TIER_CROP.halfW, right: p.x + TIER_CROP.halfW, top: p.y - TIER_CROP.up, bottom: p.y + TIER_CROP.down });
         out.files.push(await shoot(page, join(dir, `tier-${t.type}-${t.tier}.png`), { clip }));
       }
-      if (batch.types.includes('barracks')) fail(await soldier4aHueProblems(page, b.looks));
     }
   });
 }
@@ -2435,6 +2419,23 @@ const FLOW_ACTIONS = {
     const b = await mapShot(page);
     if (!a.equals(b)) throw new Error('map changed while paused');
   },
+  // Runs on the level step 18 left paused: the panel has to sit over PAUSED and leave it paused.
+  async 'level-settings'({ page, deviceName }, step, dir) {
+    const file = join(dir, shotName(step));
+    const { result } = await auditOverlay(page, deviceName, {
+      open: '#open-settings-level', root: '#settings-overlay', close: '#settings-close',
+      targets: LEVEL_SETTINGS_TARGETS, label: 'flow-level-settings', file,
+      async inspect() {
+        await expectVisible(page, '#save-tools', false);
+        const z = await page.evaluate(() => ['#settings-overlay', '#paused-overlay']
+          .map(sel => Number(getComputedStyle(document.querySelector(sel)).zIndex)));
+        if (!(z[0] > z[1])) throw new Error(`#settings-overlay z-index ${z[0]} not above #paused-overlay ${z[1]}`);
+      },
+    });
+    if (result.problems.length) throw new Error(result.problems.join('; '));
+    if (!await hasClass(page, '#paused-overlay', 'shown')) throw new Error('level not paused after CLOSE');
+    return { file };
+  },
 };
 
 // Plays one device through the step table in a fresh context (empty localStorage,
@@ -2527,21 +2528,40 @@ async function main() {
     base = `http://localhost:${PORT}`;
     closeServer = () => new Promise(res => server.httpServer.close(res));
   }
-  const launch = launchOptions({ platform: process.platform, softwareGl: opts.softwareGl });
-  const browser = await chromium.launch(launch);
+  const browsers = new Map();
   const results = [];
   try {
-    const renderer = await rendererOf(browser);
-    console.log(`GL: ${renderer}`);
-    const warn = gpuFallbackWarning(renderer, Boolean(launch.args));
-    if (warn) console.log(warn);
     for (const deviceName of opts.devices) {
+      const engine = engineFor(DEVICES[deviceName], opts);
+      let browser = browsers.get(engine);
+      if (!browser) {
+        const launch = launchOptions({ platform: process.platform, softwareGl: opts.softwareGl, engine });
+        browser = await ENGINES[engine].launch(launch);
+        // Registered before the probe, so a probe that throws still gets this browser closed.
+        browsers.set(engine, browser);
+        const renderer = await rendererOf(browser);
+        console.log(opts.flow ? `GL: ${renderer} (${engine})` : `GL: ${renderer}`);
+        const warn = gpuFallbackWarning(renderer, Boolean(launch.args));
+        if (warn) console.log(warn);
+      }
       if (opts.flow) {
-        results.push(await captureFlow(browser, base, deviceName, exp));
+        const r = await runAwake(() => captureFlow(browser, base, deviceName, exp),
+          {
+            failed: f => !f.pass,
+            describe: f => [...f.steps.filter(s => s.status === 'fail').map(s => `${s.id}: ${s.detail}`), ...f.problems].join('; '),
+            label: `${deviceName} (${engine}) flow`,
+          });
+        results.push({ ...r, engine });
         continue;
       }
       if (opts.screens) {
-        const r = await captureScreens(browser, base, deviceName, opts);
+        // layout holds an entry per audit, clean ones too; console problems alone don't fail the run.
+        const r = await runAwake(() => captureScreens(browser, base, deviceName, opts),
+          {
+            failed: s => s.layout.some(l => l.problems.length > 0),
+            describe: s => s.layout.flatMap(l => l.problems.map(p => `${l.label}: ${p}`)).join('; '),
+            label: `${deviceName} screens`,
+          });
         results.push(r);
         r.screens.forEach(f => console.log(f));
         if (r.problems.length) console.log(`  (${r.problems.length} console problems)`);
@@ -2555,7 +2575,7 @@ async function main() {
       }
     }
   } finally {
-    await browser.close();
+    await Promise.all([...browsers.values()].map(b => b.close()));
     await closeServer();
   }
   writeFileSync(join(OUT_DIR, 'report.json'), JSON.stringify(results, null, 2));
@@ -2567,10 +2587,12 @@ async function main() {
     process.exitCode = 1;
   }
   if (opts.flow) {
-    const { lines, failedDevices } = summarizeFlow(results);
+    const { lines, failedDevices } = summarizeFlow(results.map(r => ({ ...r, device: `${r.device} (${r.engine})` })));
     console.log(`\n${lines.join('\n')}`);
     if (failedDevices > 0) process.exitCode = 1;
   }
+  // Last, so it is read next to the failures it explains.
+  for (const { sleepNote } of results) if (sleepNote) console.log(sleepNote);
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

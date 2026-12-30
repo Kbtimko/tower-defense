@@ -30,3 +30,7 @@ export const PEEK_LINGER_MS = 1500;
 // Window in which a second press of the same control confirms a destructive
 // action (sell, etc.) instead of re-arming it.
 export const CONFIRM_WINDOW_MS = 2500;
+
+// A confirming press this soon after arming is ignored: a double click or a
+// bouncing tap is one gesture, and must not both ask and answer.
+export const CONFIRM_GUARD_MS = 500;

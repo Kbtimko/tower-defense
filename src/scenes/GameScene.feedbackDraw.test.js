@@ -9,6 +9,8 @@ import { describe, it, expect } from 'vitest';
 import GameScene from './GameScene.js';
 import { RETICLE, SELECTION_RING, PAD_GLOW } from '../data/juice.js';
 import { PAD_BEACON } from '../data/ambient.js';
+import { MAPS } from '../data/maps.js';
+import { PAINTED_PAD } from '../data/roads.js';
 import { beaconAlpha } from '../systems/padBeacon.js';
 
 const makeGfx = () => {
@@ -19,6 +21,7 @@ const makeGfx = () => {
     clear: rec('clear'),
     lineStyle: rec('lineStyle'), strokeCircle: rec('strokeCircle'),
     fillStyle: rec('fillStyle'), fillCircle: rec('fillCircle'), lineBetween: rec('lineBetween'),
+    strokeEllipse: rec('strokeEllipse'), fillEllipse: rec('fillEllipse'),
   };
 };
 const ctx = (o = {}) => Object.assign(Object.create(GameScene.prototype), {
@@ -156,5 +159,36 @@ describe('_drawZones pad beacon', () => {
   it('draws no beacon in build mode', () => {
     const c = run({ selectedType: 'archer', economy: { gold: 99999 } });
     expect(draws(c).filter(d => d.r === PAD_BEACON.radius)).toEqual([]);
+  });
+});
+
+describe('_drawZones on a painted map', () => {
+  const painted = MAPS.findIndex(m => m.roadRenderer === 'painted');
+  const zones = [{ occupied: false, cx: 100, cy: 200, radius: 30 }, { occupied: true, cx: 500, cy: 500, radius: 30 }];
+  const draw = (o = {}) => {
+    const c = ctx({ mapId: painted, placementManager: { getZones: () => zones, getNearestSlot: () => null }, ...o });
+    c._drawZones();
+    return c;
+  };
+  const colours = (c) => c.gfx.calls.filter(x => x[0] === 'lineStyle').map(x => x[2]);
+
+  it('glows on the painted deck of free pads only, with no flat circles', () => {
+    const c = draw();
+    const { deck } = PAINTED_PAD;
+    expect(c._padGlow.calls.filter(x => x[0] === 'fillEllipse'))
+      .toEqual([['fillEllipse', 100, 200 + deck.dy, deck.width, deck.height]]);
+    expect(c.gfx.calls.concat(c._padGlow.calls).filter(x => /Circle/.test(x[0]))).toEqual([]);
+  });
+  it('rings the free pad gold when the picked tower is affordable, red when not', () => {
+    const { rim } = PAINTED_PAD;
+    const pick = (gold) => draw({ selectedType: 'archer', economy: { gold }, _towerCost: () => 50 });
+    expect(colours(pick(50))[0]).toBe(0xffd700);
+    expect(colours(pick(49))[0]).toBe(0x884444);
+    expect(pick(50).gfx.calls.filter(x => x[0] === 'strokeEllipse'))
+      .toEqual([['strokeEllipse', 100, 200 + rim.dy, rim.width, rim.height]]);
+  });
+  it('holds the glow steady under reduced motion', () => {
+    const at = (t) => draw({ _fxTime: t, game: { registry: { get: () => false } } })._padGlow.calls;
+    expect(at(0)).toEqual(at(1.3));
   });
 });

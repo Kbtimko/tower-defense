@@ -33,6 +33,7 @@ export const FLOW_STEPS = [
   { n: 16, id: 'close-radial', touchOnly: false },
   { n: 17, id: 'send-wave', touchOnly: false },
   { n: 18, id: 'pause', touchOnly: false },
+  { n: 19, id: 'level-settings', touchOnly: false },
 ];
 
 export function stepsFor({ hasTouch }) {

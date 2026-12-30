@@ -1,0 +1,7 @@
+/* Built by scripts/icons/build_font.py. One weight range, so bold text never smears an icon. */
+@font-face {
+  font-family: "Last Light Icons";
+  src: url("./icons.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-display: block;
+}

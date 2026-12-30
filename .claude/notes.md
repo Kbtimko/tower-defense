@@ -3,11 +3,177 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-23, #120 backdrops load per map)
+## Current Status (2026-12-29, the "Abandon level?" question)
 
-**2026-12-23: #120 has a PR open into `visual/integration`. It contains #179's commits; merge #179 first. Not on `main` yet.**
+**2026-12-29: #128, PR from `fix/128-paused-over-question` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-paused-over-question-design.md`.
+- **Done:** the question sits above PAUSED and is wide enough to hide the word; Tab no longer reaches it behind Settings.
+- **Next:** the release PR from `visual/integration` to `main`, which the user asked for on 2026-12-29 and merges themselves. After it, #114 (outside players). `[review]` items #121 and #125 wait for the user.
+
+## Earlier Status (2026-12-29, the Codex during a level)
+
+**2026-12-29: #127, #209 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-codex-in-level-design.md`.
+- **Done:** the Codex in a level now behaves like Settings: drawn over PAUSED, level keys and the HUD are dead behind it, and closing it resumes only a level that was running. Space or Pause pressed twice under "Abandon level?" no longer resumes the game.
+
+## Earlier Status (2026-12-29, device checks notice sleep)
+
+**2026-12-29: #123, #208 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-sleep-aware-checks-design.md`.
+- **Done:** a `--flow` or `--screens` device that fails after the Mac slept runs once more (`scripts/sleepWatch.mjs`). A `RERUN` line gives the first failure's reason; a `SLEEP` line means the rerun was hit too.
+- **Known gaps:** `--screens` uses the same wrapper but was not run with a sleep. `npm run perf` and the unit tests do not notice a sleep.
+
+## Earlier Status (2026-12-29, Settings during a level)
+
+**2026-12-29: #126, #207 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-settings-in-level-design.md`.
+- **Done:** a Settings button under Send Wave opens the existing panel and pauses the game; closing it resumes only if the game was running. The Progress (save) tools stay on the world map only.
+- **Known gaps:** not checked on a real phone. No mute key or one-tap mute.
+- **Next:** #123 (`[auto]`, device checks when the Mac sleeps). #127 is new. The release to `main` is the user's call.
+
+## Earlier Status (2026-12-29, mute during music fades)
+
+**2026-12-29: #122, #206 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-mute-during-fade-design.md`.
+- **Done:** a fade moves a 0-1 level and multiplies it by the current music volume, so mute and slider changes hold.
+- **Smaller than logged:** Settings opens only from the world map, so players could hit it only in the last 0.25 s of music after leaving a map.
+- **Next:** #123 (`[auto]`, device checks when the Mac sleeps). #126 is new. The release to `main` is the user's call.
+
+## Earlier Status (2026-12-29, project clean-up)
+
+**2026-12-29: clean-up (#124), #204 merged into `visual/integration`.**
+- **Done:** `docs/captures`, `src/ui/HUD.js` and `scripts/validate-pr4.mjs` deleted; a checkout's tracked files go from 142 MB to 74 MB. Rally and move scene tests use `src/scenes/fixtureMap.testutil.js`, so redrawing map 0 breaks no scene test. The two `runT4Sweep` tests share one sweep.
+- **Left alone:** `waveTiming.test.js`; which strategy notices a timeout differs by map, so none of its runs is spare.
+- **Follow-up PR from `chore/124-unused-leftovers`:** deletes `burnSource` and map 0's old backdrop (both sizes). Its source PNG stays in `assets-src/backgrounds`.
+- **Suite command:** on this Mac it needs `--minWorkers=1` beside `--maxWorkers=5`, or Vitest exits with a thread-count error.
+- **Worktrees:** 18 old ones removed, their branches kept. Left: `release-zip` (built itch zip and media) and `tower-art-42` (art candidates, two auto journals).
+- **Next:** #122 (mute lost while music fades). The release to `main` is the user's call.
+
+## Earlier Status (2026-12-29, the final boss)
+
+**2026-12-29: Veth Overmind (#102), #203 merged into `visual/integration`, not released to `main`.** Hit timing (#202) merged too. Spec: `docs/superpowers/specs/2026-12-28-final-boss-design.md`.
+- **Done:** a three-phase boss in the last wave of map 10, with her own art, health bar, story lines and music cue. If she reaches the gate the map is lost. Map 10 countdown 29 to 31 s.
+- **Known gaps:** not checked: a real phone, `npm run perf`. Map 10 balance is touchy: re-run `npm run balance -- --map 9` after any change.
+- **Next:** item 124 (clean-up): paste its prompt into a new session. #125 is new. The art upgrade (#192-#203) waits for a release to `main`, the user's call.
+
+## Earlier Status (2026-12-28, hits timed to the animations)
+
+**2026-12-28: hit timing, #202 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-28-hit-timing-design.md`.
+- **Done:** swings start early so the weapon arrives when the damage does; damage timing and balance are unchanged. Hero and enemy blows show an effect where they land. Animations run at game speed at 2x.
+- **Known gaps:** not checked: a real phone, `npm run perf`.
+- **Next:** the final boss (#102), `[review]`: its design needs the owner's approval. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, icons and last three Blender maps)
+
+**2026-12-28: icons (#111), PR #201 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-icon-font-design.md`.
+- **Done:** forty icons replace every emoji through one colour font; the nine replaced backdrops of maps 6, 9, 10 are deleted.
+- **Known gaps:** not checked: Firefox, a real phone, `npm run perf`. The hero still starts half hidden by the burrow.
+
+**2026-12-28: #200 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-blender-last-maps-design.md`.
+- **What it ships:** maps 6 (Titan's Reach), 9 (Enemy Homeworld) and 10 (Last Light) have new roads, pads and Blender backdrops. All ten maps are now painted, each with its own road.
+- **Known gaps:** Last Light's 29 s countdown is touchy: re-check it after any change to that map. Not checked: a real phone, `npm run perf`.
+- **Next:** icons (#111). Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, distinct roads)
+
+**2026-12-28: #199 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-distinct-roads-design.md`.
+- **Why:** maps 2, 5 and 8 had nearly the same S-shaped road. The user approved five new shapes (`docs/art-pilot/ten-roads.jpg`).
+- **What it ships:** new roads, pads and backdrops for maps 5 (two loops) and 8 (round a hole, entering from the right). Both keep 67% of lives in the simulator.
+- **Bug fixed:** enemies now face the way they walk on tight loops.
+
+## Earlier Status (2026-12-28, Blender open-space maps)
+
+**2026-12-28: #198 merged into `visual/integration`, not released to `main`. Its roads for maps 5 and 8 are replaced by the status above.** Spec: `docs/superpowers/specs/2026-12-28-blender-space-maps-design.md`.
+- **What it ships:** maps 5 (Asteroid Belt) and 8 (The Void Frontier) have new roads, new pads and Blender backdrops of land floating in space.
+- **Difficulty (simulator, lives kept):** Asteroid Belt 50% to 67%; Void Frontier from unwinnable to 42%. `waveCountdownSec` 34 to 50 and 46 to 62.
+- **Tests:** the simulator's original numbers are frozen with old layouts in `preRefactorMaps.json`; never re-record that file.
+- **Known gaps:** maps 6, 9, 10 and the icons keep the old style. The hero still starts half hidden by the burrow. Not checked: a real phone, `npm run perf`.
+- **Next:** maps 6, 9, 10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, Blender station maps)
+
+**2026-12-28: #197 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-blender-station-maps-design.md`.
+- **What it ships:** maps 4 (Orbital Station) and 7 (Deep Space Corridor) have new roads, new pads and Blender backdrops. Orbital Station's road spirals in to a reactor core; the Corridor is S-bends through a wrecked deck.
+- **Difficulty (simulator, lives kept):** Orbital Station 61% to 67%, Corridor 27% to 40%. `waveCountdownSec` 30 to 50 and 49 to 59; the Corridor's `rewardMult` 0.49 to 0.47.
+- **Known gaps:** maps 5, 6, 8, 9, 10 and the icons keep the old style. The hero still starts half hidden by the burrow. Not checked: a real phone, `npm run perf`.
+- **Next:** maps 5, 6, 8, 9, 10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-28, Blender moon maps)
+
+**2026-12-28: #196 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-28-blender-moon-maps-design.md`.
+- **What it ships:** maps 2 (Lunar Gate) and 3 (The Crater) have new roads, new pads and Blender backdrops with both painted in. Lunar Gate is a three-lane switchback; The Crater's road wraps one giant crater.
+- **Difficulty (simulator, lives kept):** Lunar Gate 55% before and after, The Crater 90% before and after. Reward and countdown changed to hold that: `rewardMult` 0.35 to 0.27 and 0.40 to 0.42, `waveCountdownSec` 41 to 46 and 33 to 32.
+- **New check:** `src/data/paintedBackdrop.test.js` fails when a painted backdrop does not match its map's road or pads.
+- **Known gaps:** maps 4-10 and the icons keep the old style. The hero starts on the first road point, at the screen edge, so the hive burrow half hides it; all maps do this. Not checked: a real phone, `npm run perf`.
+- **Next:** maps 4-10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Status 2026-12-27, Blender enemies
+
+**2026-12-28: #195 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-27-blender-enemies-design.md`.
+- **What it ships:** Drone, Skitter, Mender (its own creature now), Colossus, Phantom and Titan in Blender: walk, attack and fall, seen from side, front and back. Every tower, unit and enemy is now Blender art. Rebuild steps: `scripts/blender/README.md`; sizes and strides: `src/data/enemyArt.js`.
+- **Enemies are bigger than before,** at the art bible sizes. Hit radius, speed and health are unchanged.
+- **Removed:** the old enemy sheets and the pre-4.3 footprint test that held enemies at the old sizes.
+- **Known gaps:** maps 2-10 and the icons keep the old style. `npm run art` has no flat sprites left to restyle; whether to delete it is part of item 124. Not checked: a real phone, `npm run perf`. Crowded waves on maps 7-9 were looked at and stay readable.
+- **Next:** maps 2-10, then icons. Item 124 has a ready prompt for the clean-up.
+
+## Earlier Status (2026-12-27, Blender heroes and soldiers)
+
+**2026-12-27: #194 merged into `visual/integration`, not released to `main`.** Spec: `docs/superpowers/specs/2026-12-27-blender-units-design.md`.
+- **What it ships:** four heroes, five soldier tiers and the sentry in Blender: idle, walk, attack and fall, seen from side, front and back. They face the road while walking and their enemy while fighting. Rebuild steps: `scripts/blender/README.md`; sizes and speeds: `src/data/unitArt.js`.
+- **Removed:** boot-time soldier recolouring, soldier tier scaling, the drawn 4A shield, and the old hero, soldier and sentry sheets.
+- **Known gaps:** the other enemies, maps 2-10 and the icons keep the old style; the Mender still uses the old brute sheets. Not checked: a real phone, `npm run perf`.
+
+## Earlier Status (2026-12-27, Blender towers)
+
+**2026-12-27: the user approved the pilot ("pilot is a go") and asked for all tiers of all weapons on the same platform. #192 and #193 are merged into `visual/integration`, not released to `main`.**
+- **What shipped:** 30 tower looks (6 weapons x T1, T2, T3, 4A, 4B) in Blender on one shared platform image. Blender art is now the game's art: `?art=new` and `src/data/pilotArt.js` are gone. Rebuild steps: `scripts/blender/README.md`.
+- **Tier marks:** pips, badge and T4 ring stay. Size scaling and embers are off for this art, because each tier is modelled at its own size.
+- **Pads moved on maps 3, 5, 8 and 9** (ids) so no platforms overlap. Moves were searched to keep the simulator's lives the same: 18 px on one pad can swing a map a lot, so re-run `npm run balance` after any pad move.
+- **FLUX pipeline** (`npm run art`, `art:apply`) refuses Blender art; its tests use `scripts/art/__fixtures__/flatSprites.js`.
+- **Known gaps:** a tall T4 can cover the badge of the tower behind it on tight spots. Not checked: a real phone, `npm run perf`.
+
+## Earlier Status (2026-12-26, Blender art pilot: approved 2026-12-27)
+
+**2026-12-26: art pilot PR (draft) open from `visual/blender-pilot`.** Blender-rendered brute, cannon T1-T3 and map 0, off by default, shown with `?art=new`. Rebuild steps: `scripts/blender/README.md`.
+- **User decisions (2026-12-26):** approach A (Blender 3D rendered to 2D sheets); reversed "animation = transforms + FX" and "keep the 10 backgrounds"; walk paths and pad placement should improve. If the pilot is not clearly better, try approach B (cut-out 2D rigs).
+- **Engine, usable by any art:** sheets with one row per direction, towers that turn to follow a target, enemies that attack while held, backdrops with road and pads painted in.
+- **Proof:** 4,784 tests; default game passes the desktop device flow 17/17 and loads no pilot files; `?art=new` ran at 60 fps on this Mac. Not checked: a real phone, `npm run perf`, T4 cannon next to the new art.
+- **Balance:** simulator keeps 72% of lives on the new map 0, same as today, with `rewardMult` 0.42. It is sensitive: 0.37 gives 44%, 0.40 gives 80%.
+- **Known gaps:** T4 cannon, soldiers, hero and other enemies keep the old art, so styles mix. The Mender keeps the old brute sheets.
+- **On a go:** make it the default, then move the tests pinned to the old map 0 (about 60) to the new layout.
+
+## Earlier Status (2026-12-24, #108 page identity)
+
+**2026-12-24: #107 (CI) merged as #186. #108 is done, PR open from `feat/108-page-identity`:** beacon tab and home-screen icons, description, share image and web manifest.
+- **Regenerate:** `npm run page:identity` renders every image from `public/icons/icon.svg` and `docs/readme/hero.jpg`.
+- **Proof:** 4,582 tests; all eight files served with the right type; Chrome reports no manifest errors; the itch package passed its checks and the desktop and iphone flows.
+- **Only checkable once live:** the link preview, because previews sit behind the Vercel login. An iPhone home-screen copy may keep its own save, separate from Safari's; #109 is the remedy.
+
+## Earlier Status (2026-12-24, #107 CI on pull requests)
+
+**2026-12-24: #107 is done, PR #186 open into `visual/integration`.** `.github/workflows/ci.yml` runs lint, test and build on every PR (Node 24, read-only, no secrets, about 3 minutes).
+- **Proof on GitHub:** green run with the same 4,576 tests in 285 files as local. Breaking lint, a test and the build in turn failed the job at that step each time, and a newer push cancels the older run.
+- **Found:** `npm test` needs numpy, Pillow and scipy (`pythonSuite.test.js`), which nothing declared. They are now pinned in `scripts/art/requirements.txt`.
+- **Limits:** a PR cut from `main` gets no run until the workflow is released to `main`. A red run does not block merging unless the user makes `check` a required status.
+- **Next:** ready `[auto]`: #108, #109, #115, #116, #117, #118. Waiting on the user: which enemy is next for #101, plus the items below.
+
+## Current Status (2026-12-24, #109 save tools)
+
+**2026-12-24: #109 is done, PR open from `feat/109-save-tools`: copy, load and reset progress from Settings.** (The backlog line is not struck yet, so this PR does not conflict with #187 on the line above it; strike it in the next PR.)
+- **Save code:** `LL1.` plus base64url of the progress (`src/systems/saveCode.js`). Every field is checked on the way in. Settings never travel and are never reset.
+- **Panel:** `src/ui/SaveTools.js`. Replace and Erase need a second press at least 500 ms after the first. The map button that opens the panel now says "Settings" (it said "Audio").
+- **Proof:** 4,691 tests; a save moved between two clean browser profiles, desktop and phone, 28/28; device flow desktop 17/17, iphone 18/18.
+- **Not checked:** clipboard and text selection in iOS Safari, and the itch iframe. If the clipboard is refused, the code stays on screen to copy by hand.
+- **Known limit:** a hand-corrupted save (a fractional star) exports a code that will not load.
+
+## Earlier Status (2026-12-24, Mender and faster loading live)
+
+**2026-12-24: release #184 is live: the Mender (#101, PR #180) and backdrops per map (#120, PR #182). Bundle bytes match the tested build (4,576 tests); 3 of 3 loads of the live site reached the menu and opened maps.** Waiting on the user: check loading on a real phone, and playtest the Mender (maps 6, 9 and 10 may be too easy; map 7 has one). `npm run perf` was not run on the combined code.
 - **Effect:** 4.2 MB less before the menu. On a simulated 300 KB/s network the title comes in 18-20 s (6 runs); the live code took 33, 38 and 53 s, the longer two because of the fault below.
 - **Also fixes a fault live since #181:** the slow-load rescue judged a connection bad when one small file won a race on a new one. A network that is slow everywhere can lose that race too, and then fetched about 3 MB twice. It now needs the new connection to be twice as fast as everything the old one delivers over a second, or the old one to be under 30 KB/s.
+
+## Current Status (2026-12-24, #115 and #116 first HP bar, ability rings)
+
+**2026-12-24: #115 and #116 are done, PR open from `fix/115-116-first-bar-rings`.**
+- **#115:** an enemy's HP bar was drawn before its sprite existed, so it moved on the first hit. It is now drawn once, after the sprite.
+- **#116:** confirmed live: EMP and airstrike rings drew as filled discs. Both now go through `_expandingRing` (drawn at full size, scaled 0 to 1) with a 12 px stroke; at 3 px they could barely be seen.
+- **Also fixed, there since 2026-05-26:** the airstrike and EMP sparks landed at twice the target's coordinates. `explode(n, x, y)` is relative to the emitter, which was already at the target.
+- **Proof:** 4,586 tests; before and after captures on maps 0, 1 and 5. Desktop device flow: 2 of 5 early runs failed because the Mac slept mid-run (seen in the power log); 6 of 6 then passed on both this branch and its base, alternating.
 
 ## Earlier Status (2026-12-23, live hotfix: phone stuck at "Loading 100%")
 
@@ -17,12 +183,32 @@ Build a fully playable tower defense game with 10 maps, 6 tower types with tier 
 - **Second fault, same symptom (#119):** one bad connection makes the boot crawl. Fixed by #181, live: in the first 30 loads after the deploy, 6 went slow and all 6 reached the title, in 6-13 s. Still exposed: the 1.8 MB script, which loads before any game code can help (one download of it took 21 s).
 - **Harness gap:** every "iphone" run is Chromium. Real WebKit was checked by hand in the iOS simulator. See #117, #118.
 
+## Current Status (2026-12-24, #117 music per map)
+
+**2026-12-24: #117 is done, PR open from `feat/117-music-per-map`.** Only the effects and the menu track load at boot. A map's tracks load when it opens and are freed after the player leaves.
+- **Measured (production code, desktop Chromium, decoded audio held by the cache and the sounds):** menu 235 MB to 16 MB; maps 0, 1, 4 and 9 now 31, 37, 47 and 53 MB. Music downloaded by the time the menu settles: 5.7 MB to 0.3 MB.
+- **Why loading less was not enough:** stopped music was never destroyed, so each map entry left two sounds holding their tracks. They are now removed when they stop or finish fading.
+- **Proof:** 4,599 tests; device flow desktop 17/17, iphone 18/18.
+- **Faults tried live:** with one decode held back and one download refused, each cost only its own track and later maps had all their music.
+- **Known limit:** after a decode that never answers (#178), Phaser's loader never finishes and keeps the decoded tracks it has loaded, so that session saves less memory. Read in Phaser's source, not measured.
+- **Trade-off:** a map's music starts when its download arrives, so on a slow network a level opens in silence first.
+- **Found, not fixed:** #122.
+
 ## Earlier Status (2026-12-22, professional-grade review)
 
 **2026-12-22: stepped back to assess the whole game: `docs/assessment-2026-12-22.md`. #174 (#96) merged.** Verdict: well built, thin to play. New items #98-#114 are at the top of the backlog and take priority over the older open items. #98 and #100 are done (#176, merged). **#99 is done: #177 released `visual/integration` to `main` on 2026-12-23 and it is live.** **#101's healer (Veth Mender) is done, PR open from `feat/101-healer`; it is not in that release.** Next: #101's other enemies need the user's pick. Ready `[auto]`: #107, #108, #109.
 - **Healer:** heals enemies within 90 px every 2.5 s for 15% of its own max HP, never itself, not while stunned (`src/systems/healPulse.js`, shared by game and simulator). Swapped 1:1 for brutes on maps 3-7, 9 and 10; map 8 has none because its difficulty is frozen (#12). Art is the brute's sheets, tinted. Map 4's countdown went 29 to 30 s to stay calibrated.
 - **To playtest:** the simulator barely registers menders on maps 6, 9 and 10, and map 7 has only one; it only ever plays First targeting.
 - **Waiting on the user:** #114 outside playtest, #30/G3 desktop playtest, #67, #82, 6.4 publish (G5).
+
+## Current Status (2026-12-24, #118 WebKit in the device flow)
+
+**2026-12-24: #118 is done, PR open from `feat/118-webkit-checks`.** `npm run matrix` and `npm run package:itch` run iphone, ipad and the phone presets in WebKit, Safari's engine; pixel and the desktops stay in Chromium. It needs `npx playwright install webkit`.
+- **Install note:** Playwright's installer deletes browser builds it thinks no project uses. `PLAYWRIGHT_SKIP_BROWSER_GC=1` stops that.
+- **Fullscreen button:** must be shown where the browser has fullscreen and hidden where it does not. Breaking the game's own check fails both iphone and desktop.
+- **Proof:** 4,601 tests; iphone and ipad passed all three full matrix runs in WebKit; `--screens` on iphone and the itch package check pass.
+- **Not covered:** `--screens` stays on Chromium (held presses use its debugging protocol). Playwright's WebKit is a macOS build, so iOS audio, memory limits and browser bars still need the simulator or a phone; it would not have caught #178.
+- **Found, not fixed:** #123: the Mac sleeping mid-run fails device checks, in either engine. It explains the flow failures put down to host load earlier today.
 
 ## Earlier Status (2026-12-13, #96)
 
@@ -789,6 +975,7 @@ The sim gained opt-in purchase fields: `branch`, `maxTier` and `tag` on a build,
 - _(Resolved 2026-06-18: "hero not blocking on Level 2" verified as NOT a bug at the time — the hero was a ranged auto-attacker by design. **Superseded 2026-09-20:** PR #63 made heroes block enemies, take melee damage and regenerate out of combat, so the hero now does block.)_
 
 ## In Progress
+- **2026-12-24:** #179, #180, #182 and release #184 merged; live. Nothing in progress. Waiting on the user: phone check, Mender playtest, which enemy is next (shield, splitter or disabler), #114.
 - **2026-11-29:** #163 (#71 a, g, h) merged. #73 (b, f) tier-look harness minors PR open into `visual/integration` (`chore/73-tierlook-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-29:** #162 (#85) merged. #71 (a, g, h) art pipeline minors PR open into `visual/integration` (`chore/71-pipeline-minors`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
 - **2026-11-28:** #161 (#56 a, b) merged. #85 perf report tidy-ups PR open into `visual/integration` (`chore/85-perf-report`). Next: 6.4 publish (G5, the user's gate; #82 trademark check first).
@@ -891,7 +1078,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **A. More to decide each wave**
 - 100. `[auto]` **Tower targeting priorities**: First / Last / Strong / Close per tower, from the ring. _Done, PR open from `feat/100-targeting-priorities`._ Loose ends, only if touched: `padClearOfRing` (`deviceFlow.js`) ignores the new west item (no pad choice changes today); the simulator only ever plays First.
 - 101. `[review]` **Enemy abilities.** The other six enemies are stat blocks plus tower/hero matchups (`weaknessMatrix.js`). Add behaviours that counter a build: a healer, a shield carrier, one that splits on death, one that disables a tower briefly. Start with tinted existing art. Rework waves on maps 4-10 around them (fewer bodies, more mix); the simulator must model each. One PR per enemy. **Healer first, chosen by the user 2026-12-22: spec and plan `2026-12-22-healer-enemy`. _Done, PR open from `feat/101-healer`._** Loose ends: the tap inspector does not mention healing (`InspectController.js`); `sfxKeys.test.js` hardcodes six enemy types. Still to choose: shield, splitter, disabler.
-- 102. `[review]` **A real final boss.** Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
+- 102. `[review]` ~~**A real final boss.**~~ Done 2026-12-29, #203. Map 10 ends on the same titans met on map 6. One named hive boss with phases (summon, armour break, enrage), a boss HP bar and its own story beat.
 
 **B. Teach it, and give a reason to return**
 - 103. `[review]` **Guided first level**: prompted build, upgrade, send wave and hero move on map 1, skippable, once per save.
@@ -902,13 +1089,13 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 **C. Make it shippable**
 - 98. `[auto]` **`npm test` in the primary checkout runs every worktree's tests** (4,823 files, 513 s, stale failures). Exclude `.claude/`. _Done, same PR as #100._
 - 99. `[human]` **Release `visual/integration` to `main`**: _Done 2026-12-23, #177 (live, bundle checked)._
-- 107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs. No API spend; public repo.
-- 108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest. None exist.
+- ~~107. `[auto]` **CI**: GitHub Actions running lint, test and build on PRs.~~ Done 2026-12-24, PR #186.
+- ~~108. `[auto]` **Page identity**: favicon, description, Open Graph image, web manifest.~~ Done 2026-12-24, PR from `feat/108-page-identity`.
 - 109. `[auto]` **Save tools**: reset, export and import in Settings. Progress lives only in localStorage.
 - 110. `[review]` **Crash reporting and a play funnel** (level start / win / loss / quit). Needs the user's choice of service and a privacy line.
 
 **D. Finish the surface**
-- 111. `[human]` **Icon set** (roadmap 3.2): replaces emoji in the HUD, rings and codex. Local art generation.
+- 111. ~~`[human]` **Icon set** (roadmap 3.2): replaces emoji in the HUD, rings and codex.~~ Done 2026-12-28 as a colour font, `scripts/icons/build_font.py`.
 - 112. `[review]` **Missing sounds**: per-enemy hits, and Dax, Scout and Pyro abilities (they reuse Rael's).
 - 113. `[review]` **Accessibility**: colour-blind check of range and matchup colours, key remapping, text size.
 
@@ -916,15 +1103,72 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - 114. `[human]` **Five outside players**, watched on their first 20 minutes. Do it as soon as #99 is live; let it reorder this list. Extends #30.
 
 **F. Small visual bugs found on the way**
-- 115. `[auto]` **First HP bar is laid out from `def.radius`** and jumps to the sprite's size on the first hit (all enemies except the mender).
-- 116. `[auto]` **EMP and airstrike rings probably draw as discs**: their 3 px stroke is scaled with the ring. Read in code, not confirmed live.
+- ~~115. `[auto]` **First HP bar is laid out from `def.radius`** and jumps to the sprite's size on the first hit.~~ Done 2026-12-24, PR from `fix/115-116-first-bar-rings`.
+- ~~116. `[auto]` **EMP and airstrike rings draw as discs.**~~ Done 2026-12-24, PR from `fix/115-116-first-bar-rings`.
 
 **G. From the 2026-12-23 phone hang**
-- 117. `[auto]` **Load music per map.** All 46 sounds decode to about 235 MB of memory at 48 kHz, heavy for a phone; load a map's tracks when it opens.
+- ~~117. `[auto]` **Load music per map.**~~ Done 2026-12-24, PR from `feat/117-music-per-map`.
 - 118. `[auto]` **Real WebKit in the device checks.** The iphone and ipad runs use Chromium, so iPhone-only faults pass. Playwright's webkit or the iOS simulator.
+  - Done 2026-12-24 for the device flow, PR from `feat/118-webkit-checks`.
 - ~~119. **Slow downloads hold the boot.**~~ Fixed 2026-12-23 by `src/systems/slowLoadRescue.js`. All downloads share one HTTP/2 connection; on the live site about 1 load in 6 from this Mac crawled on it while a new connection ran at full speed. A plain retry reuses the bad connection, so the rescue uses the cookie-less pool (`credentials: 'omit'`), checked in Chromium and in iOS Safari.
-- ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR from `feat/120-map-backdrops`. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
+- ~~123. `[auto]` **Device checks fail when the Mac sleeps mid-run.**~~ Done 2026-12-29, PR from `fix/123-sleep-aware-checks`. A long sleep still costs a rerun, so keep the lid open and the charger in.
+- ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
+- ~~122. `[auto]` **Mute and volume changes are lost while music fades.**~~ Done 2026-12-29, PR from `fix/122-mute-during-fade`.
+- 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
+- ~~126. `[review]` **No mute or volume control during a level.**~~ Done 2026-12-29, PR from `feat/126-settings-in-level`.
+- ~~127. `[auto]` **The Codex in a level has the faults Settings avoids.**~~ Done 2026-12-29, PR from `fix/127-codex-in-level`.
+- ~~128. `[auto]` **PAUSED covers the "Abandon level?" question.**~~ Done 2026-12-29, PR from `fix/128-paused-over-question`.
+- 129. `[auto]` **An open enemy or hero card may cover "Abandon level?".** `_showConfirmExit` does not dismiss the inspector cards (z 40) as `_openSettings` and `_openCodex` do. From the code in review 2026-12-29; not checked whether a card can sit over the box.
+- 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
+  - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
+    - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).
+  - Unused files: `src/ui/HUD.js` (empty stub), `scripts/validate-pr4.mjs` (points at one machine's npx cache). Used by tests only: `burnSource` in `sourceBuilders.js`.
+  - 19 worktrees besides the main checkout (2026-12-29), most of them merged. See step 5 of the prompt.
+  - Tests: keep them, but move scene tests off map 0's live coordinates onto a small fixture map, and see whether `t4Sweep` and `waveTiming` (47 s of 129 s test time) can sample fewer cases.
+  - **Kick-off prompt (paste into a new session; pasting it approves the deletions it names):**
+
+    ```text
+    Do backlog item 124 (project cleanup) in .claude/notes.md. Work in a fresh worktree on a
+    branch cut from origin/visual/integration. First cherry-pick the newest commit of
+    origin/chore/session-log-2026-12-29, so the notes are current. Open one PR into
+    visual/integration. Pasting this approves the deletions it names, and nothing else.
+
+    Delete these tracked files, in one commit:
+    1. docs/captures (250 files, 68 MB). The only links to it are in old specs, plans, prompts
+       and .claude/notes.md. Leave those alone, but add one line to .claude/notes.md giving the
+       last commit that still has the screenshots.
+    2. src/ui/HUD.js and scripts/validate-pr4.mjs, after checking again that nothing imports or
+       runs them.
+    Keep docs/superpowers, docs/art-pilot, docs/baseline, docs/readme and assets-src. If you find
+    anything else unused (burnSource in src/data/sourceBuilders.js is used only by its test),
+    list it for me and leave it in place.
+
+    Then the tests, in separate commits:
+    3. Move scene tests that depend on map 0's live road and pads onto one small fixture map.
+       Start from: git grep -lE "MAPS\[0\]|mapId: 0" -- 'src/scenes/*.test.js' (16 files).
+       Keep tests that are really about the shipped maps. Drop no assertions.
+       Prove it: move a pad and a road point of map 0 in a scratch copy, and show that only
+       tests about the shipped map fail.
+    4. See whether src/sim/t4Sweep.test.js and src/sim/waveTiming.test.js can sample fewer
+       cases. Only cut a case if breaking the code on purpose is still caught without it.
+       Report the time before and after. If nothing can go safely, say so and leave them.
+       Do not re-record src/sim/__fixtures__/preRefactorMaps.json.
+
+    Worktrees, which are not part of the PR:
+    5. There are 19 besides the main checkout. List each with its branch, PR state, uncommitted
+       files, and commits missing from origin/main and origin/visual/integration. On 2026-12-29
+       the uncommitted files were a deleted .claude/session-wrapped marker and three
+       auto-generated journal files (*-auto.md); six branches, five of them session logs, had one
+       commit that git did not find in visual/integration. Check these again and show me what
+       each one contains. Then ask me before removing any worktree. Never use --force, and skip
+       any worktree another session is using.
+
+    Finish with the full test suite, lint, build and the desktop device flow. The suite had 4,914
+    passing tests on 2026-12-29, and runs in about a minute as two halves at once:
+    npx vitest run --shard=1/2 --maxWorkers=5 and --shard=2/2 (same flags). Report the test count,
+    checkout size and test time before and after.
+    ```
 
 ### Older items
 **Triage of the open `[auto]` sub-items, 2026-11-27.** Each was checked against the code at fe94f51. Re-check an item before acting, because code moves.

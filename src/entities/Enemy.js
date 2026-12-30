@@ -8,11 +8,14 @@ import { unitDepth } from '../systems/grounding.js';
 import { hpBarFillWidth, hpBarGeometry } from '../systems/hpBar.js';
 import { mergeSlow, mergeStun } from '../systems/statusMerge.js';
 import { squashScale, statusTint } from '../systems/hitFx.js';
+import { isBossType } from '../systems/towerShot.js';
 import { HIT_SQUASH, STATUS_FX, STATUS_DRAW } from '../data/fx.js';
 
 // Long enough to read at 1x, short enough not to smear at 2x (update() is fed
 // speed-scaled dt, so the flash keeps pace with the rest of the sim).
 const HIT_FLASH_DURATION = 0.12;
+// Every tower on the map fires at a boss: flashing on each hit would leave it solid white.
+const BOSS_FLASH_GAP = 0.45;
 
 export class Enemy extends Phaser.GameObjects.Container {
   constructor(scene, { def, scaleFactor = 1, startX, startY }) {
@@ -27,6 +30,10 @@ export class Enemy extends Phaser.GameObjects.Container {
     this.armor         = def.armor;
     this.reward        = def.reward;
     this.dead          = false;
+    // Written by bossPhases.js; every other enemy keeps these.
+    this.hold          = 0;
+    this.speedMult     = 1;
+    this.hurtMult      = 1;
     this.statusEffects = {
       slow:       { active: false, timer: 0, factor: 1 },
       stun:       { active: false, timer: 0 },
@@ -35,6 +42,7 @@ export class Enemy extends Phaser.GameObjects.Container {
     };
     // The only hit feedback that does not depend on how big the hit was.
     this.hitFlash = { active: false, timer: 0 };
+    this._flashRest = 0; // seconds until a boss may flash again
     // Plain number fields so squash / orbit / ember animation allocates nothing per frame.
     this._squashing  = false;
     this._squashT    = 0;
@@ -61,21 +69,40 @@ export class Enemy extends Phaser.GameObjects.Container {
     this.setDepth(unitDepth(this.y));
     this._redrawBody();
     this._redrawStatusOverlay();
-    this._redrawHpBar();
 
     this._sprite = new EntitySprite(this, scene, {
       category: 'enemy', type: def.type, initialState: 'move', flying: !!def.flying,
     });
     if (this._sprite.active) this._body.setVisible(false);
-    // The first bar was laid out before the art existed; the badge must not
-    // start inside the sprite and jump up on the first hit.
-    if (this._badge) this._redrawHpBar();
+    // After the sprite, so the bar (and a healer's badge) is laid out from the
+    // art and does not jump on the first hit.
+    this._redrawHpBar();
+    if (def.boss) this._hpBar.setVisible(false); // the bar across the top of the map is hers
+  }
+
+  // A boss's look follows its phase. The break plays over the change of art.
+  enterPhase(phase) {
+    if (this.hold > 0) this._sprite.setState('shatter');
+    this._sprite.setVariant(`t${phase + 1}`);
+    this._artHalfWidth = this._sprite.getDisplaySize()?.width / 2 || this.def.radius;
+  }
+
+  hatch() {
+    this._sprite.setState('hatch');
   }
 
   // A death animation only exists once death art is registered; otherwise the
   // scene keeps the alpha-fade fallback.
   hasDeathAnimation() {
     return Boolean(this._sprite?.hasState('death'));
+  }
+
+  // Swings at whoever is holding it; true on the frame a blow lands. A no-op for art
+  // without an attack.
+  strike(target) {
+    this._sprite?.setHeading?.(target.x - this.x, target.y - this.y);
+    this._sprite?.setState?.('attack');
+    return this._sprite?.takeBlow?.() ?? false;
   }
 
   // Plays the one-shot death frames, dropping the HP bar and status rings so
@@ -93,13 +120,13 @@ export class Enemy extends Phaser.GameObjects.Container {
   }
 
   get currentSpeed() {
-    return this.statusEffects.slow.active
-      ? this.def.speed * this.statusEffects.slow.factor
-      : this.def.speed;
+    const speed = this.def.speed * this.speedMult;
+    return this.statusEffects.slow.active ? speed * this.statusEffects.slow.factor : speed;
   }
 
   update(dt) {
     this.setDepth(unitDepth(this.y));
+    if (this._flashRest > 0) this._flashRest -= dt;
     if (this.hitFlash.active) {
       this.hitFlash.timer -= dt;
       if (this.hitFlash.timer <= 0) this.hitFlash = { active: false, timer: 0 };
@@ -136,6 +163,7 @@ export class Enemy extends Phaser.GameObjects.Container {
         this.scene.particleSpawner?.emitStatus('burn', this, dt);
       }
     }
+    if (this.speedMult > 1 && !this.dead) this.scene.particleSpawner?.emitStatus('rage', this, dt);
     if (this.statusEffects.vulnerable.active) {
       this.statusEffects.vulnerable.timer -= dt;
       if (this.statusEffects.vulnerable.timer <= 0) {
@@ -155,7 +183,7 @@ export class Enemy extends Phaser.GameObjects.Container {
       source: optsObj.source,
       enemyType: this.def.type,
       // Per-hit multiplier (e.g. a slowed-target bonus) stacks with the status.
-      vulnerableMult: vulnMult * (optsObj.hitMult ?? 1),
+      vulnerableMult: vulnMult * this.hurtMult * (optsObj.hitMult ?? 1),
     });
     this.hp -= dmg;
     const justDied = this.hp <= 0 && !this.dead;
@@ -191,9 +219,10 @@ export class Enemy extends Phaser.GameObjects.Container {
 
     if (justDied) {
       const t = this.def?.type;
-      const isLarge = t === 'brute' || t === 'titan';
+      const isBoss = isBossType(t);
+      const isLarge = t === 'brute' || isBoss;
       if (am) am.playSfx(isLarge ? 'enemy-death-large' : 'enemy-death-small');
-      if (t === 'titan') this.scene.events.emit('boss-died', { bossType: t });
+      if (isBoss) this.scene.events.emit('boss-died', { bossType: t });
     }
 
     // The POST-armour number. `amount` is the attacker's raw stat, and flat
@@ -235,6 +264,8 @@ export class Enemy extends Phaser.GameObjects.Container {
   // Restarted rather than extended, so a burst of hits reads as one bright
   // flash instead of a slowly-brightening one.
   _triggerHitFlash() {
+    if (this._flashRest > 0) return;
+    if (this.def.boss) this._flashRest = BOSS_FLASH_GAP;
     this.hitFlash = { active: true, timer: HIT_FLASH_DURATION };
     this._applyHitFlash();
     this._squashing = true;

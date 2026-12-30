@@ -13,8 +13,9 @@
 //   * soldierCombat     — the same block test, melee trade and respawn timers
 //   * heroLeveling      — the same XP thresholds and per-level stat scaling
 //   * healPulse         — the same healer pulse, radius and stun rule
+//   * bossPhases        — the same final-boss phases, broods and shell
 // The update order below mirrors GameScene.update: enemies move (or, if a
-// soldier blocks them, trade melee and stay put), then healers pulse, then
+// soldier blocks them, trade melee and stay put), then healers and bosses act, then
 // towers fire, then projectiles travel, then soldiers tick.
 //
 // Stated simplifications (all make the model PESSIMISTIC, so a map the
@@ -53,6 +54,7 @@ import { computeDamage } from '../systems/damage.js';
 import { T4_EFFECT_KEYS, shotTargets, resolveHit, isBossType } from '../systems/towerShot.js';
 import { compareTargets, pickTarget } from '../systems/targeting.js';
 import { tickHealers } from '../systems/healPulse.js';
+import { tickBosses, backAlong } from '../systems/bossPhases.js';
 import { pointAtProgress } from '../systems/pathGeometry.js';
 import { HEROES } from '../data/heroes.js';
 import { heroSource, soldierSource } from '../data/sourceBuilders.js';
@@ -181,20 +183,27 @@ export function simulateMap({
   // enemy — and it is the quantity hero levelling is paced against.
   let heroDamageDealt = 0;
 
-  emitter.on('enemy:spawn', ({ def, scaleFactor }) => {
+  const spawnEnemy = ({ def, scaleFactor, at = { x: start.x, y: start.y, waypointIndex: 0 } }) => {
     enemies.push({
       def,
       hp: def.hp * scaleFactor,
       maxHp: def.hp * scaleFactor,
       armor: def.armor,
       reward: def.reward,
-      x: start.x, y: start.y,
-      waypointIndex: 0,
+      x: at.x, y: at.y,
+      waypointIndex: at.waypointIndex,
       dead: false,
       slow: { active: false, timer: 0, factor: 1 },
       stun: { active: false, timer: 0 },
     });
-  });
+  };
+  emitter.on('enemy:spawn', spawnEnemy);
+  const bossHooks = {
+    isStunned: HEAL_HOOKS.isStunned,
+    spawn: (boss, def, back) => spawnEnemy({
+      def, scaleFactor: boss.maxHp / boss.def.hp, at: backAlong(path, boss, back),
+    }),
+  };
 
   const killReward = reward => Math.round(reward * killGoldMult * rewardMult);
 
@@ -353,7 +362,7 @@ export function simulateMap({
       }
       // Before the blocker lookup, as in GameScene._updateEnemies: a stunned
       // enemy neither moves nor trades melee, and no blocker strikes it either.
-      if (e.stun.active) continue;
+      if (e.stun.active || e.hold > 0) continue;
       // Blocking (GameScene._updateEnemies): a blocked enemy skips the whole
       // movement loop and trades melee instead, so it sits inside tower range
       // for as long as a soldier survives in front of it.
@@ -364,7 +373,7 @@ export function simulateMap({
         if (blocker.attackTimer <= 0) {
           e.hp -= computeDamage({
             amount: blocker.damage * damageMult, armor: e.armor,
-            source: soldierSource(blocker), enemyType: e.def.type,
+            source: soldierSource(blocker), enemyType: e.def.type, vulnerableMult: e.hurtMult,
           });
           blocker.attackTimer = 1 / SOLDIER_ATTACK_RATE;
           if (e.hp <= 0 && !e.dead) {
@@ -384,7 +393,7 @@ export function simulateMap({
         continue;
       }
 
-      const speed = e.slow.active ? e.def.speed * e.slow.factor : e.def.speed;
+      const speed = e.def.speed * (e.speedMult ?? 1) * (e.slow.active ? e.slow.factor : 1);
       let rem = speed * dt;
       while (rem > 0 && e.waypointIndex < path.length - 1) {
         const tgt = path[e.waypointIndex + 1];
@@ -399,12 +408,13 @@ export function simulateMap({
       if (e.waypointIndex >= path.length - 1) {
         e.dead = true;
         leaked++;
-        lives--;
+        lives = e.def.leakCost ? Math.max(0, lives - e.def.leakCost) : lives - 1;
       }
     }
     enemies = enemies.filter(e => !e.dead);
 
     tickHealers(enemies, dt, HEAL_HOOKS);
+    tickBosses(enemies, dt, bossHooks);
 
     // Towers fire by their targeting mode, furthest along unless one is set
     // (GameScene._updateTowers)
@@ -450,7 +460,7 @@ export function simulateMap({
           if (e.dead) continue;
           e.hp -= computeDamage({
             amount: rec.amount * damageMult, armor: e.armor, pierce: p.pierce,
-            source, enemyType: e.def.type, vulnerableMult: rec.hitMult,
+            source, enemyType: e.def.type, vulnerableMult: rec.hitMult * (e.hurtMult ?? 1),
           });
           if (e.hp <= 0) {
             e.dead = true; kills++; gold += killReward(e.reward);
@@ -494,6 +504,7 @@ export function simulateMap({
               armor: nearest.armor,
               source: heroSrc,
               enemyType: nearest.def.type,
+              vulnerableMult: nearest.hurtMult,
             });
             nearest.hp -= dealt;
             heroDamageDealt += dealt;

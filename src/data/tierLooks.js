@@ -2,8 +2,7 @@ import { PALETTE } from './theme.js';
 import { PROJECTILE_FX } from './fx.js';
 
 // Tier looks (#49): how a tower or soldier reads stronger as it upgrades.
-// These ship ahead of any bespoke art, so the marks are drawn in code and every
-// number lives here. The mockup values are a reference, not maths: they are
+// The marks are drawn in code and every number lives here. The mockup values are a reference, not maths: they are
 // tuned in captures (spec R17, C11). Colours stay as PALETTE strings or numbers
 // because this module is also read by plain-Node capture scripts, so it must
 // not import src/ui/theme.js; consumers convert with hexToInt.
@@ -46,18 +45,6 @@ export const TIER_PIPS = deepFreeze({
 // height the ember rise is measured against (plan P1).
 export const TIER_FALLBACK_GROUND = deepFreeze({ footY: 18, width: 36, height: 36 });
 
-export const SOLDIER_RECOLOR = deepFreeze({
-  t2: { sepia: 0.35, saturate: 1.3, hueRotate: 0, brightness: 1.05 },
-  t3: { sepia: 0.60, saturate: 1.6, hueRotate: -5, brightness: 1.10 },
-  // starting point; tune toward the #6fb6ff family (C11, R26)
-  t4a: { sepia: 0.90, saturate: 1.4, hueRotate: 170, brightness: 1.15 },
-  t4b: { sepia: 0.90, saturate: 2.0, hueRotate: -8, brightness: 1.15 },
-});
-
-export const SOLDIER_4A_HUE = deepFreeze({
-  target: '#6fb6ff', avoid: PALETTE.slow, minAvoidDeg: 12, maxTargetDeg: 15,
-});
-
 // Fill/stroke pairs: t2/t3 are the green-to-gold lerp at 0.35/0.60 (plan P3),
 // so a green outline never rings a gold body.
 export const SOLDIER_FALLBACK_BODY = deepFreeze({
@@ -66,13 +53,6 @@ export const SOLDIER_FALLBACK_BODY = deepFreeze({
   t3: { fill: 0xb7c54e, stroke: 0xcddb95 },
   t4a: { fill: 0x6fb6ff, stroke: 0xcfe8ff },
   t4b: { fill: 0xffd34d, stroke: 0xffe9a0 },
-});
-
-// Sizes are display px, so they track the soldier's drawn size: tuned at scale
-// 0.36 (6.5 / 7.5 / 3.6 / 2.4), x1.5 when the soldier grew to 0.54 in 4.5.
-export const SOLDIER_SHIELD = deepFreeze({
-  variant: 't4a', w: 9.75, h: 11.25, dx: 5.4, footLiftPx: 3.6,
-  top: '#cfe8ff', bottom: '#6fb6ff', outline: PALETTE.panel,
 });
 
 // Derived from the projectile table so a tower has one accent colour, not two

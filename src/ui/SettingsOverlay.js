@@ -1,10 +1,13 @@
 import { resolveGraphics } from '../systems/graphicsQuality.js';
+import { SaveTools } from './SaveTools.js';
 
 const CHANNELS = [
   { id: 'master', input: 'vol-master', val: 'vol-master-val', setter: 'setMasterVolume', key: 'masterVol' },
   { id: 'sfx',    input: 'vol-sfx',    val: 'vol-sfx-val',    setter: 'setSfxVolume',    key: 'sfxVol'    },
   { id: 'music',  input: 'vol-music',  val: 'vol-music-val',  setter: 'setMusicVolume',  key: 'musicVol'  },
 ];
+// What a level leaves focusable behind the panel; "Abandon level?" is outside the HUD.
+const BEHIND = ['hud-layer', 'game-msg'];
 
 export class SettingsOverlay {
   constructor(audioManager, game = null) {
@@ -14,13 +17,32 @@ export class SettingsOverlay {
     this._closeBtn  = document.getElementById('settings-close');
     this._mute      = document.getElementById('mute-all');
     this._listeners = [];
+    this._saveTools = new SaveTools({
+      save:      game?.registry.get('save'),
+      root:      document.getElementById('save-tools'),
+      clipboard: navigator.clipboard,
+      reload:    () => location.reload(),
+    });
     this._onClose   = () => this.close();
-    this._onBackdrop = (e) => { if (e.target === this._overlay) this.close(); };
+    // Selecting text and releasing outside the panel clicks the overlay, so the
+    // press has to have started there too.
+    this._pressedInside = false;
+    this._onPress = (e) => { this._pressedInside = e.target !== this._overlay; };
+    this._onBackdrop = (e) => { if (e.target === this._overlay && !this._pressedInside) this.close(); };
     this._onEsc     = (e) => { if (e.key === 'Escape') this.close(); };
   }
 
-  open() {
-    if (this._overlay.style.display === 'flex') return;
+  get isOpen() {
+    return this._overlay.style.display === 'flex';
+  }
+
+  open({ inLevel = false, onClose = null } = {}) {
+    if (this.isOpen) return;
+    this._onClosed = onClose;
+    // Erasing or replacing progress mid-level is too easy a mistake; the block
+    // stays on the world map only.
+    const saveBlock = document.getElementById('save-tools');
+    if (saveBlock) saveBlock.hidden = inLevel;
     const s = this._am.getSettings();
     for (const ch of CHANNELS) {
       const input = document.getElementById(ch.input);
@@ -81,18 +103,35 @@ export class SettingsOverlay {
       autoSendCb.addEventListener('change', autoSendHandler);
       this._listeners.push({ el: autoSendCb, evt: 'change', fn: autoSendHandler });
     }
+    if (!inLevel) this._saveTools.open();
     this._closeBtn.addEventListener('click', this._onClose);
+    this._pressedInside = false;
+    this._overlay.addEventListener('pointerdown', this._onPress);
     this._overlay.addEventListener('click', this._onBackdrop);
     document.addEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'flex';
+    // Focus left on a HUD button would let Space or Enter press it behind the
+    // panel. The container, not CLOSE: a held Enter would repeat into closing.
+    if (inLevel) {
+      // Keeps Tab off the buttons behind the panel.
+      for (const id of BEHIND) document.getElementById(id)?.setAttribute('inert', '');
+      document.getElementById('settings-overlay-inner')?.focus();
+    }
   }
 
-  close() {
+  // notify: false is for a scene shutting down, which must not be resumed.
+  close({ notify = true } = {}) {
+    this._saveTools.close();
     for (const l of this._listeners) l.el.removeEventListener(l.evt, l.fn);
     this._listeners = [];
     this._closeBtn.removeEventListener('click', this._onClose);
+    this._overlay.removeEventListener('pointerdown', this._onPress);
     this._overlay.removeEventListener('click', this._onBackdrop);
     document.removeEventListener('keydown', this._onEsc);
     this._overlay.style.display = 'none';
+    for (const id of BEHIND) document.getElementById(id)?.removeAttribute('inert');
+    const onClosed = this._onClosed;
+    this._onClosed = null;
+    if (notify) onClosed?.();
   }
 }

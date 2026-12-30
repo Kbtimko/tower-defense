@@ -32,6 +32,7 @@ export function armourAbsorption({ amount, armor = 0, pierce = false }) {
 export function describeTowerArmour({ damage, pierce = false }) {
   const rows = [];
   for (const def of Object.values(ENEMY_DEFS)) {
+    if (def.boss) continue; // the titan's row answers for her; see weaknessMatrix.js
     if (!(def.armor > 0)) continue;
     const { after, absorbed, band } = armourAbsorption({ amount: damage, armor: def.armor, pierce });
     if (band === 'none') continue;

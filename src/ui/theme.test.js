@@ -50,7 +50,8 @@ describe('loadThemeFonts', () => {
     const calls = [];
     const doc = { fonts: { load: (q) => { calls.push(q); return Promise.reject(new Error('blocked')); } } };
     await expect(loadThemeFonts(doc)).resolves.toBeUndefined();
-    expect(calls).toHaveLength(FONT_FACES.length);
+    expect(calls).toHaveLength(FONT_FACES.length + 1); // + the icon font
+    expect(calls).toContain('16px "Last Light Icons"');
   });
   it('resolves when load throws synchronously', async () => {
     const doc = { fonts: { load: () => { throw new Error('boom'); } } };

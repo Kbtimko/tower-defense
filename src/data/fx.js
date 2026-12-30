@@ -47,7 +47,45 @@ export const MUZZLE_FX = {
     speed: { min: 15, max: 35 }, scale: { start: 0.2, end: 0 },
     alpha: { start: 0.8, end: 0 }, blendMode: 'ADD',
   },
+  // Melee blows, shown where they land.
+  slash: {
+    texture: 'fx-spark', tint: 0x8fefff, lifespan: 180, quantity: 5,
+    speed: { min: 40, max: 110 }, scale: { start: 0.4, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'ADD',
+  },
+  clang: {
+    texture: 'fx-spark', tint: 0xffe9a0, lifespan: 180, quantity: 5,
+    speed: { min: 40, max: 100 }, scale: { start: 0.4, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'ADD',
+  },
+  flame: {
+    texture: 'fx-ember', tint: 0xff8a1f, lifespan: 280, quantity: 7,
+    speed: { min: 20, max: 80 }, scale: { start: 0.5, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'ADD',
+  },
+  bite: {
+    texture: 'fx-spark', tint: 0xff5a4a, lifespan: 180, quantity: 4,
+    speed: { min: 30, max: 80 }, scale: { start: 0.35, end: 0 },
+    alpha: { start: 1, end: 0 }, blendMode: 'NORMAL',
+  },
+  slam: {
+    texture: 'fx-smoke', tint: 0xb0a48f, lifespan: 380, quantity: 7,
+    speed: { min: 25, max: 75 }, scale: { start: 0.25, end: 0.6 },
+    alpha: { start: 0.65, end: 0 }, blendMode: 'NORMAL',
+  },
 };
+
+// Hero blows: the MUZZLE_FX key shown at the hit, and for a bow the colour of the
+// arrow's streak (`life` in seconds, `reach` px from the hero to the bow). The hit is instant, so the streak is only a picture.
+export const HERO_STRIKE_FX = {
+  rael:     { fx: 'slash' },
+  engineer: { fx: 'clang' },
+  scout:    { fx: 'clang', streak: { color: 0xd8ff9a, life: 0.12, reach: 16 } },
+  pyro:     { fx: 'flame' },
+};
+
+// What an enemy's blow throws up, by DEATH_CLASS size: teeth or fists.
+export const ENEMY_STRIKE_FX = { small: 'bite', large: 'slam', boss: 'slam' };
 
 export const IMPACT_FX = {
   spark: {
@@ -191,13 +229,15 @@ export const HIT_STOP = { duration: 0.05, cooldown: 0.6, heavyFraction: 0.25 };
 export const DEATH_CLASS = {
   drone: 'small', skitter: 'small', phantom: 'small', mender: 'small',
   brute: 'large', colossus: 'large',
-  titan: 'boss',
+  titan: 'boss', overmind: 'boss',
 };
 
-// Per class: effect (IMPACT_FX key) fired `delay` ms after death.
+// Per class, or per type for one with its own: effect (IMPACT_FX key) fired `delay` ms after
+// death at an optional `dx`,`dy` from the body, timed to the death
+// frames: a large body hits the ground 400 ms in, the boss fades from 750 ms.
 export const DEATH_FX = {
   small: [{ effect: 'pop', delay: 0 }],
-  large: [{ effect: 'deathBurst', delay: 0 }, { effect: 'debris', delay: 0 }],
+  large: [{ effect: 'deathBurst', delay: 0 }, { effect: 'debris', delay: 400 }],
   boss: [
     { effect: 'deathBurst', delay: 0 },
     { effect: 'deathBurst', delay: 250 },
@@ -207,11 +247,35 @@ export const DEATH_FX = {
     { effect: 'debris', delay: 900 },
     { effect: 'shockwave', delay: 900 },
   ],
+  // Her core swells and bursts, she topples at 1000 ms, and the last blast goes off over the body.
+  overmind: [
+    { effect: 'shockwave', delay: 0, dy: -30 },
+    { effect: 'deathBurst', delay: 200, dx: -34, dy: -50 },
+    { effect: 'deathBurst', delay: 400, dx: 36, dy: -20 },
+    { effect: 'deathBurst', delay: 600, dx: 0, dy: -70 },
+    { effect: 'explosion', delay: 850, dy: -30 },
+    { effect: 'shockwave', delay: 850, dy: -30 },
+    { effect: 'debris', delay: 1000, dy: 10 },
+    { effect: 'explosion', delay: 1450, dy: 10 },
+    { effect: 'shockwave', delay: 1450, dy: 10 },
+  ],
+};
+
+// The final boss's own moments: her shell bursting, and a brood coming out.
+export const BOSS_FX = {
+  shatter: [
+    { effect: 'debris', delay: 330, dx: -30, dy: -30 },
+    { effect: 'debris', delay: 330, dx: 30, dy: -30 },
+    { effect: 'shockwave', delay: 330, dy: -30 },
+  ],
+  enrage: [{ effect: 'explosion', delay: 0, dy: -30 }, { effect: 'shockwave', delay: 0, dy: -30 }],
+  hatch: [{ effect: 'burst', delay: 550 }],
 };
 
 export const STATUS_FX = {
   slow: { tint: 0x7fe9ff, crystals: 4 },
   burn: { tint: 0xff8a1f, emberRate: 12 }, // embers per second
+  rage: { emberRate: 26 }, // not a status: the final boss's last phase
   stun: { color: 0xffe14d, stars: 3, spin: 3 }, // spin in rad/s
   // Highest priority first: which status colours the sprite when several apply.
   tintPriority: ['stun', 'burn', 'slow'],
@@ -225,6 +289,12 @@ export const STATUS_EMIT_FX = {
     speed: { min: 0, max: 12 }, scale: { start: 0.55, end: 0 },
     alpha: { start: 0.9, end: 0 }, blendMode: 'ADD', gravityY: -90,
     spread: 0.7, // emit x offset reaches this fraction of the art's half-width either side
+  },
+  rage: {
+    texture: 'fx-ember', tint: 0xff3b1f, lifespan: 900, quantity: 1,
+    speed: { min: 0, max: 20 }, scale: { start: 0.8, end: 0 },
+    alpha: { start: 0.9, end: 0 }, blendMode: 'ADD', gravityY: -130,
+    spread: 0.8,
   },
 };
 

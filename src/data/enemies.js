@@ -14,4 +14,15 @@ export const ENEMY_DEFS = {
   // HP and reward match the brute on purpose: waves swap them one for one.
   mender:   { type: 'mender',   name: 'Veth Mender',   icon: '💚', hp: 120, speed: 45,  reward: 22, armor: 0,  color: 0x6effaa, radius: 10, flying: false,
               heal: { radius: 90, interval: 2.5, fraction: 0.15 } },
+  // The final boss, on Last Light's last wave only. Phases run in order as her health falls
+  // past `below`; src/systems/bossPhases.js plays them in the game and the simulator.
+  // `leakCost` is lives lost at the gate: all of them. `heldFrom` is the path point she must
+  // reach (about 150 px in) before soldiers or the hero can hold her.
+  overmind: { type: 'overmind', name: 'Veth Overmind', icon: '👑', hp: 2700, speed: 18, reward: 300, armor: 20, color: 0xb06cff, radius: 32, flying: false,
+              leakCost: Infinity, heldFrom: 10,
+              boss: { phases: [
+                { hatch: { every: 9, hold: 1, spawn: ['drone', 'skitter', 'drone'], gap: 16 } },
+                { below: 0.65, armor: 0, hurtMult: 1.25, hold: 2.5 },
+                { below: 0.30, armor: 0, hurtMult: 1.25, speedMult: 1.8 },
+              ] } },
 };

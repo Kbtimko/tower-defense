@@ -56,7 +56,7 @@ export const HEROES = {
     abilities: {
       q: { id:'overcharge', label:'Overcharge', icon:'⚡', cooldown:30, aim:false, run: raelOvercharge,
            tooltip:'+50% tower fire rate for 6s' },
-      w: { id:'airstrike',  label:'Airstrike',  icon:'🎯', cooldown:25, aim:true,  radius: AIRSTRIKE_RADIUS, run: raelAirstrike,
+      w: { id:'airstrike',  label:'Airstrike',  icon:'🚀', cooldown:25, aim:true,  radius: AIRSTRIKE_RADIUS, run: raelAirstrike,
            tooltip:'Click ground — 70px AoE, 80 damage' },
       e: { id:'emp_pulse',  label:'EMP Pulse',  icon:'💥', cooldown:45, aim:false, run: raelEmp,
            tooltip:'Stun all enemies for 3s' },
@@ -93,7 +93,7 @@ export const HEROES = {
            tooltip:'All towers within 200px get +100% fire rate for 8s' },
     },
     onHit:    null,
-    matchups: { brute: 1.25, colossus: 1.5, titan: 1.5 },
+    matchups: { brute: 1.25, colossus: 1.5, titan: 1.5, overmind: 1.5 },
     draw(g) {
       g.clear();
       // Hexagonal hardhat head
@@ -142,7 +142,7 @@ export const HEROES = {
            tooltip:'Untargetable + 2× move speed for 4s (self-only)' },
     },
     onHit:    null,
-    matchups: { drone: 1.5, phantom: 1.75, titan: 0.75 },
+    matchups: { drone: 1.5, phantom: 1.75, titan: 0.75, overmind: 0.75 },
     draw(g) {
       g.clear();
       g.fillStyle(0x1e3a1e, 1);
@@ -179,7 +179,7 @@ export const HEROES = {
            tooltip:'Click ground — 100px fire pool for 6s, 15 dmg/s + slow' },
     },
     onHit:    pyroBurnOnHit,
-    matchups: { drone: 1.5, skitter: 2.0, brute: 1.25, titan: 0.5 },
+    matchups: { drone: 1.5, skitter: 2.0, brute: 1.25, titan: 0.5, overmind: 0.5 },
     draw(g) {
       g.clear();
       g.fillStyle(0x4a1e1a, 1);

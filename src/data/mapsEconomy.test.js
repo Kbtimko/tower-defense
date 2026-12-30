@@ -96,14 +96,16 @@ describe('campaign economy ramp', () => {
     }
   });
 
-  it('leaves the on-ramp maps exactly as PR #71 calibrated them', () => {
+  it('leaves the on-ramp maps as PR #71 calibrated them', () => {
     // Backlog #18 records the standing decision that this calibration STANDS.
     expect(byId(0).startGold).toBe(130);
-    expect(byId(0).rewardMult).toBe(0.35);
+    // Map 0 was redrawn 2026-12-27 with a new road and pads; 0.42 keeps its old difficulty.
+    expect(byId(0).rewardMult).toBe(0.42);
     expect(byId(1).startGold).toBe(130);
-    expect(byId(1).rewardMult).toBe(0.35);
+    // Maps 1 and 2 were redrawn 2026-12-28; these keep each map's old difficulty.
+    expect(byId(1).rewardMult).toBe(0.27);
     expect(byId(2).startGold).toBe(170);
-    expect(byId(2).rewardMult).toBe(0.40);
+    expect(byId(2).rewardMult).toBe(0.42);
   });
 
   it('late maps carry the #37 starting-gold overrides', () => {

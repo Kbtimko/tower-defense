@@ -113,7 +113,7 @@ export class Hero extends Phaser.GameObjects.Container {
       this.dead         = true;
       this.respawnTimer = this._respawnTime;
       this._body.setVisible(false);
-      if (this._sprite?.active) this._sprite.sprite.setVisible(false);
+      this._sprite?.die?.();
       this._hpBar.clear();
       this._attackDamageMult = 1.0;
       if (this._attackDmgRevertEvt) {
@@ -140,7 +140,7 @@ export class Hero extends Phaser.GameObjects.Container {
     this._attackTimer        = 1 / this.def.stats.attackRate;
     this._timeSinceDamage    = HERO_REGEN_DELAY;
     this.setPathPosition(0);
-    if (this._sprite?.active) this._sprite.sprite.setVisible(true);
+    if (this._sprite?.active) this._sprite.revive();
     else this._body.setVisible(true);
     this._redrawHpBar();
     const am = this.scene.game?.registry?.get('audio');
@@ -227,6 +227,7 @@ export class Hero extends Phaser.GameObjects.Container {
   }
 
   update(dt, enemies) {
+    this.struck = null; // the enemy hit this frame, for the scene to draw the blow on
     this.setDepth(unitDepth(this.y));
     for (const slot of ['q','w','e']) {
       if (this._timers[slot] > 0) this._timers[slot] = Math.max(0, this._timers[slot] - dt);
@@ -265,21 +266,17 @@ export class Hero extends Phaser.GameObjects.Container {
       } else {
         this.pathProgress += Math.sign(remaining) * deltaProgress;
       }
+      const from = { x: this.x, y: this.y };
       this.setPathPosition(this.pathProgress);
       this._sprite?.setState('move');
       this._sprite?.setFacing(this._facingX);
+      if (!this._sprite?.acting) this._sprite?.setHeading?.(this.x - from.x, this.y - from.y);
     }
     if (!this.moving) this._sprite?.setState('idle');
 
     this._attackTimer -= dt;
     if (this._attackTimer <= 0) {
-      let nearest = null, nearestDist = Infinity;
-      const range = this.def.stats.attackRange;
-      for (const e of enemies) {
-        if (e.dead) continue;
-        const d = Math.hypot(e.x - this.x, e.y - this.y);
-        if (d <= range && d < nearestDist) { nearest = e; nearestDist = d; }
-      }
+      const nearest = this._nearestInReach(enemies);
       if (nearest) {
         const dmg = heroAttackDamage(this.def.stats, this.level) * this._attackDamageMult;
         const dealt = nearest.takeDamage(dmg, { source: heroSource(this.heroId) });
@@ -288,9 +285,29 @@ export class Hero extends Phaser.GameObjects.Container {
         this._registerDamage(dealt);
         const am = this.scene.game?.registry?.get('audio');
         if (am) am.playSfx('hero-attack');
-        this._sprite?.setState('attack');
+        this._sprite?.setHeading?.(nearest.x - this.x, nearest.y - this.y);
+        this._sprite?.land?.();
+        this.struck = nearest;
         this._attackTimer = 1 / this.def.stats.attackRate;
       }
+    } else if (this._attackTimer <= (this._sprite?.windUp ?? 0)) {
+      // Start the swing early, so its blow lands on the frame the damage is dealt.
+      const nearest = this._nearestInReach(enemies);
+      if (nearest) {
+        this._sprite.setHeading?.(nearest.x - this.x, nearest.y - this.y);
+        this._sprite.setState('attack');
+      }
     }
+  }
+
+  _nearestInReach(enemies) {
+    let nearest = null, nearestDist = Infinity;
+    const range = this.def.stats.attackRange;
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - this.x, e.y - this.y);
+      if (d <= range && d < nearestDist) { nearest = e; nearestDist = d; }
+    }
+    return nearest;
   }
 }

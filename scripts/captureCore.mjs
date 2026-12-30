@@ -130,9 +130,25 @@ export function motionOffFadeProblem({ fadeMs, fade, leftAfter }) {
 export const GPU_ARGS = Object.freeze(['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']);
 
 // A fresh array per call, so a caller can extend its own args; the shared constant is frozen.
-export function launchOptions({ platform, softwareGl = false }) {
-  if (softwareGl || platform !== 'darwin') return {};
+// The GPU switches are Chromium's; WebKit rejects them.
+export function launchOptions({ platform, softwareGl = false, engine = 'chromium' }) {
+  if (engine !== 'chromium' || softwareGl || platform !== 'darwin') return {};
   return { args: [...GPU_ARGS] };
+}
+
+// The flow runs a device in the engine it ships with, so iPhone-only faults show up (#118).
+// Everything else stays on Chromium: --screens holds presses over its debugging protocol.
+// The hand-written desktop entries name no engine.
+export function engineFor(device, { flow }) {
+  return (flow && device.defaultBrowserType) || 'chromium';
+}
+
+// An iPhone has no element fullscreen, so there the game must hide the button.
+export function fullscreenButtonProblems({ supported, visible }) {
+  if (supported === visible) return [];
+  return [supported
+    ? '#fullscreen-btn hidden, but the browser says fullscreen is available'
+    : '#fullscreen-btn visible, but the browser says fullscreen is unavailable'];
 }
 
 // Only a GPU run needs this warning; a SwiftShader renderer on a plain run is expected.

@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { TOWER_DEFS, PROJECTILE_HIT_RADIUS, TOWER_SLOW_DURATION, sellRefund } from '../data/towers.js';
+import { TOWER_DEFS, PROJECTILE_HIT_RADIUS, TOWER_SLOW_DURATION, TOWER_TURN_RATE, sellRefund } from '../data/towers.js';
 import { MAPS } from '../data/maps.js';
 import { MAP_WAVES } from '../data/waves.js';
 import { backdropKey, loadBackdrop, preloadBackdrop } from '../systems/mapBackdrop.js';
 import { PathManager } from '../systems/PathManager.js';
-import { facingDirX } from '../systems/facing.js';
+import { facingDirX, facingTarget, FACING_TURN_PX } from '../systems/facing.js';
 import { unitDepth } from '../systems/grounding.js';
 import { WaveManager } from '../systems/WaveManager.js';
 import { EconomyManager } from '../systems/EconomyManager.js';
@@ -23,10 +23,11 @@ import { DamageNumberOverlay } from '../systems/DamageNumberOverlay.js';
 import { CoinFx } from '../systems/CoinFx.js';
 import { ShakeController }    from '../systems/ShakeController.js';
 import { ParticleSpawner }    from '../systems/ParticleSpawner.js';
-import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT } from '../data/fx.js';
+import { SOLDIER_MUZZLE, HIT_STOP, CHAIN_BOLT, HERO_STRIKE_FX, ENEMY_STRIKE_FX, DEATH_FX, BOSS_FX } from '../data/fx.js';
 import { shotTargets, resolveHit, clusterPoints, isBossType } from '../systems/towerShot.js';
 import { compareTargets, pickTarget } from '../systems/targeting.js';
 import { tickHealers } from '../systems/healPulse.js';
+import { tickBosses, backAlong } from '../systems/bossPhases.js';
 import { targetMode, nextTargetMode } from '../data/targeting.js';
 import { BUILD_POP, UPGRADE_POP, SELL_FX, SELECTION_RING, PAD_GLOW, RETICLE } from '../data/juice.js';
 import { deathClass, isHeavyHit, canHitStop } from '../systems/hitFx.js';
@@ -45,11 +46,12 @@ import {
 import { pulseClass } from '../ui/pulse.js';
 import { railAnchorRect, mapRectPage } from '../ui/hudLayer.js';
 import { WaveBanner } from '../ui/WaveBanner.js';
+import { BossBar } from '../ui/BossBar.js';
 import { bossWarning, padGlowAlpha } from '../systems/juiceMath.js';
 import { PAD_BEACON } from '../data/ambient.js';
 import { FONTS } from '../data/theme.js';
 import { beaconAlpha, beaconLevel } from '../systems/padBeacon.js';
-import { STORY_PANELS, briefKey, victorySequenceId, STORY_SEQUENCES } from '../data/story.js';
+import { STORY_PANELS, BOSS_LINES, briefKey, victorySequenceId, STORY_SEQUENCES } from '../data/story.js';
 import { soldierSource, heroAbilitySource } from '../data/sourceBuilders.js';
 import { ENEMY_MELEE_DAMAGE, findBlockingSoldier, heroBlocksEnemy } from '../systems/soldierCombat.js';
 import { AreaEffectsManager } from '../systems/AreaEffectsManager.js';
@@ -63,8 +65,8 @@ import { SentryTurret } from '../entities/SentryTurret.js';
 import { renderPath } from '../systems/PathRenderer.js';
 import { bakeRoad, evictOtherRoads } from '../systems/RoadRenderer.js';
 import { PathEndpoints } from '../systems/PathEndpoints.js';
-import { ROAD_DEPTH, GROUND_FX_DEPTH, ROAD_STYLES, roadRendererFor } from '../data/roads.js';
-import { renderPlatforms } from '../systems/PlatformRenderer.js';
+import { ROAD_DEPTH, GROUND_FX_DEPTH, ROAD_STYLES, roadRendererFor, PAINTED_PAD } from '../data/roads.js';
+import { renderPlatforms, renderPadMarkers } from '../systems/PlatformRenderer.js';
 import { AmbientBackgroundLayer } from '../systems/AmbientBackgroundLayer.js';
 import { computeBlockerPlacements } from '../systems/BlockerPlacement.js';
 import { BLOCKER_TYPES } from '../data/blockerTypes.js';
@@ -76,6 +78,7 @@ import {
 } from '../data/gradeSettings.js';
 import { fillVignette, vignetteTextureKey } from '../systems/vignette.js';
 import { SFX_KEYS } from '../systems/AudioManager.js';
+import { BOSS_MUSIC, BOSS_MUSIC_CUE } from '../data/music.js';
 import { towerFireSfxKey } from '../systems/sfxKeys.js';
 import { WavePreviewPopover } from '../ui/WavePreviewPopover.js';
 import { attachLongPress } from '../ui/longPress.js';
@@ -84,6 +87,7 @@ import { RadialMenu, RADIAL_HUB } from '../ui/RadialMenu.js';
 import { buildItems, ringItems, ringHub, unlockMapNumber, previewRadius } from '../systems/radialItems.js';
 import { describeBranchPreview, describeUpgradeDelta } from '../systems/towerDetail.js';
 import { summarizeWave }      from '../systems/wavePreview.js';
+import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 import { CodexOverlay }       from '../ui/CodexOverlay.js';
 import { shouldAutoPause }    from '../systems/shellLifecycle.js';
 import { PHONE_PORTRAIT_QUERY } from '../data/mobile.js';
@@ -228,6 +232,8 @@ export default class GameScene extends Phaser.Scene {
     this.shakeCtl         = new ShakeController(this);
     this._coinFx          = new CoinFx(this);
     this._waveBanner      = new WaveBanner();
+    this._bossBar         = new BossBar();
+    this._bossFalling     = false;
     this.particleSpawner  = new ParticleSpawner(this);
     this._enemiesOnPath   = 0;
     this._bossMusicTriggered = false;
@@ -515,6 +521,7 @@ export default class GameScene extends Phaser.Scene {
     });
     document.getElementById('pause-btn').addEventListener('click', () => this._onPauseToggle());
     document.getElementById('open-codex')?.addEventListener('click', () => this._openCodex());
+    document.getElementById('open-settings-level')?.addEventListener('click', () => this._openSettings());
     this._hintDetachers = [
       attachHint(document.getElementById('pause-btn'), () => HINTS.pause),
       attachHint(document.getElementById('open-codex'), () => HINTS.codex),
@@ -574,7 +581,8 @@ export default class GameScene extends Phaser.Scene {
     if (this.over || this.won) return;
     // The paused scene drops canvas taps, but the DOM radial would stay live under the dialog.
     this._closeRadial();
-    this.scene.pause();
+    // Phaser warns on a second pause.
+    if (!this.scene.isPaused()) this.scene.pause();
     document.getElementById('msg-title').textContent        = 'Abandon level?';
     document.getElementById('msg-body').textContent         = 'Progress on this level will be lost.';
     document.getElementById('msg-btn').textContent          = 'Abandon Level';
@@ -595,22 +603,49 @@ export default class GameScene extends Phaser.Scene {
       btn.textContent = '▶ Resume';
       btn.classList.add('paused');
     } else {
-      this.scene.resume();
+      // "Abandon level?" holds its own pause; its Cancel button resumes.
+      if (document.getElementById('game-msg').style.display !== 'block') this.scene.resume();
       overlay.classList.remove('shown');
       btn.textContent = '⏸ Pause';
       btn.classList.remove('paused');
     }
   }
 
-  // Reading a stat block should not cost lives. Opening pauses a running game;
-  // closing resumes it ONLY if the player had not paused deliberately — the
-  // same rule the exit-confirm dialog already uses.
+  // Reading a stat block should not cost lives. Remembers whether the level was
+  // running: the codex can be opened under "Abandon level?", which has already
+  // paused the scene.
   _openCodex() {
-    if (this.over || this.won) return;
-    if (!this._codexOverlay) this._codexOverlay = new CodexOverlay();
-    if (!this._userPaused) this.scene.pause();
+    if (this.over || this.won || this._codexOverlay?.isOpen) return;
+    this._closeRadial();
+    // The inspector cards stack above the panel and would take its Escape.
+    this.inspector?.dismiss();
+    this.inspector?.hidePeek();
+    const wasRunning = !this.scene.isPaused();
+    if (wasRunning) this.scene.pause();
+    this._codexOverlay ??= new CodexOverlay();
     this._codexOverlay.open(buildCatalog(progressFromSave(this.game.registry.get('save'))), {
-      onClose: () => { if (!this._userPaused) this.scene.resume(); },
+      inLevel: true,
+      // Auto-pause can set _userPaused while the panel is up.
+      onClose: () => { if (wasRunning && !this._userPaused) this.scene.resume(); },
+    });
+  }
+
+  // Same pause handshake as the codex.
+  _openSettings() {
+    if (this.over || this.won || this._settingsOverlay?.isOpen) return;
+    const am = this.game.registry.get('audio');
+    if (!am) return;
+    this._closeRadial();
+    // The inspector cards stack above the panel and would take its Escape.
+    this.inspector?.dismiss();
+    this.inspector?.hidePeek();
+    const wasRunning = !this.scene.isPaused();
+    if (wasRunning) this.scene.pause();
+    this._settingsOverlay ??= new SettingsOverlay(am, this.game);
+    this._settingsOverlay.open({
+      inLevel: true,
+      // Auto-pause can set _userPaused while the panel is up.
+      onClose: () => { if (wasRunning && !this._userPaused) this.scene.resume(); },
     });
   }
 
@@ -677,6 +712,13 @@ export default class GameScene extends Phaser.Scene {
     // Clock-driven timers (hero buff reverts, delayed death steps) must freeze
     // with the rest of the simulation or they drift against it.
     this.time.paused = true;
+    this._syncAnimSpeed();
+  }
+
+  // Sprite animations run at game speed, so a swing still lands on its damage at 2x
+  // and holds its pose through a hit-stop. The manager is shared by every scene.
+  _syncAnimSpeed(speed = this._hitStopTimer > 0 ? 0 : this.speed) {
+    if (this.anims) this.anims.globalTimeScale = speed;
   }
 
   // Every exit path (stop elapsed, game over, shutdown) goes through here so
@@ -684,6 +726,7 @@ export default class GameScene extends Phaser.Scene {
   _endHitStop() {
     this._hitStopTimer = 0;
     if (this.time) this.time.paused = false;
+    this._syncAnimSpeed();
   }
 
   // `target.def` guards against payloads without an enemy target; every enemy
@@ -707,10 +750,13 @@ export default class GameScene extends Phaser.Scene {
     this._portraitMql = null;
     this._unwireSceneEvents();
     this._endHitStop();
+    this._syncAnimSpeed(1);
     this._wavePreview?.destroy();
     this._wavePreview = null;
-    this._codexOverlay?.close();
+    this._codexOverlay?.close({ notify: false });
     this._codexOverlay = null;
+    this._settingsOverlay?.close({ notify: false });
+    this._settingsOverlay = null;
     this._storyDialog?.close();
     this._results?.close();
     this._inputCtl?.destroy();
@@ -741,10 +787,11 @@ export default class GameScene extends Phaser.Scene {
     // toast (z 30) would play on over MapSelect or the retried level. A toast's
     // pending timer then removes a detached node, which is harmless.
     this._waveBanner?.hide();
+    this._bossBar?.hide();
     document.getElementById('game')?.classList.remove('life-lost-frame');
     document.querySelectorAll('#game .game-toast').forEach(el => el.remove());
     // Remove all DOM listeners without tracking refs: clone replaces the node
-    ['wave-btn','speed-btn','pause-btn','msg-btn','msg-cancel-btn','exit-btn','story-dismiss','open-codex','cancel-btn'].forEach(id => {
+    ['wave-btn','speed-btn','pause-btn','msg-btn','msg-cancel-btn','exit-btn','story-dismiss','open-codex','open-settings-level','cancel-btn'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.replaceWith(el.cloneNode(true));
     });
@@ -770,6 +817,7 @@ export default class GameScene extends Phaser.Scene {
     this._rallyOverlayGfx?.destroy();
     this._rallyOverlayGfx = null;
     this._waveBanner = null;
+    this._bossBar = null;
     if (this.shakeCtl)      this.shakeCtl.destroy();
     for (const s of this._sentries) s.destroy();
     this._sentries = [];
@@ -837,6 +885,18 @@ export default class GameScene extends Phaser.Scene {
       onPulse: h => this.particleSpawner?.spawnHealRing(h.x, h.y, h.def.heal.radius),
     };
     tickHealers(this.enemies, dt, this._healHooks);
+    this._bossHooks ??= {
+      isStunned: HEAL_HOOKS.isStunned,
+      spawn: (boss, def, back) => this._spawnEnemy({
+        def, scaleFactor: boss.maxHp / boss.def.hp, at: backAlong(this.pathMgr.path, boss, back),
+      }),
+      onPhase: (boss, phase) => this._onBossPhase(boss, phase),
+      onHatch: boss => {
+        boss.hatch();
+        this.particleSpawner?.spawnSteps(BOSS_FX.hatch, boss.x, boss.y, boss.def.color, this.speed);
+      },
+    };
+    tickBosses(this.enemies, dt, this._bossHooks);
     this._updateTowers(dt);
     this._updateProjectiles(dt);
     this._updateSoldiers(dt);
@@ -866,6 +926,7 @@ export default class GameScene extends Phaser.Scene {
     this._drawRallyRoutes(dtMs);
     this._updateTowerLooks();
     this._drawTierRings();
+    this._bossBar?.update();
   }
 
   // ─── Wave ──────────────────────────────────────────────────────────────────
@@ -899,9 +960,11 @@ export default class GameScene extends Phaser.Scene {
     this._updateWaveButton();
   }
 
-  _spawnEnemy({ def, scaleFactor }) {
-    const start = this.pathMgr.path[0];
-    this.enemies.push(new Enemy(this, { def, scaleFactor, startX: start.x, startY: start.y }));
+  _spawnEnemy({ def, scaleFactor, at = this.pathMgr.path[0] }) {
+    const enemy = new Enemy(this, { def, scaleFactor, startX: at.x, startY: at.y });
+    enemy.waypointIndex = at.waypointIndex ?? 0; // a brood hatches part-way along
+    this.enemies.push(enemy);
+    if (def.boss) this._bossBar?.show(enemy);
 
     this._enemiesOnPath++;
     if (this._enemiesOnPath === 1) {
@@ -909,13 +972,19 @@ export default class GameScene extends Phaser.Scene {
       if (am) am.setCombatActive(true);
     }
 
-    if (!this._bossMusicTriggered && def.type === 'titan'
-        && (this.mapId === 4 || this.mapId === 9)) {
+    const bossTheme = BOSS_MUSIC[this.mapId];
+    if (!this._bossMusicTriggered && def.type === BOSS_MUSIC_CUE[this.mapId] && bossTheme) {
       const am = this.game.registry.get('audio');
-      const theme = this.mapId === 4 ? 'boss-mid' : 'boss-final';
-      if (am) am.playMusic(theme);
+      if (am) am.playMusic(bossTheme);
       this._bossMusicTriggered = true;
     }
+  }
+
+  _onBossPhase(boss, phase) {
+    boss.enterPhase(phase);
+    this.particleSpawner?.spawnSteps(boss.hold > 0 ? BOSS_FX.shatter : BOSS_FX.enrage, boss.x, boss.y, boss.def.color, this.speed);
+    this.events.emit('boss-phase', { bossType: boss.def.type });
+    this._bossBar?.say(BOSS_LINES[boss.def.type]?.[phase]);
   }
 
   // Frame order: start (no tick that frame), else tick; auto-send; render.
@@ -952,6 +1021,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.over || this.won) return;
     if (!this.waveMgr.active) return;
     if (this.waveMgr.hasQueuedEnemies || this.enemies.length > 0) return;
+    if (this._bossFalling) return; // the last thing the player sees is her falling
     this.waveMgr.active = false;
     this.economy.earn(Math.round(WAVE_CLEAR_BONUS * this.rewardMult));
     if (this.waveMgr.done) {
@@ -997,19 +1067,24 @@ export default class GameScene extends Phaser.Scene {
     let heroHolding = false;
     for (const enemy of this.enemies) {
       enemy.update(dt);
-      if (enemy.statusEffects.stun.active) continue; // stun is full freeze: skip movement and melee
+      // Stun is full freeze: skip movement and melee. A boss mid-hatch or mid-break holds too.
+      if (enemy.statusEffects.stun.active || enemy.hold > 0) continue;
       const blocker = this._checkSoldierBlock(enemy);
       if (blocker) {
         blocker.takeDamage(ENEMY_MELEE_DAMAGE * dt);
+        if (enemy.strike?.(blocker)) this._drawEnemyBlow(enemy, blocker.drawnPosition());
         if (blocker.attackTimer <= 0) {
           this._dealDamage(enemy, blocker.damage, false, { source: soldierSource(blocker) });
           blocker.attackTimer = 1 / blocker.attackRate;
-          blocker._sprite?.setState('attack');
-          // At the drawn soldier: the formation offset moves the picture off the road point.
+          blocker.strike?.(enemy);
+          // Sparks where blade meets enemy, measured from the drawn soldier: the formation
+          // offset moves the picture off the road point.
           if (this.particleSpawner) {
             const at = blocker.drawnPosition();
-            this.particleSpawner.spawnMuzzleFlash(at.x, at.y, SOLDIER_MUZZLE);
+            this.particleSpawner.spawnMuzzleFlash((at.x + enemy.x) / 2, (at.y + enemy.y) / 2, SOLDIER_MUZZLE);
           }
+        } else {
+          blocker.windUp?.(enemy);
         }
         if (enemy.dead) continue;
         continue;
@@ -1025,8 +1100,10 @@ export default class GameScene extends Phaser.Scene {
       if (!heroHolding && !enemy.dead && heroBlocksEnemy(this.hero, enemy)) {
         heroHolding = true;
         this.hero.takeDamage(ENEMY_MELEE_DAMAGE * dt);
+        if (enemy.strike?.(this.hero)) this._drawEnemyBlow(enemy, this.hero);
         continue;
       }
+      enemy._sprite?.endAttack?.();
       let rem = enemy.currentSpeed * dt;
       while (rem > 0 && enemy.waypointIndex < path.length - 1) {
         const tgt = path[enemy.waypointIndex + 1];
@@ -1044,7 +1121,8 @@ export default class GameScene extends Phaser.Scene {
       const aheadIdx = Math.min(enemy.waypointIndex + 1, path.length - 1);
       // Deadzoned: tight bends backtrack far enough in x to read as a real
       // leftward delta and would mirror the sprite mid-stride (see facing.js).
-      enemy._sprite?.setFacing(facingDirX(path[aheadIdx].x - enemy.x));
+      enemy._sprite?.setFacing(facingDirX(facingTarget(path, enemy.waypointIndex, enemy.x, enemy.y).x - enemy.x, FACING_TURN_PX));
+      enemy._sprite?.setHeading?.(path[aheadIdx].x - enemy.x, path[aheadIdx].y - enemy.y);
       // A tower-killed corpse finishing the path the same frame is a kill, not a
       // leak: it keeps its death FX and costs no life (the simulator sweeps its
       // dead before moving, so it never charged one either).
@@ -1054,7 +1132,7 @@ export default class GameScene extends Phaser.Scene {
         enemy.dead = true;
         const am = this.game.registry.get('audio');
         if (am) am.playSfx('life-lost');
-        this.economy.loseLife();
+        this.economy.loseLife(enemy.def.leakCost);
         this._pulseLifeLost();
         // The base fell: no later enemy in this pass may be melee-killed for gold
         // behind the results, which have already read the kills and gold.
@@ -1082,10 +1160,25 @@ export default class GameScene extends Phaser.Scene {
     pulseClass(document.getElementById('game'), 'life-lost-frame');
   }
 
+  _drawEnemyBlow(enemy, at) {
+    this.particleSpawner?.spawnMuzzleFlash(at.x, at.y, ENEMY_STRIKE_FX[deathClass(enemy.def.type)]);
+  }
+
+  _drawHeroBlow() {
+    const { struck, heroId, x, y } = this.hero;
+    const look = HERO_STRIKE_FX[heroId];
+    this.particleSpawner?.spawnMuzzleFlash(struck.x, struck.y, look.fx);
+    if (look.streak) {
+      const { color, life, reach } = look.streak;
+      const t = Math.min(1, reach / (Math.hypot(struck.x - x, struck.y - y) || 1));
+      this.bolts.push({ x1: x + (struck.x - x) * t, y1: y + (struck.y - y) * t, x2: struck.x, y2: struck.y, color, life, maxLife: life });
+    }
+  }
+
   _fadeOutDeadEnemy(enemy) {
     if (!enemy.leaked) {
       const type = enemy.def.type;
-      this.particleSpawner.spawnDeath(deathClass(type), enemy.x, enemy.y, enemy.def.color);
+      this.particleSpawner.spawnDeath(DEATH_FX[type] ? type : deathClass(type), enemy.x, enemy.y, enemy.def.color, this.speed);
       // Backstop: damage-dealt already covers kills; this is cooldown-gated, so a
       // kill that slipped past it still stops the frame at most once per cooldown.
       if (isHeavyHit(0, enemy.maxHp, true, type)) this._tryHitStop();
@@ -1093,7 +1186,12 @@ export default class GameScene extends Phaser.Scene {
     // Death art, when present, replaces the fade entirely: the entity has to
     // survive until animationcomplete or the one-shot never finishes.
     if (enemy.hasDeathAnimation?.()) {
-      enemy.playDeathAnimation(() => enemy.destroy());
+      const falling = !enemy.leaked && Boolean(enemy.def.boss);
+      if (falling) this._bossFalling = true;
+      enemy.playDeathAnimation(() => {
+        if (falling) this._bossFalling = false;
+        enemy.destroy();
+      });
       return;
     }
     this.tweens.add({
@@ -1130,11 +1228,12 @@ export default class GameScene extends Phaser.Scene {
   _updateHero(dt) {
     const aliveBeforeHero = this.enemies.filter(e => !e.dead);
     this.hero.update(dt, this.enemies);
+    if (this.hero.struck) this._drawHeroBlow();
     for (const e of aliveBeforeHero) {
       if (e.dead) {
         const reward = this._killReward(e.reward);
         this.economy.earn(reward);
-        this._coinFx?.spawn(e.x, e.y, reward);
+        if (reward > 0) this._coinFx?.spawn(e.x, e.y, reward);
         this.kills++;
         this._updateHUD();
       }
@@ -1414,13 +1513,19 @@ export default class GameScene extends Phaser.Scene {
       tower.updatePop(dt);
       if (!tower.fireRate) continue;
       tower.cooldown = Math.max(0, tower.cooldown - dt);
-      if (tower.cooldown > 0) continue;
+      // Art with real headings follows its target while it reloads.
+      const turns = tower._sprite?.turns;
+      if (tower.cooldown > 0 && !turns) continue;
       const inRange = [];
       for (const enemy of this.enemies) {
         if (Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range) inRange.push(enemy);
       }
       const best = pickTarget(tower.targetMode, tower, inRange);
+      if (best && turns) tower._sprite.turnToward(best.x - tower.x, best.y - tower.y, TOWER_TURN_RATE, dt);
+      if (tower.cooldown > 0) continue;
       if (best) {
+        // Fully round before the shot, so it leaves the barrel.
+        if (turns) tower._sprite.setHeading(best.x - tower.x, best.y - tower.y);
         const am = this.game.registry.get('audio');
         if (am) am.playSfx(towerFireSfxKey(tower.type, tower.branch, SFX_KEYS));
         // Shots leave the drawn art, which a tier scale lifts off the pad (S6).
@@ -1513,7 +1618,7 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.dead) {
       const reward = this._killReward(enemy.reward);
       this.economy.earn(reward);
-      this._coinFx?.spawn(enemy.x, enemy.y, reward);
+      if (reward > 0) this._coinFx?.spawn(enemy.x, enemy.y, reward);
       this.kills++;
       this._updateHUD();
       // Central flash
@@ -2108,6 +2213,7 @@ export default class GameScene extends Phaser.Scene {
 
   _toggleSpeed() {
     this.speed = this.speed === 1 ? 2 : 1;
+    this._syncAnimSpeed();
     this._renderSpeedButton();
   }
 
@@ -2344,7 +2450,8 @@ export default class GameScene extends Phaser.Scene {
     }
 
     // Platforms
-    renderPlatforms(g, this.pathMgr.buildZones, map.id);
+    if (roadRendererFor(map) === 'painted') renderPadMarkers(g, this.pathMgr.buildZones);
+    else renderPlatforms(g, this.pathMgr.buildZones, map.id);
 
     // Path on top so it sits above platforms/blockers per spec §4.
     // The procedural road is a baked texture at ROAD_DEPTH, not part of this layer.
@@ -2358,6 +2465,7 @@ export default class GameScene extends Phaser.Scene {
   // the static IN/OUT labels. The texture is keyed per map and survives shutdown,
   // so a replay reuses it (bakeRoad short-circuits) instead of repainting.
   _setupRoad(map) {
+    if (roadRendererFor(map) === 'painted') return;
     const p = this.pathMgr.path;
     if (roadRendererFor(map) === 'legacy') {
       addText(this, p[0].x, p[0].y, 'IN',  { fontSize: '10px', color: '#fff', fontFamily: FONTS.body, fontStyle: 'bold' }).setOrigin(0.5).setDepth(1);
@@ -2399,10 +2507,24 @@ export default class GameScene extends Phaser.Scene {
     // The path itself is drawn in _renderStaticLayers. Only legacy-road maps get the
     // per-frame IN/OUT dots; procedural maps have a portal/beacon (depth 9) that these
     // depth-30 dots would bury.
-    if (this._endpoints) return;
+    if (this._endpoints || roadRendererFor(MAPS[this.mapId] ?? {}) === 'painted') return;
     const p = this.pathMgr.path;
     this.gfx.fillStyle(0x27ae60, 1); this.gfx.fillCircle(p[0].x, p[0].y, 13);
     this.gfx.fillStyle(0xc0392b, 1); this.gfx.fillCircle(p[p.length-1].x, p[p.length-1].y, 13);
+  }
+
+  // Painted pads already read as pads, so the cue is a light on the deck, flattened to
+  // lie on it: a slow glow when idle, a rim when a tower is being placed.
+  _drawPaintedPadCue(zone, slot, canAfford, reducedMotion) {
+    const { rim, deck } = PAINTED_PAD;
+    if (this.selectedType) {
+      this.gfx.lineStyle(2.5, canAfford ? 0xffd700 : 0x884444, 1);
+      this.gfx.strokeEllipse(zone.cx, zone.cy + rim.dy, rim.width, rim.height);
+      return;
+    }
+    const a = reducedMotion ? PAD_GLOW.staticAlpha : padGlowAlpha(this._fxTime, slot * PAD_GLOW.slotPhase, PAD_GLOW);
+    this._padGlow.fillStyle(PAD_GLOW.color, a * deck.alpha);
+    this._padGlow.fillEllipse(zone.cx, zone.cy + deck.dy, deck.width, deck.height);
   }
 
   _drawZones() {
@@ -2411,9 +2533,11 @@ export default class GameScene extends Phaser.Scene {
     const glow = this._padGlow;
     glow.clear();
     const reducedMotion = this.game.registry.get('ambientMotion') === false;
+    const painted = roadRendererFor(MAPS[this.mapId] ?? {}) === 'painted';
     for (let slot = 0; slot < zones.length; slot++) {
       const zone = zones[slot];
       if (zone.occupied) continue;
+      if (painted) { this._drawPaintedPadCue(zone, slot, canAfford, reducedMotion); continue; }
       const color = this.selectedType ? (canAfford ? 0xffd700 : 0x884444) : 0x444444;
       const alpha = this.selectedType ? 1 : 0.3;
       this.gfx.lineStyle(this.selectedType ? 2 : 1, color, alpha);
@@ -2653,10 +2777,7 @@ export default class GameScene extends Phaser.Scene {
         const ringPhase = pose ? (pose.ring === 'solid' ? pose.k : pose.phase) : null;
         return { ...t.lookSnapshot(), ring: pose?.ring ?? null, ringPhase };
       }),
-      soldiers: towers.filter(t => t.type === 'barracks').flatMap(b => b.soldiers.map(s => {
-        const l = s.lookSnapshot();
-        return { ...l, keyExists: l.key != null && this.textures.exists(l.key) };
-      })),
+      soldiers: towers.filter(t => t.type === 'barracks').flatMap(b => b.soldiers.map(s => s.lookSnapshot())),
     };
   }
 

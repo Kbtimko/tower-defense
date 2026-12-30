@@ -1,6 +1,6 @@
 // Backlog #63: barracks move mode's ghost range ring, driven through the real
 // GameScene (create, the tap pipeline, the frame loop) with real Barracks entities
-// on map 0's road. Phaser's scene graph is stubbed; Graphics record their calls.
+// on the fixture map's road. Phaser's scene graph is stubbed; Graphics record their calls.
 vi.mock('phaser', () => ({
   default: {
     Scene: class { constructor(key) { this._key = key; } },
@@ -37,6 +37,11 @@ vi.mock('../entities/Enemy.js', () => ({
 vi.mock('../systems/AmbientBackgroundLayer.js', () => ({
   AmbientBackgroundLayer: class { update() {} destroy() {} },
 }));
+// These tests are about modes, marches and rings, not about a shipped map.
+vi.mock('../data/maps.js', async (importOriginal) => {
+  const { withFixtureMap } = await import('./fixtureMap.testutil.js');
+  return withFixtureMap(await importOriginal());
+});
 // The shipped lineWidth equals routeDotRadius (both 2), so a stroke drawn with the
 // wrong one would look identical; one px apart here the test can tell them apart.
 vi.mock('../data/soldiers.js', async (importOriginal) => {
@@ -44,23 +49,24 @@ vi.mock('../data/soldiers.js', async (importOriginal) => {
   return { ...real, RALLY_FLAG: Object.freeze({ ...real.RALLY_FLAG, lineWidth: real.RALLY_FLAG.routeDotRadius + 1 }) };
 });
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { loadShippedDOM, liveScene, startLevel } from './gameSceneHarness.js';
+import { BACK_PAD, HOME_PAD, NEAR_PAD } from './fixtureMap.testutil.js';
+import { MAPS } from '../data/maps.js';
 import { RALLY_FLAG } from '../data/soldiers.js';
 import { REPOSITION_SNAP_RADIUS, TAP_TOWER_RADIUS } from '../data/input.js';
 import { hexToInt } from '../ui/theme.js';
 
 // Backlog #63: barracks move mode ghosts the range at the pad a tap would land on,
-// in the rally style, on the rally overlay layer. Real GameScene, map 0; Graphics record calls.
+// in the rally style, on the rally overlay layer. Real GameScene, fixture map; Graphics record calls.
 const OK = hexToInt(RALLY_FLAG.ok);
 const BAD = hexToInt(RALLY_FLAG.bad);
 const HALO = hexToInt(RALLY_FLAG.halo);
 const HALO_WIDTH = RALLY_FLAG.lineWidth + 2 * RALLY_FLAG.haloPx;
-// Map 0: pad 0 (696, 360) hosts the barracks. Pad 8 (749, 323) is 64.5 px from it,
-// just outside the 60 px snap, so the barracks' own pad can never be the free target.
-const PAD = 0;
-const NEAR_PAD = 8;
-const FAR_PAD = 3;
+// NEAR_PAD is 114 px from the barracks' pad, just inside two 60 px snaps, so one
+// cursor can sit nearer the barracks yet reach the free pad.
+const PAD = HOME_PAD;
+const FAR_PAD = BACK_PAD;
 
 function recGfx() {
   const target = { calls: [], destroyed: false };
@@ -120,7 +126,7 @@ function enterMove(scene, b) {
 }
 const overlay = (scene) => scene._rallyOverlayGfx;
 
-describe('reposition overlay (#63, map 0)', () => {
+describe('reposition overlay (#63, fixture map)', () => {
   beforeEach(() => { localStorage.clear(); loadShippedDOM(); });
 
   it('the ghost ring sits on the free pad a tap would land on', () => {
@@ -129,8 +135,8 @@ describe('reposition overlay (#63, map 0)', () => {
     enterMove(s, b);
     const own = padXY(s, PAD);
     const target = padXY(s, NEAR_PAD);
-    // 45% of the way from the barracks' pad to the free pad: closer to the occupied pad.
-    const cursor = { x: own.x + 0.45 * (target.x - own.x), y: own.y + 0.45 * (target.y - own.y) };
+    // 48% of the way from the barracks' pad to the free pad: closer to the occupied pad.
+    const cursor = { x: own.x + 0.48 * (target.x - own.x), y: own.y + 0.48 * (target.y - own.y) };
     const zones = s.placementManager.getZones();
     const nearestAny = zones.map((z, i) => ({ i, d: Math.hypot(z.cx - cursor.x, z.cy - cursor.y) })).sort((p, q) => p.d - q.d)[0];
     expect(nearestAny.i).toBe(PAD);
@@ -221,12 +227,14 @@ describe('reposition overlay (#63, map 0)', () => {
   });
 
   it('the old cyan ring and path dots are gone', () => {
-    const s = level();
+    const shipped = MAPS[2].roadRenderer;
+    MAPS[2].roadRenderer = 'procedural'; // painted pads draw nothing here, which would pass vacuously
+    const s = level(2);
     const b = buildBarracks(s);
     enterMove(s, b);
     expect(s.repositionMode).toBe(true);
     s.gfx.calls.length = 0;
-    s._drawZones();
+    try { s._drawZones(); } finally { MAPS[2].roadRenderer = shipped; }
     expect(s.gfx.calls.some(c => c[0] === 'lineStyle')).toBe(true);
     expect(s.gfx.calls.filter(c => c[0] === 'lineStyle' && c[2] === 0x4fc3f7)).toEqual([]);
     expect(s.gfx.calls.filter(c => c[0] === 'fillStyle' && c[1] === 0x4fc3f7)).toEqual([]);
@@ -244,12 +252,18 @@ describe('reposition overlay (#63, map 0)', () => {
   });
 });
 
-// Backlog #89: on map 5 pad 10 is 33.3 px from pad 6, inside the 60 px snap, so a tap
+// Backlog #89: with two pads 33 px apart, inside the 60 px snap, a tap
 // on the barracks used to move it. A tap within TAP_TOWER_RADIUS now cancels, as rally does.
-describe('move-mode tap on the barracks cancels (#89, map 5)', () => {
+describe('move-mode tap on the barracks cancels (#89, pads close together)', () => {
   const HOME = 6;
   const NEIGHBOUR = 10;
-  beforeEach(() => { localStorage.clear(); loadShippedDOM(); });
+  const shipped = MAPS[5].towerSlots;
+  beforeEach(() => {
+    localStorage.clear(); loadShippedDOM();
+    const [x, y] = shipped[HOME]; // no shipped map has pads this close any more
+    MAPS[5].towerSlots = shipped.map((p, i) => (i === NEIGHBOUR ? [x + 0.02, y + 0.03] : p));
+  });
+  afterEach(() => { MAPS[5].towerSlots = shipped; });
 
   function fixture() {
     const s = level(5);
