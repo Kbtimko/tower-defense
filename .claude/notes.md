@@ -3,12 +3,16 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2027-01-02, boss music on map 6)
+## Current Status (2027-01-02, building from the side list)
 
-**2027-01-02: #125, PR from `fix/125-boss-music-map-6` into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-02-boss-music-map-6-design.md`.
+**2027-01-02: #130, PR from `fix/130-side-list-build` into `visual/integration`.** Reported by the user; all three faults were already live.
+- **Done:** the side list shows the discounted price. A placed tower is no longer left picked, so picking the same tower again works. With a tower picked, a tap builds on the bay the preview snaps to (60 px, was 22).
+- **Next:** a release PR into `main` with #129, #125 and #130 (the user said yes to a release on 2027-01-02). #114 is the user's. #121 needs a call on what a level shows if its art is late.
+
+## Earlier Status (2027-01-02, boss music on map 6)
+
+**2027-01-02: #125, #213 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-02-boss-music-map-6-design.md`.
 - **Done:** `boss-mid` moved from map 5, which sends no titan, to map 6 (the user's choice). It starts with the first titan, in wave 10 of 14, and plays to the end of the level. Map 5 no longer downloads it (0.7 MB).
-- **Not released:** #129 and #125 are on `visual/integration` only.
-- **Next:** no open `[auto]` item is left. #114 (five outside players) is the user's. #121 needs a call on what a level shows if its art is late.
 
 ## Earlier Status (2027-01-01, info cards over the "Abandon level?" question)
 
@@ -1138,6 +1142,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - ~~127. `[auto]` **The Codex in a level has the faults Settings avoids.**~~ Done 2026-12-29, PR from `fix/127-codex-in-level`.
 - ~~128. `[auto]` **PAUSED covers the "Abandon level?" question.**~~ Done 2026-12-29, PR from `fix/128-paused-over-question`.
 - ~~129. `[auto]` **An open enemy or hero card may cover "Abandon level?".**~~ Done 2027-01-01, PR from `fix/129-cards-over-question`. It did, by up to 63%.
+- ~~130. `[review]` **Side list: wrong price with the discount, and towers that would not place.**~~ Done 2027-01-02, PR from `fix/130-side-list-build`.
 - 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).
