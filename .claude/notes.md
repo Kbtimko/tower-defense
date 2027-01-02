@@ -3,11 +3,23 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, the "Abandon level?" question)
+## Current Status (2027-01-01, info cards over the "Abandon level?" question)
 
-**2026-12-29: #128, PR from `fix/128-paused-over-question` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-paused-over-question-design.md`.
+**2027-01-01: #129, PR from `fix/129-cards-over-question` into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-01-cards-over-question-design.md`.
+- **Done:** an open enemy, hero or tower card closes when "Abandon level?" opens. On the released build a card hid up to 63% of it at iPhone size.
+- **Next:** no open `[auto]` item is left. #114 (five outside players) can start now that the release is live. #121 and #125 need a decision from the user.
+
+## Earlier Status (2026-12-30, release)
+
+**2026-12-30: #211 merged into `main` and live: PRs #183 and #185-#210.** Checked 2027-01-01 on the live site in Chromium and WebKit: served bundle matches the tested build, a save keeps its stars, a level plays, no console errors. Share preview tags and image are served.
+- **Measured before release:** `npm run perf` passes on all ten maps (60 fps desktop, 58.7-60 simulated phone); download before the title is 10.1 MB on phones (was 12.9).
+- **Perf tip:** on this Mac run `npm run perf -- --maps N --runs desktop|phone --no-build` one at a time and wait for load under 4.5; one long run stops itself on load.
+- **Known gap:** not checked on a real phone.
+
+## Earlier Status (2026-12-29, the "Abandon level?" question)
+
+**2026-12-29: #128, #210 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-paused-over-question-design.md`.
 - **Done:** the question sits above PAUSED and is wide enough to hide the word; Tab no longer reaches it behind Settings.
-- **Next:** the release PR from `visual/integration` to `main`, which the user asked for on 2026-12-29 and merges themselves. After it, #114 (outside players). `[review]` items #121 and #125 wait for the user.
 
 ## Earlier Status (2026-12-29, the Codex during a level)
 
@@ -1119,7 +1131,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - ~~126. `[review]` **No mute or volume control during a level.**~~ Done 2026-12-29, PR from `feat/126-settings-in-level`.
 - ~~127. `[auto]` **The Codex in a level has the faults Settings avoids.**~~ Done 2026-12-29, PR from `fix/127-codex-in-level`.
 - ~~128. `[auto]` **PAUSED covers the "Abandon level?" question.**~~ Done 2026-12-29, PR from `fix/128-paused-over-question`.
-- 129. `[auto]` **An open enemy or hero card may cover "Abandon level?".** `_showConfirmExit` does not dismiss the inspector cards (z 40) as `_openSettings` and `_openCodex` do. From the code in review 2026-12-29; not checked whether a card can sit over the box.
+- ~~129. `[auto]` **An open enemy or hero card may cover "Abandon level?".**~~ Done 2027-01-01, PR from `fix/129-cards-over-question`. It did, by up to 63%.
 - 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).
