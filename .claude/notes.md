@@ -3,11 +3,33 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2026-12-29, the "Abandon level?" question)
+## Current Status (2027-01-02, building from the side list)
 
-**2026-12-29: #128, PR from `fix/128-paused-over-question` into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-paused-over-question-design.md`.
+**2027-01-02: #130, PR from `fix/130-side-list-build` into `visual/integration`.** Reported by the user; all three faults were already live.
+- **Done:** the side list shows the discounted price. A placed tower is no longer left picked, so picking the same tower again works. With a tower picked, a tap builds on the bay the preview snaps to (60 px, was 22).
+- **Next:** a release PR into `main` with #129, #125 and #130 (the user said yes to a release on 2027-01-02). #114 is the user's. #121 needs a call on what a level shows if its art is late.
+
+## Earlier Status (2027-01-02, boss music on map 6)
+
+**2027-01-02: #125, #213 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-02-boss-music-map-6-design.md`.
+- **Done:** `boss-mid` moved from map 5, which sends no titan, to map 6 (the user's choice). It starts with the first titan, in wave 10 of 14, and plays to the end of the level. Map 5 no longer downloads it (0.7 MB).
+
+## Earlier Status (2027-01-01, info cards over the "Abandon level?" question)
+
+**2027-01-01: #129, #212 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-01-cards-over-question-design.md`.
+- **Done:** an open enemy, hero or tower card closes when "Abandon level?" opens. On the released build a card hid up to 63% of it at iPhone size.
+
+## Earlier Status (2026-12-30, release)
+
+**2026-12-30: #211 merged into `main` and live: PRs #183 and #185-#210.** Checked 2027-01-01 on the live site in Chromium and WebKit: served bundle matches the tested build, a save keeps its stars, a level plays, no console errors. Share preview tags and image are served.
+- **Measured before release:** `npm run perf` passes on all ten maps (60 fps desktop, 58.7-60 simulated phone); download before the title is 10.1 MB on phones (was 12.9).
+- **Perf tip:** on this Mac run `npm run perf -- --maps N --runs desktop|phone --no-build` one at a time and wait for load under 4.5; one long run stops itself on load.
+- **Known gap:** not checked on a real phone.
+
+## Earlier Status (2026-12-29, the "Abandon level?" question)
+
+**2026-12-29: #128, #210 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2026-12-29-paused-over-question-design.md`.
 - **Done:** the question sits above PAUSED and is wide enough to hide the word; Tab no longer reaches it behind Settings.
-- **Next:** the release PR from `visual/integration` to `main`, which the user asked for on 2026-12-29 and merges themselves. After it, #114 (outside players). `[review]` items #121 and #125 wait for the user.
 
 ## Earlier Status (2026-12-29, the Codex during a level)
 
@@ -1115,11 +1137,12 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - ~~122. `[auto]` **Mute and volume changes are lost while music fades.**~~ Done 2026-12-29, PR from `fix/122-mute-during-fade`.
-- 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
+- ~~125. `[review]` **Map 5's boss track never plays.**~~ Done 2027-01-02: moved to map 6, PR from `fix/125-boss-music-map-6`. A test now checks that every boss track's cue enemy is really sent.
 - ~~126. `[review]` **No mute or volume control during a level.**~~ Done 2026-12-29, PR from `feat/126-settings-in-level`.
 - ~~127. `[auto]` **The Codex in a level has the faults Settings avoids.**~~ Done 2026-12-29, PR from `fix/127-codex-in-level`.
 - ~~128. `[auto]` **PAUSED covers the "Abandon level?" question.**~~ Done 2026-12-29, PR from `fix/128-paused-over-question`.
-- 129. `[auto]` **An open enemy or hero card may cover "Abandon level?".** `_showConfirmExit` does not dismiss the inspector cards (z 40) as `_openSettings` and `_openCodex` do. From the code in review 2026-12-29; not checked whether a card can sit over the box.
+- ~~129. `[auto]` **An open enemy or hero card may cover "Abandon level?".**~~ Done 2027-01-01, PR from `fix/129-cards-over-question`. It did, by up to 63%.
+- ~~130. `[review]` **Side list: wrong price with the discount, and towers that would not place.**~~ Done 2027-01-02, PR from `fix/130-side-list-build`.
 - 124. `[review]` **Project cleanup.** Files and tests done 2026-12-29, PR #204; 16 old worktrees removed the same day.
   - `docs/captures`: 70.6 MB, 250 screenshots from finished PRs, copied into every worktree. Linked only from old specs, plans and notes. Git history keeps them.
     - Deleted 2026-12-29. Last commit that still has them: `44c08cf` (`git show 44c08cf:docs/captures/<path>`, or `git checkout 44c08cf -- docs/captures`).

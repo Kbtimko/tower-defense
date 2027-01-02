@@ -48,6 +48,7 @@ function setupDOM() {
     const b = add('button');
     b.className = 'tower-btn';
     b.dataset.type = type;
+    b.appendChild(document.createElement('span')).className = 't-cost';
   }
 }
 
@@ -118,7 +119,7 @@ function makeScene({ gold = 500, mapId = TIER2_MAP, mods = {} } = {}) {
       def: { abilities: { w: { aim: true } }, stats: { abilityUnlockLevels: { w: 1 } } },
     },
     inspector: {
-      inspectableAt: () => null, tryClickInspect: vi.fn(), peekTower: vi.fn(), hidePeek: vi.fn(), destroy: vi.fn(),
+      inspectableAt: () => null, tryClickInspect: vi.fn(), peekTower: vi.fn(), hidePeek: vi.fn(), dismiss: vi.fn(), destroy: vi.fn(),
     },
     game: { events: { emit: vi.fn(), on: vi.fn(), off: vi.fn() }, registry: { get: (k) => (k === 'ambientMotion' ? false : null) } },
     _previewGfx: fakeGfx(),
@@ -205,6 +206,23 @@ describe('GameScene radial wiring', () => {
       expect(btn.style.opacity).toBe('1');
     });
 
+    it.each([0.9, 1])('the side list and the open bay show the same prices (cost x%s)', (towerCostMult) => {
+      const s = makeScene({ mods: { towerCostMult } });
+      s._updateHUD();
+      tapZone(s, 0);
+      for (const type of Object.keys(TOWER_DEFS)) {
+        const shown = document.querySelector(`.tower-btn[data-type="${type}"] .t-cost`).textContent;
+        expect(shown).toBe(`${Math.round(TOWER_DEFS[type].cost * towerCostMult)}g`);
+        expect($item(`build:${type}`).textContent).toContain(shown);
+      }
+    });
+
+    it('the side list returns to full price in a level without the discount', () => {
+      makeScene({ mods: { towerCostMult: 0.9 } })._updateHUD();
+      makeScene()._updateHUD();
+      expect(document.querySelector('.tower-btn[data-type="archer"] .t-cost').textContent).toBe(`${TOWER_DEFS.archer.cost}g`);
+    });
+
     it('a barracks built from the radial spawns its soldiers', () => {
       const s = makeScene();
       const b = buildAt(s, 0, 'barracks');
@@ -260,6 +278,33 @@ describe('GameScene radial wiring', () => {
       tapZone(s, 0);
       expect(isOpen()).toBe(false);
       expect(s.placementManager.getTowers().length).toBe(1);
+    });
+
+    it('the same tower can be picked and placed again and again', () => {
+      const s = makeScene();
+      const btn = document.querySelector('.tower-btn[data-type="archer"]');
+      for (const i of [0, 1]) { s._selectTowerType('archer', btn); tapZone(s, i); }
+      expect(s.placementManager.getTowers().map(t => t.zoneIndex)).toEqual([0, 1]);
+      expect(isOpen()).toBe(false);
+    });
+
+    it('an armed tap 55px off a bay builds there; 65px off cancels', () => {
+      const s = makeScene();
+      const btn = document.querySelector('.tower-btn[data-type="archer"]');
+      s._selectTowerType('archer', btn);
+      s._onTap(300, 365);
+      expect(s.placementManager.getTowers().length).toBe(0);
+      expect(s.selectedType).toBeNull();
+      s._selectTowerType('archer', btn);
+      s._onTap(300, 355);
+      expect(s.placementManager.getTowers().map(t => t.zoneIndex)).toEqual([0]);
+    });
+
+    it('with nothing armed, a tap 30px off a bay still moves the hero', () => {
+      const s = makeScene();
+      s._onTap(300, 330);
+      expect(isOpen()).toBe(false);
+      expect(s.hero.moveToProgress).toHaveBeenCalled();
     });
 
     it('no radial opens once the level is over', () => {

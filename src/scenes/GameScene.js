@@ -41,7 +41,7 @@ import { getRenderScale } from '../systems/renderScale.js';
 import { createStaticBake } from '../systems/staticLayerBake.js';
 import { addText } from '../ui/hiDpiText.js';
 import {
-  PANEL_EDGE_MARGIN, TAP_TOWER_RADIUS, TAP_SLOT_RADIUS, TAP_PATH_RADIUS, REPOSITION_SNAP_RADIUS, PEEK_GAP_PX,
+  PANEL_EDGE_MARGIN, TAP_TOWER_RADIUS, TAP_SLOT_RADIUS, TAP_PATH_RADIUS, BUILD_SNAP_RADIUS, REPOSITION_SNAP_RADIUS, PEEK_GAP_PX,
 } from '../data/input.js';
 import { pulseClass } from '../ui/pulse.js';
 import { railAnchorRect, mapRectPage } from '../ui/hudLayer.js';
@@ -581,6 +581,9 @@ export default class GameScene extends Phaser.Scene {
     if (this.over || this.won) return;
     // The paused scene drops canvas taps, but the DOM radial would stay live under the dialog.
     this._closeRadial();
+    // The inspector cards stack above the dialog and would cover the question and its answers.
+    this.inspector?.dismiss();
+    this.inspector?.hidePeek();
     // Phaser warns on a second pause.
     if (!this.scene.isPaused()) this.scene.pause();
     document.getElementById('msg-title').textContent        = 'Abandon level?';
@@ -1673,12 +1676,13 @@ export default class GameScene extends Phaser.Scene {
     };
   }
 
-  // Today's radii: tower 22px, build slot 22px, path 40px. inspectableAt does
-  // not pin, so asking it costs nothing when an earlier step wins.
+  // Radii: tower 22px, build slot 22px (60px once a tower is picked, as its
+  // preview shows), path 40px. inspectableAt does not pin, so asking it costs
+  // nothing when an earlier step wins.
   _tapHits(mx, my) {
     return {
       tower:       this.placementManager.getTowers().find(t => Math.hypot(t.x - mx, t.y - my) < TAP_TOWER_RADIUS) ?? null,
-      slot:        this.placementManager.getNearestSlot(mx, my, TAP_SLOT_RADIUS, true),
+      slot:        this.placementManager.getNearestSlot(mx, my, this.selectedType ? BUILD_SNAP_RADIUS : TAP_SLOT_RADIUS, true),
       onPath:      this.pathMgr.isOnPath(mx, my, TAP_PATH_RADIUS),
       inspectable: this.inspector?.inspectableAt(mx, my) ?? null,
     };
@@ -1768,6 +1772,10 @@ export default class GameScene extends Phaser.Scene {
   _placeAt(slot, type) {
     const tower = this.placementManager.placeTower(slot.slotIndex, type, this);
     if (!tower) { this._toast('Not enough gold!'); return; }
+    // One pick, one tower: left armed, a second press of the same button would
+    // switch it off, and a hero move beside a bay would buy another tower.
+    this.selectedType = null;
+    this._deselectButtons();
     this._playTowerPop(tower, BUILD_POP);
     this._repaintStaticLayers();
     if (type === 'barracks') {
@@ -2243,6 +2251,10 @@ export default class GameScene extends Phaser.Scene {
     document.querySelectorAll('.tower-btn').forEach(btn => {
       const cost = TOWER_DEFS[btn.dataset.type] ? this._towerCost(btn.dataset.type) : Infinity;
       btn.style.opacity = gold >= cost ? '1' : '0.4';
+      // The markup carries list prices; the discount depends on the save. Written
+      // only on change: a node replaced under a press can swallow its click.
+      const label = btn.querySelector('.t-cost');
+      if (label && label.textContent !== `${cost}g`) label.textContent = `${cost}g`;
     });
     this._refreshRadial();
   }
@@ -2572,7 +2584,7 @@ export default class GameScene extends Phaser.Scene {
       const radius = previewRange(def.range, this._towerRangeMult);
       // getNearestSlot returns { slotIndex, x, y } — note x/y, not the slot's cx/cy.
       const slot   = this.placementManager.getNearestSlot(
-        this._buildCursorX, this._buildCursorY, 60, true,
+        this._buildCursorX, this._buildCursorY, BUILD_SNAP_RADIUS, true,
       );
       const cx = slot ? slot.x : this._buildCursorX;
       const cy = slot ? slot.y : this._buildCursorY;

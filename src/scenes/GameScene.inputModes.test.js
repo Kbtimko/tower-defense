@@ -123,7 +123,9 @@ describe('Cancel button follows the active mode', () => {
     expect(cancelShown()).toBe(false);
   });
 
-  it('stays up after a placement because the build mode persists', () => {
+  // One pick, one tower: left armed, a second press of the same button read as
+  // "switch it off", and a hero move beside a bay would have bought a tower.
+  it('hides after a placement: the pick is spent', () => {
     const s = makeScene({
       placementManager: {
         getTowers: () => [],
@@ -134,7 +136,25 @@ describe('Cancel button follows the active mode', () => {
     });
     s._selectTowerType('archer', btn('archer'));
     s._onTap(400, 300);
-    expect(s.placementManager.placeTower).toHaveBeenCalled();
+    expect(s.placementManager.placeTower).toHaveBeenCalledTimes(1);
+    expect(s.selectedType).toBeNull();
+    expect(document.querySelectorAll('.tower-btn.selected').length).toBe(0);
+    expect(cancelShown()).toBe(false);
+  });
+
+  it('stays armed when the tower cannot be paid for', () => {
+    const s = makeScene({
+      placementManager: {
+        getTowers: () => [],
+        getNearestSlot: () => ({ slotIndex: 0, x: 400, y: 300 }),
+        placeTower: vi.fn(() => null),
+        getZones: () => [],
+      },
+    });
+    s._selectTowerType('archer', btn('archer'));
+    s._onTap(400, 300);
+    expect(s._toast).toHaveBeenCalledWith('Not enough gold!');
+    expect(s.selectedType).toBe('archer');
     expect(cancelShown()).toBe(true);
   });
 
@@ -348,6 +368,13 @@ describe('tap hit radii are pinned', () => {
     s._tapHits(100, 100);
     expect(getNearestSlot).toHaveBeenCalledWith(100, 100, 22, true);
     expect(isOnPath).toHaveBeenCalledWith(100, 100, 40);
+  });
+
+  it('an armed build takes the bay its preview snaps to, within 60px', () => {
+    const { s, getNearestSlot } = towerScene(900, 900);
+    s.selectedType = 'archer';
+    s._tapHits(100, 100);
+    expect(getNearestSlot).toHaveBeenCalledWith(100, 100, 60, true);
   });
 
   it('reposition snaps to a free slot within 60px', () => {
