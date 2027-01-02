@@ -74,9 +74,9 @@ Total size: ~10 MB.
 Pair note: each map's ambient + combat track share key and tempo for the
 1.5 s cross-fade in `AudioManager.setCombatActive`.
 
-Boss-trigger: `GameScene` plays `boss-mid` on `mapId === 4` (Asteroid Belt)
-and `boss-final` on all other titan-boss maps (currently only `mapId === 9`,
-Last Light).
+Boss-trigger: `GameScene` plays `boss-mid` on `mapId === 5` (Titan's Reach) when
+its first titan spawns, and `boss-final` on `mapId === 9` (Last Light) when the
+Overmind spawns.
 
 ## Pending curation
 

@@ -466,15 +466,21 @@ describe('AudioManager loading and releasing music', () => {
 
   it('a map asks for its own tracks, boss included, and each layer starts on arrival', () => {
     boot();
-    am.playMusic(4);
-    expect(sorted(game.pending())).toEqual(['boss-mid', 'map-4-ambient', 'map-4-combat']);
+    am.playMusic(5);
+    expect(sorted(game.pending())).toEqual(['boss-mid', 'map-5-ambient', 'map-5-combat']);
     expect(game.playing()).toEqual([]);
-    game.arrive('map-4-combat');
-    expect(game.playing()).toEqual(['map-4-combat']);
-    expect(game.find('map-4-combat').volume).toBe(0);
+    game.arrive('map-5-combat');
+    expect(game.playing()).toEqual(['map-5-combat']);
+    expect(game.find('map-5-combat').volume).toBe(0);
     game.arriveAll();
-    expect(game.playing()).toEqual(['map-4-ambient', 'map-4-combat']);
+    expect(game.playing()).toEqual(['map-5-ambient', 'map-5-combat']);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('map 4, whose waves send no titan, does not ask for the boss track', () => {
+    boot();
+    am.playMusic(4);
+    expect(sorted(game.pending())).toEqual(['map-4-ambient', 'map-4-combat']);
   });
 
   it('a late combat layer is audible during combat', () => {
@@ -489,16 +495,16 @@ describe('AudioManager loading and releasing music', () => {
   it.each([['during', 0], ['after', 500]])(
     'a retry %s the fade keeps the map tracks and downloads nothing again', (_when, wait) => {
       boot();
-      openMap(4);
-      const old = game.find('map-4-ambient');
+      openMap(5);
+      const old = game.find('map-5-ambient');
       am.stopMusic(500);
       vi.advanceTimersByTime(wait);
-      am.playMusic(4);
+      am.playMusic(5);
       vi.advanceTimersByTime(500);
       expect(old.destroyed).toBe(true);
-      expect(game.playing()).toEqual(['map-4-ambient', 'map-4-combat']);
-      expect(game.cachedKeys()).toEqual(withSfx('menu', 'map-4-ambient', 'map-4-combat', 'boss-mid'));
-      for (const key of ['map-4-ambient', 'map-4-combat', 'boss-mid']) expect(downloadsOf(key)).toBe(1);
+      expect(game.playing()).toEqual(['map-5-ambient', 'map-5-combat']);
+      expect(game.cachedKeys()).toEqual(withSfx('menu', 'map-5-ambient', 'map-5-combat', 'boss-mid'));
+      for (const key of ['map-5-ambient', 'map-5-combat', 'boss-mid']) expect(downloadsOf(key)).toBe(1);
       expect(game.sound.sounds).toHaveLength(2);
     });
 
@@ -555,9 +561,9 @@ describe('AudioManager loading and releasing music', () => {
 
   it('a boss that spawns before its track arrives starts on arrival, alone', () => {
     boot();
-    am.playMusic(4);
+    am.playMusic(5);
     am.playMusic('boss-mid');
-    game.arrive('map-4-ambient', 'boss-mid', 'map-4-combat');
+    game.arrive('map-5-ambient', 'boss-mid', 'map-5-combat');
     expect(game.playing()).toEqual(['boss-mid']);
     expect(downloadsOf('boss-mid')).toBe(1);
     expect(warn).not.toHaveBeenCalled();
@@ -565,9 +571,9 @@ describe('AudioManager loading and releasing music', () => {
 
   it('the boss switch keeps the map tracks cached for a retry', () => {
     boot();
-    openMap(4);
+    openMap(5);
     am.playMusic('boss-mid');
-    expect(game.cachedKeys()).toEqual(withSfx('menu', 'map-4-ambient', 'map-4-combat', 'boss-mid'));
+    expect(game.cachedKeys()).toEqual(withSfx('menu', 'map-5-ambient', 'map-5-combat', 'boss-mid'));
     expect(game.sound.sounds.map(s => s.key)).toEqual(['boss-mid']);
   });
 
