@@ -3,11 +3,17 @@
 ## Goal
 Build a fully playable tower defense game with 10 maps, 6 tower types with tier branching, distinct alien enemy visuals, and a storyline — deployed at https://tower-defense-black.vercel.app
 
-## Current Status (2027-01-01, info cards over the "Abandon level?" question)
+## Current Status (2027-01-02, boss music on map 6)
 
-**2027-01-01: #129, PR from `fix/129-cards-over-question` into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-01-cards-over-question-design.md`.
+**2027-01-02: #125, PR from `fix/125-boss-music-map-6` into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-02-boss-music-map-6-design.md`.
+- **Done:** `boss-mid` moved from map 5, which sends no titan, to map 6 (the user's choice). It starts with the first titan, in wave 10 of 14, and plays to the end of the level. Map 5 no longer downloads it (0.7 MB).
+- **Not released:** #129 and #125 are on `visual/integration` only.
+- **Next:** no open `[auto]` item is left. #114 (five outside players) is the user's. #121 needs a call on what a level shows if its art is late.
+
+## Earlier Status (2027-01-01, info cards over the "Abandon level?" question)
+
+**2027-01-01: #129, #212 merged into `visual/integration`.** Spec: `docs/superpowers/specs/2027-01-01-cards-over-question-design.md`.
 - **Done:** an open enemy, hero or tower card closes when "Abandon level?" opens. On the released build a card hid up to 63% of it at iPhone size.
-- **Next:** no open `[auto]` item is left. #114 (five outside players) can start now that the release is live. #121 and #125 need a decision from the user.
 
 ## Earlier Status (2026-12-30, release)
 
@@ -1127,7 +1133,7 @@ From `docs/assessment-2026-12-22.md`, in priority order. Maps here are numbered 
 - ~~120. `[auto]` **Download less before the menu.**~~ Done 2026-12-23, PR #182, live with #184. A backdrop loads when its map opens (`src/systems/mapBackdrop.js`), for at most 10 s; then the level opens on its solid colour and the picture joins it. The boot still waits for about 5 MB: towers 2.3 MB, enemies 1.6 MB, then heroes and portraits. See #121.
 - 121. `[review]` **Trim the remaining 5 MB before the menu.** Load tower and enemy art behind the menu, or per map. Needs a call on what a level shows if a unit's art is late (the drawn fallbacks exist).
 - ~~122. `[auto]` **Mute and volume changes are lost while music fades.**~~ Done 2026-12-29, PR from `fix/122-mute-during-fade`.
-- 125. `[review]` **Map 5's boss track never plays.** Its cue is a titan (`BOSS_MUSIC_CUE[4]`), but the map sends none; the first titans are on map 6. Either move `boss-mid` to map 6 or pick another cue. Found 2026-12-28, older than the final boss.
+- ~~125. `[review]` **Map 5's boss track never plays.**~~ Done 2027-01-02: moved to map 6, PR from `fix/125-boss-music-map-6`. A test now checks that every boss track's cue enemy is really sent.
 - ~~126. `[review]` **No mute or volume control during a level.**~~ Done 2026-12-29, PR from `feat/126-settings-in-level`.
 - ~~127. `[auto]` **The Codex in a level has the faults Settings avoids.**~~ Done 2026-12-29, PR from `fix/127-codex-in-level`.
 - ~~128. `[auto]` **PAUSED covers the "Abandon level?" question.**~~ Done 2026-12-29, PR from `fix/128-paused-over-question`.
