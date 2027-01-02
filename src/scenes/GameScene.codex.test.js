@@ -411,3 +411,86 @@ describe('GameScene Codex during a level (#127)', () => {
     expect($('hud-layer').hasAttribute('inert')).toBe(false);
   });
 });
+
+// #129: the cards stack above #game-msg, so an open one covers the question.
+describe('_showConfirmExit and the info cards', () => {
+  const $ = (id) => document.getElementById(id);
+  const shown = (id) => $(id).style.display;
+  const enemy = () => ({
+    x: 100, y: 100, hp: 5, maxHp: 10, dead: false, statusEffects: {},
+    def: { name: 'Drone', type: 'drone', radius: 10, speed: 1, armor: 0, reward: 1 },
+  });
+  let scene;
+
+  beforeEach(() => {
+    loadShippedDOM();
+    scene = liveScene();
+    startLevel(scene, { mapId: 0, heroId: 'rael' });
+    scene._storyDialog.close();
+  });
+
+  afterEach(() => { scene.shutdown(); });
+
+  const pinEnemy = () => {
+    const target = enemy();
+    scene.enemies.push(target);
+    scene.inspector.pin({ kind: 'enemy', target });
+    return target;
+  };
+
+  it('closes a pinned enemy card and its peek', () => {
+    const target = pinEnemy();
+    scene.inspector.peekHit({ kind: 'enemy', target });
+    expect(shown('enemy-inspector')).toBe('block');
+    expect(shown('inspect-peek')).toBe('block');
+
+    scene._showConfirmExit();
+
+    expect(scene.inspector.pinned).toBeNull();
+    expect(shown('enemy-inspector')).toBe('none');
+    expect(shown('inspect-peek')).toBe('none');
+    expect(shown('game-msg')).toBe('block');
+  });
+
+  it('closes a pinned hero card', () => {
+    scene.inspector.pin({ kind: 'hero', target: scene.hero });
+    expect(shown('hero-inspector')).toBe('block');
+
+    scene._showConfirmExit();
+
+    expect(shown('hero-inspector')).toBe('none');
+  });
+
+  it('closes a tower card', () => {
+    const tower = {
+      x: 200, y: 200, type: 'ice', level: 1, branch: null,
+      damage: 8, range: 115, fireRate: 0.7, pierce: false,
+    };
+    scene.inspector.peekTower(tower, { left: 300, top: 300, width: 40, height: 40 });
+    expect(shown('tower-inspector')).toBe('block');
+
+    scene._showConfirmExit();
+
+    expect(shown('tower-inspector')).toBe('none');
+  });
+
+  it('still asks in a scene with no inspector', () => {
+    scene.inspector.destroy();
+    scene.inspector = null;
+
+    scene._showConfirmExit();
+
+    expect(shown('game-msg')).toBe('block');
+  });
+
+  it('leaves the cards alone once the level is over', () => {
+    pinEnemy();
+    scene.over = true;
+    expect(shown('enemy-inspector')).toBe('block');
+
+    scene._showConfirmExit();
+
+    expect(shown('enemy-inspector')).toBe('block');
+    expect(shown('game-msg')).not.toBe('block');
+  });
+});
