@@ -21,6 +21,9 @@ export const TAP_SLOP_PX = 12;
 export const TAP_TOWER_RADIUS = 22;
 export const TAP_SLOT_RADIUS = 22;
 export const TAP_PATH_RADIUS = 40;
+// With a tower picked, the preview snaps to the nearest free bay this close and a
+// tap builds there. One constant for both, so the preview never promises a miss.
+export const BUILD_SNAP_RADIUS = 60;
 // Looser than TAP_SLOT_RADIUS: a barracks reposition is a drag-drop, not a click.
 export const REPOSITION_SNAP_RADIUS = 60;
 

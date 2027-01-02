@@ -218,7 +218,7 @@ describe('ring layer redraws on board changes', () => {
   it('_placeAt redraws', () => {
     const ctx = {
       placementManager: { placeTower: vi.fn(() => ({ type: 'archer' })) },
-      _playTowerPop: vi.fn(), _repaintStaticLayers: vi.fn(), _toast: vi.fn(), _drawTierRings: vi.fn(),
+      _playTowerPop: vi.fn(), _repaintStaticLayers: vi.fn(), _toast: vi.fn(), _deselectButtons: vi.fn(), _drawTierRings: vi.fn(),
     };
     proto._placeAt.call(ctx, { slotIndex: 1, x: 10, y: 20 }, 'archer');
     expect(ctx._drawTierRings).toHaveBeenCalledTimes(1);
