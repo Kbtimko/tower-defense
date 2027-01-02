@@ -184,7 +184,7 @@ describe('GameScene._spawnEnemy boss music', () => {
     return playMusic.mock.calls;
   }
 
-  it.each([[4, 'boss-mid', 'titan'], [9, 'boss-final', 'overmind']])('map %i switches to %s on its first %s only', (mapId, track, boss) => {
+  it.each([[5, 'boss-mid', 'titan'], [9, 'boss-final', 'overmind']])('map %i switches to %s on its first %s only', (mapId, track, boss) => {
     expect(spawnBosses(mapId, boss, boss)).toEqual([[track]]);
   });
 
@@ -192,7 +192,7 @@ describe('GameScene._spawnEnemy boss music', () => {
     expect(spawnBosses(9, 'titan', 'titan')).toEqual([]);
   });
 
-  it('a map without a boss track keeps its music', () => {
-    expect(spawnBosses(5, 'titan')).toEqual([]);
+  it.each([4, 6])('map %i, without a boss track, keeps its music', (mapId) => {
+    expect(spawnBosses(mapId, 'titan')).toEqual([]);
   });
 });
