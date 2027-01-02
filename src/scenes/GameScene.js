@@ -581,6 +581,9 @@ export default class GameScene extends Phaser.Scene {
     if (this.over || this.won) return;
     // The paused scene drops canvas taps, but the DOM radial would stay live under the dialog.
     this._closeRadial();
+    // The inspector cards stack above the dialog and would cover the question and its answers.
+    this.inspector?.dismiss();
+    this.inspector?.hidePeek();
     // Phaser warns on a second pause.
     if (!this.scene.isPaused()) this.scene.pause();
     document.getElementById('msg-title').textContent        = 'Abandon level?';

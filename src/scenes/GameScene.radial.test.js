@@ -118,7 +118,7 @@ function makeScene({ gold = 500, mapId = TIER2_MAP, mods = {} } = {}) {
       def: { abilities: { w: { aim: true } }, stats: { abilityUnlockLevels: { w: 1 } } },
     },
     inspector: {
-      inspectableAt: () => null, tryClickInspect: vi.fn(), peekTower: vi.fn(), hidePeek: vi.fn(), destroy: vi.fn(),
+      inspectableAt: () => null, tryClickInspect: vi.fn(), peekTower: vi.fn(), hidePeek: vi.fn(), dismiss: vi.fn(), destroy: vi.fn(),
     },
     game: { events: { emit: vi.fn(), on: vi.fn(), off: vi.fn() }, registry: { get: (k) => (k === 'ambientMotion' ? false : null) } },
     _previewGfx: fakeGfx(),
